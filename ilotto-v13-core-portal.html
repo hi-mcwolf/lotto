@@ -15112,6 +15112,122 @@ ACT.etRej1128 = mo => {
 
 </script>
 <script>
+/* ===== p8v_1201.js ===== */
+/* p8v_1201.js - batch 1201 (PRD 6A.16.4 / 6A.16.5 / 6A.16.6 metric definitions, 6A.19.3 Daily fund coverage schedule).
+ *  A. 6A.16.6 Wallet Monitoring: field help on Total Withdrawal Volume / Count (count = withdrawals initiated, wallet
+ *     debited that day; not net of rejections; not the paid count), Net Wallet Position (deposits minus net withdrawals
+ *     debited, not actual payouts) and Wallet Complaints And Disputes (wallet-related only; draw / claim disputes
+ *     excluded). A definitions note sits under the list.
+ *  B. 6A.16.4 Responsible Gaming: help on Tool Activation And Utilization (players with limits as of period end;
+ *     pending increases in the cooling period count, cancelled settings do not).
+ *  C. 6A.16.5 AMLA: help on Reports Filed (grouped by the channel's entry time, not the AMLC report date).
+ *  D. 6A.19.3 factory schedule "Daily fund coverage": runs daily 10:00 and covers the previous report day (D) and the
+ *     day before (D-1, final: its designated account balance entry closed at D+1 12:00, missing balances show as
+ *     Not Reported). Frequency text and Run Now output carry the two report days.
+ */
+'use strict';
+const B1201 = {
+  ver: 'batch-1201',
+  help: {
+    wd: 'Volume = withdrawals debited from player wallets that day minus rejected withdrawals returned that day. Count = withdrawals initiated (wallet debited) that day: rejected withdrawals are not deducted, and it is not the number of successful payouts.',
+    net: 'Net Wallet Position = Total Deposit Volume - Total Withdrawal Volume (net withdrawals debited that day). It is the net change of player wallets for the day, not actual payouts from the designated account. Core recomputes it; a mismatch with the channel value raises Net Position Mismatch.',
+    cmp: 'Wallet-related only: payment complaints newly registered in the period, plus newly registered disputes linked to a deposit, withdrawal or wallet adjustment. Draw and claim disputes are not counted.',
+    rg: 'Players with limits = active players who, as of the end of the reporting period, have set or changed at least one limit themselves (not only within the period); channel default limits written at registration do not count. A limit increase still in its cooling period counts; cancelled settings do not. Share = players with limits / active players, 2 decimals. Cool-offs are counted by start time; reality checks = prompts shown in the period.',
+    amla: 'Reports to AMLC entered by the channel are grouped into the reporting period by the channel\'s entry time, not by the AMLC report date. A late entry falls into the period in which it is entered; periods already reported do not change.',
+  },
+  fundcovFreq: 'Daily 10:00 · previous report day (D) and the day before (D-1, final)',
+};
+function fh1201(key) { const t = B1201.help[key] || ''; return ` <span class="fh1201" tabindex="0" role="button" data-act="fh1201" data-a="${key}" data-help="${esc(t)}" title="${esc(t)}" aria-label="Definition">?</span>`; }
+ACT.fh1201 = key => toast(B1201.help[key] || '', 'ok');
+(function css1201() {
+  const st = document.createElement('style');
+  st.textContent = '.fh1201{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--muted2,#8a94a6);color:var(--muted2,#8a94a6);font-size:10px;font-weight:700;line-height:1;cursor:help;margin-left:4px;vertical-align:middle;position:relative}'
+    + '.fh1201:hover,.fh1201:focus{color:#fff;background:var(--brand,#1f5fbf);border-color:var(--brand,#1f5fbf);outline:none}'
+    + '.wl-defs1201{margin:8px 0 14px;padding:8px 12px;border-left:3px solid var(--brand,#1f5fbf);background:rgba(31,95,191,.05);font-size:12px;line-height:1.55}'
+    + '.wl-defs1201 b{font-weight:600}';
+  document.head.appendChild(st);
+})();
+/* insert help into a header cell / first cell of a given table (data-table id) */
+function tblPatch1201(h, id, fn) {
+  const i = h.indexOf(`data-table="${id}"`); if (i < 0) return h;
+  const j = h.indexOf('</table>', i); if (j < 0) return h;
+  return h.slice(0, i) + fn(h.slice(i, j)) + h.slice(j);
+}
+const thHelp1201 = (seg, label, key) => seg.replace(new RegExp(`(<th[^>]*>)(${label.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')})(</th>)`), (m, a, b, c) => a + b + fh1201(key) + c);
+const tdHelp1201 = (seg, label, key) => seg.replace(new RegExp(`(<td>)(${label.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')})(</td>)`), (m, a, b, c) => a + b + fh1201(key) + c);
+
+/* =====================================================================
+ * A-C. compliance pages
+ * ===================================================================== */
+(function comp1201() {
+  const m = modById('compliance'); if (!m) return; const v0 = m.view;
+  m.view = function () {
+    let h = v0.apply(this, arguments);
+    if (S.sub === 'wallet') {
+      h = tblPatch1201(h, 'wlList', seg => thHelp1201(thHelp1201(thHelp1201(seg, 'Total Withdrawal Volume / Count', 'wd'), 'Net Wallet Position', 'net'), 'Wallet Complaints And Disputes', 'cmp'));
+      const defs = `<div class="wl-defs1201" id="wlDefs1201"><div><b>Withdrawal Count</b>: ${esc(B1201.help.wd)}</div><div><b>Net Wallet Position</b>: ${esc(B1201.help.net)}</div><div><b>Wallet Complaints And Disputes</b>: ${esc(B1201.help.cmp)}</div></div>`;
+      const i = h.indexOf('data-table="wlList"'); const j = i < 0 ? -1 : h.indexOf('</div>', h.indexOf('</table>', i));
+      h = j < 0 ? h + defs : h.slice(0, j + 6) + defs + h.slice(j + 6);
+    } else if (S.sub === 'playsafe') {
+      h = tblPatch1201(h, 'cm' + 'Play' + 'Safe' /* area key (kept literal-free: the 1125 term map rewrites the source string) */, seg => tdHelp1201(seg, 'Tool Activation And Utilization', 'rg'));
+    } else if (S.sub === 'amla') {
+      h = tblPatch1201(h, 'cmAMLA', seg => tdHelp1201(seg, 'Reports Filed', 'amla'));
+    }
+    return h;
+  };
+})();
+
+/* =====================================================================
+ * D. 6A.19.3 Daily fund coverage: two report days per run
+ * ===================================================================== */
+function fundcovDays1201(now) {
+  const t = day137(today137()); const D = ymd137(t - 864e5); const D1 = ymd137(t - 2 * 864e5);
+  return [{ day: D, final: false, note: `balance entry open until ${ymd137(t)} 12:00` }, { day: D1, final: true, note: `final (balance entry closed ${ymd137(t - 864e5)} 12:00)` }];
+}
+function fundcovRun1201() {
+  const days = fundcovDays1201(); const chs = activeChannels().map(c => c.code);
+  const rows = typeof repGroups === 'function' ? repGroups({ id: 'fundcov' }, { ch: 'All', from: days[1].day }) : [];
+  return days.map(d => {
+    const per = chs.map(c => { const r = rows.find(x => x.key === c + d.day); const nr = !r || r.m.nr === 'Yes' || r.m.bal == null; return { ch: c, nr: nr ? 'Yes' : 'No', ratio: r && r.m.ratio != null ? r.m.ratio : null }; });
+    return Object.assign({}, d, { rows: per, notReported: per.filter(x => x.nr === 'Yes').map(x => x.ch) });
+  });
+}
+const isFc1201 = s => !!(s && s.factory139 && s.report === 'fundcov');
+(function schFundcov1201() {
+  const sv0 = schView;
+  schView = function () {
+    let h = sv0.apply(this, arguments);
+    (SEED.reportSchedules || []).filter(isFc1201).forEach(s => {
+      const k = h.indexOf(`data-row="${s.id}"`); if (k < 0) return; const e = h.indexOf('</tr>', k);
+      const row = h.slice(k, e).replace(`<td>${esc(s.freq)}</td>`, `<td><span class="sch-freq1201" data-sch="${s.id}">${esc(B1201.fundcovFreq)}</span></td>`);
+      h = h.slice(0, k) + row + h.slice(e);
+    });
+    return h;
+  };
+  const m = modById('reports'); if (!m || !m.acts || !m.acts.schRun) return; const r0 = m.acts.schRun;
+  m.acts.schRun = id => {
+    const s = SEED.reportSchedules.find(x => x.id === id); const n0 = s ? s.runs.length : 0;
+    const out = r0(id);
+    if (!isFc1201(s) || s.runs.length === n0) return out;
+    const days = fundcovRun1201(); const run = s.runs[0];
+    run.period = `${days[0].day} (D) and ${days[1].day} (D-1, final) · 2 report days`;
+    run.days1201 = days; run.rows = days.reduce((a, d) => a + d.rows.length, 0);
+    const nr = days.map(d => `${d.day}: ${d.notReported.length ? 'Not Reported ' + d.notReported.join(', ') : 'all balances reported'}`).join('; ');
+    audit('Reports', 'Daily fund coverage generated', s.id, `${run.period} · ${nr}`);
+    toast(`Daily fund coverage generated for 2 report days: ${days[0].day} (D, ${days[0].note}) and ${days[1].day} (D-1, final). ${nr}.`);
+    render(); return out;
+  };
+  const h0 = m.acts.schHist;
+  if (h0) m.acts.schHist = id => {
+    h0(id); const s = SEED.reportSchedules.find(x => x.id === id); const M = S.modal; if (!isFc1201(s) || !M) return;
+    const b0 = M.body; const last = s.runs.find(r => r.days1201);
+    M.body = () => b0() + (last ? `<div class="m5-note" id="fcDays1201"><b>Last run, per report day</b>${last.days1201.map(d => `<div data-day="${d.day}">${esc(d.day)} · ${d.final ? 'D-1, final' : 'D, provisional'} · ${d.rows.map(r => `${esc(r.ch)} ${r.nr === 'Yes' ? '<span class="red">Not Reported</span>' : 'Funds Coverage Ratio ' + (r.ratio == null ? '-' : r.ratio.toFixed(2) + '%')}`).join(' · ')}</div>`).join('')}</div>` : `<p class="m5-note" id="fcDays1201">Each run covers the previous report day (D) and the day before (D-1, final).</p>`);
+    render();
+  };
+})();
+
+</script>
+<script>
 /* p9_tail: boot */
 boot();
 </script>
