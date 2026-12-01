@@ -19982,6 +19982,121 @@ viewHelp = function () {
 };
 if (!S.authed) render();
 /* ===== V13-1127 END ===== */
+/* ===== V13-1201 block: Dispute flag with an optional Related Transaction (6B.8.3 item 6) =====
+   Player profile: Mark Dispute / Clear Dispute Mark (Operations, remark required 1-500 characters as before).
+   Setting the flag takes an optional Related Transaction (transaction id): it must exist and belong to this player,
+   otherwise "Enter a transaction of this player."; stored with the transaction id and type; may be left empty.
+   The Dispute flag history shows the related transaction (id + type). Only disputes linked to a Deposit, Withdrawal
+   or Wallet Adjustment count toward the Core wallet metric Wallet Complaints And Disputes (demo hint). */
+if (!S.v1201) S.v1201 = { flags: [] };
+const X1201_WALLET_TYPES = ["Deposit", "Withdrawal", "Wallet Adjustment"];
+const X1201_ERR_TXN = "Enter a transaction of this player.";
+const X1201_ERR_REM = "Enter a remark of 1\u2013500 characters.";
+/* every transaction of one player: [{ id, ref, type }]; id = ledger transaction id, ref = business reference */
+function x1201Txns(pid) {
+  const out = [], add = (id, ref, type) => { if (id) out.push({ id: String(id), ref: String(ref || ""), type }); };
+  (S.deposits || []).filter((r) => r.player === pid).forEach((r) => add(rcTxnId(r), r.ref, "Deposit"));
+  (S.withdraws || []).filter((r) => r.player === pid).forEach((r) => add(rcTxnId(r), r.ref, "Withdrawal"));
+  (S.adjs || []).filter((r) => r.player === pid).forEach((r) => add(r.id, r.doc, "Wallet Adjustment"));
+  (S.orders || []).filter((r) => r.player === pid && r.st === "ok").forEach((r) => add(rcTxnId(r), r.ticket, "Bet"));
+  (S.refunds || []).filter((r) => r.player === pid).forEach((r) => add(r.id, r.ticket, "Refund"));
+  return out;
+}
+function x1201AllTxns() {
+  return (S.players || []).reduce((a, p) => a.concat(x1201Txns(p.id).map((x) => Object.assign({ player: p.id }, x))), []);
+}
+function x1201Find(pid, raw) {
+  const k = String(raw || "").trim().toUpperCase(); if (!k) return null;
+  return x1201Txns(pid).find((x) => x.id.toUpperCase() === k || (x.ref && x.ref.toUpperCase() === k)) || null;
+}
+function x1201Open(pid) { return (S.players.find((x) => x.id === pid) || {}).dispute ? S.v1201.flags.find((f) => f.player === pid && f.act === "Set") : null; }
+function x1201Counts(f) { return !!(f && f.txn && X1201_WALLET_TYPES.indexOf(f.ttype) >= 0); }
+function x1201TxnCell(f) { return f.txn ? `<span class="mono" data-v1201="txn-id">${esc(f.txn)}</span> <span data-v1201="txn-type">${tag("cyan", f.ttype)}</span>` : "-"; }
+const X1201_HINT = "Demo hint: only disputes linked to a Deposit, Withdrawal or Wallet Adjustment count toward the Core wallet metric Wallet Complaints And Disputes; a dispute linked to another transaction type or left without a transaction does not count.";
+
+/* profile buttons */
+const x1201Btns0 = raProfileBtns;
+raProfileBtns = function (p) {
+  const h = x1201Btns0.apply(this, arguments), d = plOps() ? "" : ` disabled title="${RO_OPS_MSG}"`;
+  return h + `<button type="button" class="btn btn-sm ${p.dispute ? "" : "btn-rose"}" data-act="v1201-dsp-open" data-id="${p.id}"${d}>${p.dispute ? "Clear Dispute Mark" : "Mark Dispute"}</button>`;
+};
+
+/* Dispute flag section inside Risk Flags And Handling Records */
+const x1201Risk0 = raRiskBlock;
+raRiskBlock = function (p) {
+  const h = x1201Risk0.apply(this, arguments), cur = x1201Open(p.id);
+  const hist = S.v1201.flags.filter((f) => f.player === p.id);
+  const sec = `<div data-v1201="dispute" style="margin-top:10px"><h5 style="margin:8px 0 4px">Dispute flag</h5>
+    <p class="tiny" data-v1201="state">Dispute mark: ${p.dispute ? tag("rose", "Set") : tag("muted", "Not set")}${cur ? ` \u00b7 Related Transaction ${x1201TxnCell(cur)}${x1201Counts(cur) ? " " + tag("warn", "Counts toward Wallet Complaints And Disputes") : ""}` : ""}</p>
+    <p class="tiny" data-v1201="hint">${X1201_HINT}</p>
+    ${table(["Action", "Remark", "Related Transaction", "Wallet Complaints And Disputes", "By / At"], hist.map((f) => `<tr data-v1201-row="${esc(f.act)}"><td>${esc(f.act === "Set" ? "Dispute mark set" : "Dispute mark cleared")}</td><td class="tiny">${esc(f.remark)}</td><td>${f.act === "Set" ? x1201TxnCell(f) : "-"}</td><td class="tiny" data-v1201="counts">${f.act === "Set" ? (x1201Counts(f) ? "Counts" : "Does not count") : "-"}</td><td class="mono tiny">${esc(f.by)} / ${esc(f.at)}</td></tr>`))}
+    ${hist.length ? "" : `<p class="tiny muted" data-v1201="empty">No dispute flag history.</p>`}</div>`;
+  const k = h.lastIndexOf("</div>");
+  return k < 0 ? h + sec : h.slice(0, k) + sec + h.slice(k);
+};
+
+/* modal */
+function x1201Modal() {
+  const p = S.players.find((x) => x.id === S.modal.id), f = S.mf, on = !p.dispute;
+  const mine = x1201Txns(p.id);
+  const body = `<p class="muted"><span class="mono">${p.id}</span> \u00b7 ${esc(p.name)}</p>
+    <p class="tiny">This is a local mark: it does not change the Core profile and is not reported to Core. While it is set the account cannot be permanently deleted (open dispute).</p>
+    ${on ? `<label class="f">Related Transaction (optional)</label><input data-f="dtxn" data-v1201="txn-in" value="${esc(f.dtxn || "")}" placeholder="TXN20261010000221" />
+    <p class="tiny" data-v1201="txn-note">Transaction id of this player (the business reference such as DP- / WD- also works). Stored with the transaction id and type. Leave empty when the dispute is not about one transaction.</p>
+    <p class="tiny" data-v1201="demo-txns">Demo data, this player's transactions: ${mine.length ? mine.slice(0, 6).map((x) => `<span class="mono">${esc(x.id)}</span> (${esc(x.type)})`).join(", ") : "none"}</p>
+    <p class="tiny" data-v1201="hint">${X1201_HINT}</p>` : ""}
+    <label class="f">Remark (required, 1\u2013500 characters)</label><textarea data-f="dremark" maxlength="500">${esc(f.dremark || "")}</textarea>
+    <p class="tiny">The remark is recorded in the dispute flag history and the audit log. The player cannot see it.</p><div class="err" data-v1201="err">${esc(f.err || "")}</div>`;
+  return dialog(on ? "Mark Dispute" : "Clear Dispute Mark", body,
+    `<button type="button" class="btn" data-act="close">Cancel</button><button type="button" class="btn btn-primary" data-act="v1201-dsp-ok" data-id="${p.id}">Confirm</button>`);
+}
+const x1201Modal0 = renderModal;
+renderModal = function () {
+  if (S.modal && S.modal.type === "v1201_dsp") return x1201Modal();
+  return x1201Modal0.apply(this, arguments);
+};
+function x1201Ok(pid) {
+  const p = S.players.find((x) => x.id === pid); if (!p) return;
+  const f = S.mf, rem = String(f.dremark || "").trim(), raw = String(f.dtxn || "").trim();
+  if (rem.length < 1 || rem.length > 500) { f.err = X1201_ERR_REM; render(); return; }
+  const at = raNowFull().slice(0, 16), who = me0();
+  if (!p.dispute) {
+    let tx = null;
+    if (raw) { tx = x1201Find(p.id, raw); if (!tx) { f.err = X1201_ERR_TXN; render(); return; } }
+    p.dispute = true;
+    S.v1201.flags.unshift({ player: p.id, act: "Set", remark: rem, txn: tx ? tx.id : "", ttype: tx ? tx.type : "", by: who, at });
+    a2Aud("Players", "Mark dispute", p.id, "Not set", "Set" + (tx ? " \u00b7 related transaction " + tx.id + " (" + tx.type + ")" : " \u00b7 no related transaction") + " \u00b7 remark: " + rem, "Audit");
+    toast(tx ? "Dispute mark set. Related transaction " + tx.id + " (" + tx.type + ")." : "Dispute mark set.");
+  } else {
+    p.dispute = false;
+    S.v1201.flags.unshift({ player: p.id, act: "Cleared", remark: rem, txn: "", ttype: "", by: who, at });
+    a2Aud("Players", "Clear dispute mark", p.id, "Set", "Not set \u00b7 remark: " + rem, "Audit");
+    toast("Dispute mark cleared.");
+  }
+  S.modal = null; S.mf = {}; render();
+}
+function x1201Click(e) {
+  const el = e.target.closest && e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act; if (!act || act.indexOf("v1201-") !== 0) return;
+  e.stopPropagation(); e.preventDefault(); if (el.disabled) return;
+  if (act === "v1201-dsp-open") { if (!plOps()) { toast(RO_OPS_MSG); return; } S.mf = {}; S.modal = { type: "v1201_dsp", id: el.dataset.id }; render(); return; }
+  if (act === "v1201-dsp-ok") { x1201Ok(el.dataset.id); return; }
+}
+window.addEventListener("click", x1201Click, true);
+/* Permanently delete dialog: the Open disputes row follows the dispute mark */
+const x1201Render0 = render;
+render = function () {
+  const r = x1201Render0.apply(this, arguments);
+  try {
+    if (S.modal && S.modal.type === "pdel") {
+      const p = S.players.find((x) => x.id === S.modal.id);
+      document.querySelectorAll(".modal td").forEach((td) => { if (td.textContent.trim() === "Open disputes" && td.nextElementSibling) { td.nextElementSibling.textContent = p && p.dispute ? "1" : "0"; td.nextElementSibling.setAttribute("data-v1201", "pdel-open"); } });
+    }
+  } catch (err) { console.error(err); }
+  return r;
+};
+if (!S.authed) render();
+/* ===== V13-1201 END ===== */
 </script>
 <!--SKIN:START-->
 <style id="skin-css">
