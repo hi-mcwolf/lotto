@@ -20234,6 +20234,140 @@ function x1202Click(e) {
 }
 window.addEventListener("click", x1202Click, true);
 /* ===== V13-1202 END ===== */
+/* ===== V13-1202OPS block: operations UAT feedback parameters (6B.13.4 global parameters, 6B.7 draw field note, 6B.9 reality check) =====
+   1. Result Pending Notice Delay (group Ticket result display): whole minutes 5-1,440, default 30. Display parameter:
+      Operations submits, Ops reviewer approves under System > Pending changes (tier opsrev); it never goes to PCSO.
+   2. Accepted ID Types (group Identity verification (eKYC)): the ID types a player can pick in eKYC step 1. Player-side
+      parameter: Operations submits, Finance review approves, then Pending PCSO Approval (type Player Parameters).
+      Must be a subset of the Core central registry ID types (demo list) and supported by the eKYC vendor.
+   3. Draw detail Jackpot / Prize Pool Amount (the draw list dropped that column in V13-134): with no Core amount the cell says what the player
+      sees: "{start amount} Guaranteed" (registry starting amount = guaranteed minimum of the pool top tier), else
+      "Win up to {top fixed prize}", and "Jackpot to be announced" only when neither exists.
+   4. Reality check interval help text: the continuous-play timer starts at the first successful bet after sign-in. */
+if (!S.x12o) S.x12o = {};
+const X12O_RP = "tktdisp.rpdelay", X12O_ID = "kycid.types";
+const X12O_IDS = ["PhilSys National ID (incl. ePhilID)", "Passport", "Driver's License", "UMID", "SSS ID", "GSIS eCard", "PRC ID", "Postal ID", "Voter's ID", "Senior Citizen ID"];
+const X12O_CORE = X12O_IDS.concat(["Barangay ID", "PWD ID", "OWWA ID", "NBI Clearance"]); /* Demo data: Core central registry ID types */
+const X12O_RP_NOTE = "Result Pending Notice Delay: when the draw time plus this many minutes has passed and Core has not sent the result, the player's My Tickets row shows Result pending and the ticket detail says the official result has not been released yet. The ticket stays Awaiting Draw, and numbers from any source other than Core are never shown. A postponed draw shows the postponement notice instead. Whole minutes, 5\u20131,440, default 30. Display parameter: Operations submits, Ops reviewer approves under System \u00b7 Pending changes; no PCSO approval.";
+const X12O_ID_NOTE = "Accepted ID Types: the ID types a player can choose in eKYC step 1, shown in this order. The default list is proposed by the product team and is pending the PCSO accepted list. Every type must be one of the Core central registry ID types and supported by the eKYC vendor. Player-side parameter: Operations submits, Finance review approves, then PCSO Approver approves under Pending PCSO Approval; the change takes effect only after PCSO approval.";
+A2_GROUPS.push(["tktdisp", "Ticket result display", "Ticket result display", X12O_RP_NOTE, [["rpdelay", "Result Pending Notice Delay", "30 minutes", "Minutes after the draw time before Result pending is shown (5\u20131,440)."]]]);
+A2_GROUPS.push(["kycid", "Identity verification (eKYC)", "Identity verification (eKYC)", X12O_ID_NOTE, [["types", "Accepted ID Types", X12O_IDS.join(", "), "Subset of the Core central registry ID types; needs PCSO approval."]]]);
+A2_GP[X12O_RP] = ["Result Pending Notice Delay", "30 minutes"]; A2_COV[X12O_RP] = "Minutes after the draw time before Result pending is shown (5\u20131,440).";
+A2_GP[X12O_ID] = ["Accepted ID Types", X12O_IDS.join(", ")]; A2_COV[X12O_ID] = "Subset of the Core central registry ID types; needs PCSO approval.";
+RC_APPLIES[X12O_RP] = "Player"; RC_APPLIES[X12O_ID] = "Player";
+function x12oIdList(v) { return String(v || "").split(/,\s*(?=[A-Z])/).map((s) => s.trim()).filter(Boolean); }
+/* own Request Change button for the two parameters */
+const x12oBtn0 = rcParamBtn;
+rcParamBtn = function (gid, pid) {
+  const k = gid + "." + pid;
+  if (k !== X12O_RP && k !== X12O_ID) return x12oBtn0.apply(this, arguments);
+  const p = sysPending("gp:" + k);
+  const dis = operRo() ? `disabled title="${OPER_RO_MSG}"` : p ? `disabled title="A change request for this parameter is already pending (${p.id})."` : "";
+  return `<button type="button" class="btn btn-sm" data-act="x12o-open" data-arg="${k}" data-x12o="btn-${pid}" ${dis}>Request Change</button>`;
+};
+function x12oModal() {
+  const m = S.modal, f = S.mf, k = m.key, E = (n) => esc(f[n] || "");
+  const tail = `<label class="f">Effective time (UTC+8)</label><input data-f="eff" value="${E("eff")}" placeholder="2026-11-01 00:00" /><label class="f">Reason (required)</label><textarea data-f="reason">${E("reason")}</textarea><div class="err" data-x12o="err">${esc(f.err || "")}</div>`;
+  let body;
+  if (k === X12O_RP) {
+    body = `<p class="muted" data-x12o="route">The request goes to Ops reviewer under System \u00b7 Pending changes; the approver cannot be the submitter. Display parameter: no PCSO approval.</p>
+      <label class="f">Current value</label><input class="mono" readonly value="${esc(a2Gp(k))}" /><label class="f">New value (whole minutes, 5\u20131,440)</label><input data-f="nw" data-x12o="nw" value="${E("nw")}" />${tail}`;
+  } else {
+    const cur = x12oIdList(a2Gp(k));
+    body = `<p class="muted" data-x12o="route">The request goes to Finance review under System \u00b7 Pending changes, then to PCSO Approver under Pending PCSO Approval (player-side parameter). It takes effect only after PCSO approval.</p>
+      <label class="f">Current value</label><p class="tiny mono">${esc(cur.join(", "))}</p>
+      <label class="f">Accepted ID types (choose from the Core central registry ID types; at least one)</label>
+      <div data-x12o="idlist">${X12O_CORE.map((x, n) => `<label style="display:flex;align-items:center;gap:8px;margin:2px 0;cursor:pointer"><input type="checkbox" data-f="id${n}" data-x12o-id="${esc(x)}" style="width:auto;margin:0" ${f["id" + n] ? "checked" : ""} />${esc(x)}${X12O_IDS.indexOf(x) < 0 ? ' <span class="tiny muted">(Core registry; not in the default list)</span>' : ""}</label>`).join("")}</div>
+      <p class="tiny">Only types the eKYC vendor supports may be chosen. The player app lists the chosen types in the order above.</p>${tail}`;
+  }
+  return dialog("Request Change \u00b7 " + esc(A2_GP[k][0]), body, `<button type="button" class="btn" data-act="close">Cancel</button><button type="button" class="btn btn-primary" data-act="x12o-sub" data-x12o="sub">Submit request</button>`);
+}
+const x12oModal0 = renderModal;
+renderModal = function () {
+  if (S.modal && S.modal.type === "x12o") return x12oModal();
+  return x12oModal0.apply(this, arguments);
+};
+function x12oSubmit() {
+  const k = S.modal.key, f = S.mf, fail = (s) => { f.err = s; render(); };
+  let nw;
+  if (k === X12O_RP) {
+    const v = String(f.nw || "").trim();
+    if (!/^\d+$/.test(v) || Number(v) < 5 || Number(v) > 1440) return fail("Enter a whole number of minutes from 5 to 1,440.");
+    nw = Number(v) + " minutes";
+  } else {
+    const sel = X12O_CORE.filter((x, n) => f["id" + n]);
+    if (!sel.length) return fail("Choose at least one ID type.");
+    nw = sel.join(", ");
+  }
+  if (nw === a2Gp(k)) return fail("The new value is the same as the current value.");
+  if (!A2_DT.test(String(f.eff || "").trim())) return fail("Enter the effective time as YYYY-MM-DD HH:MM (UTC+8).");
+  if (!String(f.reason || "").trim()) return fail("Enter the reason.");
+  const o = { param: "gp:" + k, pz: A2_GP[k][0], pe: A2_GP[k][0], old: a2Gp(k), nw, eff: String(f.eff).trim(), reason: String(f.reason).trim() };
+  if (k === X12O_RP) o.tier = "opsrev";
+  const req = sysSubmitChange(o);
+  S.modal = null; S.mf = {};
+  toast("Change request " + req.id + " submitted. " + (k === X12O_RP ? "Ops reviewer approves it under System \u00b7 Pending changes." : "Finance review approves it, then it goes to Pending PCSO Approval."));
+  render();
+}
+function x12oClick(e) {
+  const el = e.target.closest && e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act; if (!act || act.indexOf("x12o-") !== 0) return;
+  e.stopPropagation(); e.preventDefault(); if (el.disabled) return;
+  if (act === "x12o-open") {
+    const k = el.dataset.arg; if (operRo()) { toast(OPER_RO_MSG); return; }
+    if (sysPending("gp:" + k)) { toast("A change request for this parameter is already pending."); return; }
+    S.mf = { nw: "", eff: "", reason: "", err: "" };
+    if (k === X12O_ID) { const cur = x12oIdList(a2Gp(k)); X12O_CORE.forEach((x, n) => { S.mf["id" + n] = cur.indexOf(x) >= 0; }); }
+    S.modal = { type: "x12o", key: k }; render(); return;
+  }
+  if (act === "x12o-sub") { x12oSubmit(); return; }
+}
+window.addEventListener("click", x12oClick, true);
+/* Result Pending Notice Delay never goes to PCSO; Accepted ID Types goes as a Player Parameters item */
+const x12oAfter0 = v7AfterFinance;
+v7AfterFinance = function (id) {
+  const c = S.sysChg.find((x) => x.id === id);
+  if (c && c.param === "gp:" + X12O_RP) return;
+  const r = x12oAfter0.apply(this, arguments);
+  if (c && c.param === "gp:" + X12O_ID && c.v7pa) { const p = S.v137.pa.find((x) => x.id === c.v7pa); if (p) p.type = "Player Parameters"; }
+  return r;
+};
+/* Draws: what the player sees when Core has no Jackpot / Prize Pool amount */
+function x12oAmt(s) { const m = String(s || "").match(/\u20b1([\d,]+(?:\.\d+)?)/); return m ? Number(m[1].replace(/,/g, "")) : 0; }
+function x12oPlayerJp(g) {
+  if (!g || !g.prizes) return "Jackpot to be announced";
+  const top = g.prizes[0] || [];
+  if (/Pool/.test(top[3] || "") && top[4] && Number(top[4].gmin) > 0) return peso2(top[4].gmin) + " Guaranteed";
+  const fx = g.prizes.filter((p) => !/Pool/.test(p[3] || "")).map((p) => x12oAmt(p[3])).filter((n) => n > 0);
+  if (g.kind !== "lotto" && fx.length) return "Win up to " + peso2(Math.max.apply(null, fx));
+  return "Jackpot to be announced";
+}
+function x12oJpCell(g) { return `<span class="muted">Not published by Core</span><div class="tiny" data-x12o="jp">Player shows: ${esc(x12oPlayerJp(g))}</div>`; }
+/* Reality check interval: timer basis */
+const X12O_RC = "The continuous-play timer starts at the player's first successful bet after sign-in (not at sign-in); a session with no bet never shows the pop-up. After Continue playing the timer restarts. Timing basis pending PCSO confirmation.";
+const x12oRender0 = render;
+render = function () {
+  const r = x12oRender0.apply(this, arguments);
+  try {
+    const facts = document.querySelector("[data-v13=facts]");
+    if (facts && S.sub && S.sub.no) {
+      const i = S.issues.find((x) => x.no === S.sub.no);
+      facts.querySelectorAll("tr").forEach((tr) => { const th = tr.querySelector("th"), td = tr.querySelector("td"); if (th && td && th.textContent.trim() === "Jackpot / Prize Pool Amount" && i && !i.jackpot) td.innerHTML = x12oJpCell(gameBy(i.game)); });
+    }
+    if (S.authed && S.page === "sys" && S.tab.sys === "chg" && S.v137 && S.v137.chgSub !== "pcso" && (v7Role() === "opsrev" || demoAll()) && !document.querySelector("[data-x12o=opsrev-card]")) {
+      const v = document.querySelector(".view");
+      const rows = S.sysChg.filter((c) => c.param === "gp:" + X12O_RP).slice(0, 10);
+      if (v) v.insertAdjacentHTML("beforeend", `<div class="card" data-x12o="opsrev-card"><h4>Global parameter requests for Ops reviewer</h4><p class="tiny">Display parameters that Ops reviewer approves (Result Pending Notice Delay). The approver cannot be the submitter. An approved change takes effect at its effective time and does not go to Pending PCSO Approval.</p>${table(["Request", "Parameter", "Before", "After", "Effective Time", "Submitted By", "Status", ""], rows.map((c) => `<tr data-x12o-cr="${c.id}"><td class="mono">${c.id}</td><td>${esc(c.pe)}</td><td class="mono">${esc(c.old)}</td><td class="mono">${esc(c.nw)}</td><td class="mono">${esc(c.eff)}</td><td>${esc(c.by)}</td><td>${c.st === "pending" ? tag("warn", "Pending") : c.st === "rejected" ? tag("rose", "Rejected") + `<div class="tiny">${esc(c.rej || "")}</div>` : tag("ok", c.st === "applied" ? "Applied" : "Approved") + `<div class="tiny">${esc(c.appr || "")}</div>`}</td><td class="row-actions">${c.st === "pending" ? chgDecBtns(c) : ""}</td></tr>`))}</div>`);
+    }
+    document.querySelectorAll("tr").forEach((tr) => {
+      const c0 = tr.children[0]; if (!c0 || !/^Reality check interval/i.test(c0.textContent.trim()) || tr.querySelector("[data-x12o=rc-note]")) return;
+      const last = tr.children[tr.children.length - 1]; if (last && last !== c0) last.insertAdjacentHTML("beforeend", ` <span class="tiny" data-x12o="rc-note">${X12O_RC}</span>`);
+    });
+  } catch (err) { console.error(err); }
+  return r;
+};
+if (!S.authed) render();
+/* ===== V13-1202OPS END ===== */
 </script>
 <!--SKIN:START-->
 <style id="skin-css">
