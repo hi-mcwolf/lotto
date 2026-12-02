@@ -15321,6 +15321,192 @@ function adjClsHtml(a) {
 
 </script>
 <script>
+/* ===== p8x_1202man.js ===== */
+/* p8x_1202man.js - batch 1202MAN (legal manuals Annex 1-8 checked against PRD V1.3; tools/b1202man/SPEC.md).
+ *  2. 6A.2.7 credential types: OAuth 2.0 Client Credential (short-lived access token issued by the API Gateway,
+ *     scope per Standard Endpoint Domain, lifetime 60 min, refreshed by authenticating again) used together with the
+ *     Mutual TLS Client Certificate; API keys are not used. Demo rows of the old type 'API Credential' are shown as OAuth.
+ *  3. 6A.17.3 security incident RCA due = 5 business days after resolution (was calendar days); the earlier due date
+ *     applies when the P1 / P2 RCA rule also applies.
+ *  4. 6A.20.4 SOD-03 to SOD-08 and SOD-12: enforcement Block Assignment. Assigning a role that conflicts with a role the
+ *     account already holds is refused: "This role conflicts with {role} held by this user ({rule})." A preset role that
+ *     holds both sides by itself is flagged in the rule list; the per-transaction checks DSOD-01 to DSOD-05 stay.
+ *  5. 6A.17.10 quarterly SLA review data, labelled as the input to the quarterly Integration Health Review.
+ *  6. 6A.19.7 Migration Package hand-over: Contract End Date, Delivery Due Date (= end + 30 days), PCSO Receipt Status
+ *     (Pending / Acknowledged, by, time), Deletion Certificate (required before the record can be closed); an overdue
+ *     delivery raises a High alert (DEV button, so the load-time alert count stays unchanged).
+ *  7. 6A.1.2 sign-in page legal notice + Privacy Notice link.
+ *  8. Page watermark (account, role, time) on every signed-in page (CSS background, no text nodes).
+ */
+'use strict';
+const MAN1202 = {
+  legal: 'Authorized use only. Access to this system is monitored and recorded. Unauthorized access is punishable under Republic Act No. 10175 (Cybercrime Prevention Act of 2012). Personal data is processed under Republic Act No. 10173 (Data Privacy Act of 2012).',
+  privacy: 'Privacy Notice. The personal data of portal users (account, name, contact details, sign-in records and the actions written to the audit trail) is processed to control access to this system, keep the audit trail and meet legal obligations, under Republic Act No. 10173 (Data Privacy Act of 2012). It is kept for the retention period of the audit trail. For questions or data subject requests, contact the Data Protection Officer.',
+  oauth: 'OAuth 2.0 Client Credential', tokenMin: 60,
+  xrole: ['SOD-03', 'SOD-04', 'SOD-05', 'SOD-06', 'SOD-07', 'SOD-08', 'SOD-12'],
+  msgCert: 'A Deletion Certificate is required before this record can be closed.',
+  hr: 'Input to the quarterly Integration Health Review',
+  u: null,
+};
+
+/* ---------- 7. sign-in legal notice + Privacy Notice ---------- */
+(function login1202man() {
+  const v0 = loginView;
+  loginView = function () {
+    const h = v0(); const tp = document.createElement('template'); tp.innerHTML = h;
+    const p = tp.content.querySelector('.lpanel'); if (!p || p.querySelector('[data-1202man=legal]')) return h;
+    const d = document.createElement('div'); d.className = 'tiny'; d.setAttribute('data-1202man', 'legal'); d.style.cssText = 'margin-top:14px;line-height:1.5;color:#5b6478';
+    d.innerHTML = `<span data-1202man="legal-text">${esc(MAN1202.legal)}</span> <button class="btn link" data-act="man1202Privacy" id="lnkPrivacy1202" style="padding:0;font-size:inherit">Privacy Notice</button>`;
+    p.appendChild(d); return tp.innerHTML;
+  };
+  Object.assign(ACT, { man1202Privacy: () => openModal({ title: { zh: 'Privacy Notice', en: 'Privacy Notice' }, body: () => `<p data-1202man="privacy">${esc(MAN1202.privacy)}</p>`, cancel: false, ok: { zh: 'Close', en: 'Close' } }) });
+})();
+
+/* ---------- 8. page watermark: account, role, time ---------- */
+function wmText1202() { const u = S.user; if (!u) return ''; return `${u.id} · ${(u.roles || []).map(roleName).join(' + ')} · ${nowS()}`; }
+function wm1202() {
+  let el = document.getElementById('wm1202');
+  if (!S.user) { if (el) el.remove(); return; }
+  const txt = wmText1202();
+  if (!el) { el = document.createElement('div'); el.id = 'wm1202'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483000;background-repeat:repeat;'; document.body.appendChild(el); }
+  if (el.dataset.wm === txt) return;
+  el.dataset.wm = txt;
+  const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><text x="300" y="160" text-anchor="middle" transform="rotate(-20 300 150)" font-family="Arial, sans-serif" font-size="13" fill="#1b2a4a" fill-opacity="0.07">${x(txt)}</text></svg>`;
+  el.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+}
+onRender(wm1202);
+setInterval(() => { try { wm1202(); } catch (e) { /* ignore */ } }, 30000);
+
+/* ---------- 2. credential types ---------- */
+function credNorm1202() { (SEED.credentials || []).forEach(c => { if (c.type === 'API Credential') c.type = MAN1202.oauth; }); }
+credNorm1202();
+(function cred1202man() {
+  const c0 = credCols;
+  credCols = function (withActs) {
+    credNorm1202();
+    const cols = c0(withActs); const i = cols.findIndex(c => c.h === 'Type');
+    if (i >= 0) cols[i] = { h: 'Type', r: c => `${esc(c.type)}${c.type === MAN1202.oauth ? `<div class="tiny" data-1202man="token">Access token ${MAN1202.tokenMin} min · scope per Standard Endpoint Domain</div>` : /Client Certificate/.test(c.type) ? '<div class="tiny">Mutual TLS</div>' : ''}` };
+    return cols;
+  };
+  const m = modById('credentials'); if (!m) return; const v0 = m.view;
+  m.view = () => v0() + `<div class="card" data-1202man="credtypes"><h4>Credential Types</h4>${dl([
+    [{ zh: 'OAuth 2.0 Client Credential', en: 'OAuth 2.0 Client Credential' }, `The API Gateway issues the channel a short-lived access token, scoped per Standard Endpoint Domain. Token lifetime <b data-1202man="ttl">${MAN1202.tokenMin} minutes</b>; a new token is obtained by authenticating again.`],
+    [{ zh: 'Mutual TLS Client Certificate', en: 'Mutual TLS Client Certificate' }, 'Presented on every call together with the OAuth 2.0 access token.'],
+    [{ zh: 'API Keys', en: 'API Keys' }, '<span data-1202man="nokeys">Not used.</span>'],
+    [{ zh: 'Issue, Rotation, Revocation', en: 'Issue, Rotation, Revocation' }, 'Same rules for both credential types.'],
+  ])}</div>`;
+})();
+
+/* ---------- 3. security incident RCA: 5 business days ---------- */
+(function rca1202man() {
+  if (typeof ESC_F139 === 'undefined') return;
+  const f = ESC_F139.find(x => x[0] === 'rcaSec'); if (f) f[3] = 'business days';
+  const m = modById('cases'); if (!m) return; const v0 = m.view;
+  m.view = () => { let h = v0();
+    if (S.sub === 'escalation') h += `<p class="tiny" data-1202man="rca">RCA due: P1 / P2 cases 5 working days after resolution; security incidents 5 business days after resolution. When both rules apply to a case, the earlier due date applies.</p>`;
+    if (S.sub === 'sladash') h += qslaCard1202();
+    return h; };
+})();
+
+/* ---------- 5. quarterly SLA review data (6A.17.10) ---------- */
+function qslaCard1202() {
+  const months = ['2026-07', '2026-08', '2026-09'];
+  const rows = months.map(mo => { const r = rng(m5Hash('qsla' + mo)); const at = p => (p === 'P1' ? 96 : p === 'P2' ? 97.5 : 98.6) + Math.floor(r() * 140) / 100;
+    return { id: mo, mo, p1: at('P1').toFixed(2) + '%', p2: at('P2').toFixed(2) + '%', p3: at('P3').toFixed(2) + '%', p4: Math.min(100, at('P4') + 0.6).toFixed(2) + '%', br: String((SEED.brc137 || []).filter(b => String(b.rec || '').startsWith(mo)).length + Math.floor(r() * 3)) }; });
+  const comp = {}; SEED.cases.forEach(c => { const k = (c.comp || c.component || c.channel || 'Core') + ' · ' + (c.cat || c.category || c.ctype || c.type || 'Incident'); comp[k] = (comp[k] || 0) + 1; });
+  const crows = Object.keys(comp).sort().map(k => ({ id: k, k, n: comp[k] }));
+  const open = (SEED.brc137 || []).map(b => ({ id: b.id, caseId: b.caseId, act: b.root ? 'Corrective action from the root cause' : 'Root cause analysis and corrective action plan', st: 'Open' }));
+  return `<div class="card" data-1202man="qsla"><h4>Quarterly SLA Review Data · 2026 Q3 <span class="tag info" data-1202man="ihr">${esc(MAN1202.hr)}</span></h4>`
+    + `<p class="tiny">Generated automatically each quarter for the quarterly Integration Health Review under Integration Governance (Technical Specifications 2.16.16.1). No separate screen: the same data is in the Monthly Case SLA Performance Report.</p>`
+    + table('qsla1202', [{ h: 'Month', k: 'mo' }, { h: 'P1 SLA Met', k: 'p1' }, { h: 'P2 SLA Met', k: 'p2' }, { h: 'P3 SLA Met', k: 'p3' }, { h: 'P4 SLA Met', k: 'p4' }, { h: 'Breaches', k: 'br' }], rows, { nopage: true })
+    + '<h4 style="margin-top:14px">Cases By Component And Support Category</h4>' + table('qslaC1202', [{ h: 'E-Channel Or Component · Case Type', k: 'k' }, { h: 'Cases', k: 'n' }], crows, { nopage: true })
+    + '<h4 style="margin-top:14px">Open Remediation Commitments</h4>' + table('qslaR1202', [{ h: 'Breach ID', k: 'id', cls: 'mono' }, { h: 'Case ID', k: 'caseId' }, { h: 'Commitment', k: 'act' }, { h: 'Status', r: x => badge(x.st) }], open, { nopage: true, empty: 'No open commitments.' })
+    + ` ${DEMO137()}</div>`;
+}
+
+/* ---------- 4. SoD: SOD-03..08, SOD-12 Block Assignment (cross-role) ---------- */
+function sodIntra1202(rule) {
+  const im = sodImpl(rule); if (!im) return [];
+  return SEED.roles.filter(r => r.type === 'Preset' && r.status !== 'Retired').filter(r => { const at = permAtoms([r.id]); return at.some(x => im.a(x) && at.some(y => y !== x && im.b(y) && (!im.same || x.mod === y.mod))); }).map(r => r.name);
+}
+(function sod1202man() {
+  SEED.sodRules.forEach(r => { if (MAN1202.xrole.includes(r.id)) { r.enf = 'Block Assignment'; r.xrole = true; } });
+  const p0 = sodCheck;
+  sodCheck = function (roleIds, over = {}, rules) {
+    const list = rules || SEED.sodRules.filter(r => r.status === 'Active');
+    const c = p0(roleIds, over, list.filter(r => !r.xrole)); if (c) return c;
+    const xr = list.filter(r => r.xrole && r.status !== 'Disabled'); if (!xr.length) return null;
+    const atoms = permAtoms([...new Set(roleIds || [])], over);
+    for (const rule of xr) { const im = sodImpl(rule); if (!im) continue;
+      for (const x of atoms) if (im.a(x)) for (const y of atoms) if (y.role !== x.role && im.b(y) && (!im.same || x.mod === y.mod)) return { rule, x, y }; }
+    return null;
+  };
+  const m0 = sodRolesMsg;
+  sodRolesMsg = function (c) {
+    if (!c || !c.rule || !c.rule.xrole) return m0(c);
+    const u = MAN1202.u; const held = u && (u.roles || []).includes(c.x.role) && !(u.roles || []).includes(c.y.role) ? c.x.role : c.y.role;
+    return `This role conflicts with ${roleLabel(held)} held by this user (${c.rule.id}).`;
+  };
+  const v0 = usrValidate;
+  usrValidate = function (v, u) { MAN1202.u = u || null; try { return v0(v, u); } finally { MAN1202.u = null; } };
+  const m = modById('users');
+  if (m && m.acts && m.acts.usrSave) { const s0 = m.acts.usrSave; m.acts.usrSave = () => { s0(); if (S.ferr && /^This role conflicts with/.test(S.ferr.u_roles || '')) toast(S.ferr.u_roles, 'err'); }; }
+  const c0 = R134_COLS.sodList;
+  R134_COLS.sodList = cols => { cols = c0 ? (c0(cols) || cols) : cols;
+    cols.push({ h: 'Within One Preset Role', r: r => { if (!r.xrole) return '-'; const n = sodIntra1202(r); return n.length ? `<span class="tag warn" data-1202man="flag">Flagged</span> <span class="tiny">${esc(n.join(', '))} holds both sides; checked per transaction (DSOD-01 to DSOD-05)</span>` : '-'; } });
+    return cols; };
+  const vu = m && m.view;
+  if (vu) m.view = () => { let h = vu(); if (S.sub === 'sod') h += `<p class="tiny" data-1202man="sodnote">SOD-03 to SOD-08 and SOD-12 are checked when a role is assigned: a role that conflicts with a role the account already holds is refused. A preset role that holds both sides by itself is flagged above; for it the per-transaction checks DSOD-01 to DSOD-05 stay as the second layer.</p>`; return h; };
+})();
+
+/* ---------- 6. Migration Package hand-over (6A.19.7) ---------- */
+const addD1202 = (d, n) => ymd137(day137(d) + n * 864e5);
+function migOverdue1202(x) { return x.kind === 'Migration Package' && x.ced && x.recSt !== 'Closed' && x.rcpt !== 'Acknowledged' && today137() > x.due; }
+(function mig1202man() {
+  SEED.ext137.push(
+    { id: 'DX-20260912-0004', kind: 'Migration Package', domains: 'Transactions, Prize Claims, Players, Settlement, Cases, Audit', period: '-', fmt: 'JSON', by: 'comp.a', status: 'Ready', appr: 'sa.a', ced: '2026-09-10', due: '2026-10-10', rcpt: 'Pending', ackBy: '', ackAt: '', cert: '', recSt: 'Open', demo: true },
+    { id: 'DX-20260801-0002', kind: 'Migration Package', domains: 'Transactions, Settlement', period: '-', fmt: 'CSV', by: 'fin.a', status: 'Ready', appr: 'sa.b', ced: '2026-07-31', due: '2026-08-30', rcpt: 'Acknowledged', ackBy: 'comp.a', ackAt: '2026-08-28 10:00', cert: '', recSt: 'Open', demo: true });
+  const canC = () => can('Data Extraction', 'C');
+  const migCard = () => { const rows = SEED.ext137.filter(x => x.kind === 'Migration Package');
+    return `<div class="card" data-1202man="mig"><h4>Migration Package Hand-over${canC() ? `<span class="acts">${btn({ zh: 'Run overdue check (demo)', en: 'Run overdue check (demo)' }, 'mig1202Check', '', { cls: 'sm', dev: true, id: 'btnMigCheck1202' })}</span>` : ''}</h4>`
+      + `<p class="tiny">Delivery Due Date = Contract End Date + 30 days. PCSO acknowledges receipt; the record can be closed only with the Deletion Certificate attached. A delivery not acknowledged by the due date raises a High alert.</p>`
+      + table('mig1202', [{ h: 'Request ID', k: 'id', cls: 'mono' }, { h: 'Package Status', r: x => badge(x.status) }, { h: 'Contract End Date', r: x => esc(x.ced || '-') },
+        { h: 'Delivery Due Date', r: x => esc(x.due || '-') + (migOverdue1202(x) ? ' <span class="tag bad" data-1202man="overdue">Overdue</span>' : '') },
+        { h: 'PCSO Receipt Status', r: x => badge(x.rcpt || 'Pending', x.rcpt === 'Acknowledged' ? 'ok' : 'warn') }, { h: 'Acknowledged By', r: x => esc(x.ackBy || '-') }, { h: 'Acknowledged At', r: x => esc(x.ackAt || '-') },
+        { h: 'Deletion Certificate', r: x => x.cert ? `<span class="mono" data-1202man="cert">${esc(x.cert)}</span>` : '-' }, { h: 'Record Status', r: x => badge(x.recSt || 'Open', x.recSt === 'Closed' ? 'ok' : '') },
+        { h: 'Actions', r: x => { if (!canC() || x.recSt === 'Closed') return ''; const b = [];
+          if (x.status === 'Ready' && x.rcpt !== 'Acknowledged') b.push(btn({ zh: 'Acknowledge Receipt', en: 'Acknowledge Receipt' }, 'mig1202Ack', x.id, { cls: 'sm ok', id: 'migAck_' + x.id }));
+          if (x.rcpt === 'Acknowledged' && !x.cert) b.push(btn({ zh: 'Attach Deletion Certificate', en: 'Attach Deletion Certificate' }, 'mig1202Cert', x.id, { cls: 'sm', id: 'migCert_' + x.id }));
+          b.push(btn({ zh: 'Close Record', en: 'Close Record' }, 'mig1202Close', x.id, { cls: 'sm', id: 'migClose_' + x.id })); return b.join(' '); } }], rows, { nopage: true, empty: 'No migration packages.' })
+      + ` ${DEMO137()}</div>`; };
+  const ev0 = extView137; extView137 = function () { return ev0() + migCard(); };
+  const f0 = [{ k: 'm_kind', zh: 'Type', en: 'Type', ctl: 'radio', req: true, def: 'Full Extraction', opts: ['Full Extraction', 'Migration Package'], chg: true },
+    { k: 'm_ced', zh: 'Contract End Date', en: 'Contract End Date', ctl: 'date', req: true, show: v => v.m_kind === 'Migration Package', hint: { zh: 'Delivery Due Date = Contract End Date + 30 days', en: 'Delivery Due Date = Contract End Date + 30 days' } },
+    { k: 'm_dom', zh: 'Data Domains', en: 'Data Domains', ctl: 'checks', req: true, opts: ['Transactions', 'Prize Claims', 'Players', 'Audit', 'Settlement', 'Cases'] }, { k: 'm_fmt', zh: 'Format', en: 'Format', ctl: 'radio', def: 'CSV', opts: ['CSV', 'JSON', 'XML'] }];
+  ACT.ext137New = () => ask({ title: E137('Request Extraction'), ok: E137('Submit'), fields: f0,
+    validate: v => { const e = {}; if (empty(v.m_dom)) e.m_dom = 'Select at least one data domain.'; if (v.m_kind === 'Migration Package' && !/^\d{4}-\d{2}-\d{2}$/.test(v.m_ced || '')) e.m_ced = 'Enter the contract end date.'; return e; },
+    onOk: v => { const mp = v.m_kind === 'Migration Package'; const needs = mp || (v.m_dom || []).some(d => ['Players', 'Audit', 'Cases'].includes(d));
+      const x = { id: nid('DX'), kind: v.m_kind, domains: v.m_dom.join(', '), period: '-', fmt: v.m_fmt || 'CSV', by: me(), status: needs ? 'Pending Approval' : 'Ready', appr: '-' };
+      if (mp) Object.assign(x, { ced: v.m_ced, due: addD1202(v.m_ced, 30), rcpt: 'Pending', ackBy: '', ackAt: '', cert: '', recSt: 'Open' });
+      SEED.ext137.unshift(x); audit('Data Extraction', 'Extraction requested', x.id, `${x.kind} · ${x.domains}${mp ? ` · contract end ${x.ced} · due ${x.due}` : ''}`); toast(needs ? `Submitted ${x.id}. Needs approval.` : `${x.id} is ready.`); } });
+  const fx = id => SEED.ext137.find(y => y.id === id);
+  Object.assign(ACT, {
+    mig1202Ack: id => { const x = fx(id); if (!x || x.status !== 'Ready') return; ask({ title: `Acknowledge Receipt · ${id}`, ok: E137('Acknowledge Receipt'), msg: 'Confirm that PCSO has received this migration package.',
+      onOk: () => { x.rcpt = 'Acknowledged'; x.ackBy = me(); x.ackAt = nowS(); audit('Data Extraction', 'Migration package receipt acknowledged', id, `by ${x.ackBy}`); toast('Receipt acknowledged.'); } }); },
+    mig1202Cert: id => { const x = fx(id); if (!x) return; ask({ title: `Attach Deletion Certificate · ${id}`, ok: E137('Attach'), fields: [{ k: 'm_cert', zh: 'Deletion Certificate (file)', en: 'Deletion Certificate (file)', ctl: 'text', req: true, ph: 'deletion-certificate.pdf' }],
+      validate: v => (v.m_cert || '').trim() ? {} : { m_cert: 'Attach the deletion certificate.' },
+      onOk: v => { x.cert = v.m_cert.trim(); x.certBy = me(); x.certAt = nowS(); audit('Data Extraction', 'Deletion certificate attached', id, x.cert); toast('Deletion certificate attached.'); } }); },
+    mig1202Close: id => { const x = fx(id); if (!x) return; if (!x.cert) { toast(MAN1202.msgCert, 'err'); return; }
+      x.recSt = 'Closed'; x.closedBy = me(); x.closedAt = nowS(); audit('Data Extraction', 'Migration package record closed', id, `certificate ${x.cert}`); toast('Record closed.'); render(); },
+    mig1202Check: () => { const od = SEED.ext137.filter(migOverdue1202); const n0 = SEED.alerts.length;
+      od.forEach(x => M4.raiseAlert({ cat: 'Migration Package Delivery Overdue', sev: 'High', channel: '-', event: `${x.id} delivery due ${x.due} not acknowledged by PCSO`, src: x.id }));
+      toast(`${od.length} overdue migration package(s); ${SEED.alerts.length - n0} new High alert(s).`); render(); },
+  });
+})();
+
+</script>
+<script>
 /* p9_tail: boot */
 boot();
 </script>

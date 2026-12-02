@@ -20368,6 +20368,48 @@ render = function () {
 };
 if (!S.authed) render();
 /* ===== V13-1202OPS END ===== */
+/* ===== V13-1202MAN block: legal manuals check (tools/b1202man/SPEC.md items 7 and 8) =====
+   7. Sign-in page legal notice under the form (same text as the Core Administration Portal) plus a Privacy Notice link
+      that shows the notice inline.
+   8. Page watermark on every signed-in page (account, role, current time): a fixed overlay that ignores the pointer, drawn
+      as an SVG background so it adds no text to the page. It was missing before this block (only KYC images had one). */
+const M12MAN = {
+  legal: "Authorized use only. Access to this system is monitored and recorded. Unauthorized access is punishable under Republic Act No. 10175 (Cybercrime Prevention Act of 2012). Personal data is processed under Republic Act No. 10173 (Data Privacy Act of 2012).",
+  privacy: "Privacy Notice. The personal data of portal users (account, name, contact details, sign-in records and the actions written to the audit log) is processed to control access to this system, keep the audit log and meet legal obligations, under Republic Act No. 10173 (Data Privacy Act of 2012). It is kept for the retention period of the audit log. For questions or data subject requests, contact the Data Protection Officer.",
+  priv: false,
+};
+const m12manLogin0 = viewLogin;
+viewLogin = function () {
+  const h = m12manLogin0.apply(this, arguments);
+  const tp = document.createElement("template"); tp.innerHTML = h;
+  const p = tp.content.querySelector(".login-panel .panel"); if (!p || p.querySelector("[data-m12man=legal]")) return h;
+  const d = document.createElement("div"); d.className = "tiny"; d.setAttribute("data-m12man", "legal"); d.style.cssText = "margin-top:14px;line-height:1.5;opacity:.85";
+  d.innerHTML = `<span data-m12man="legal-text">${esc(M12MAN.legal)}</span> <button type="button" class="link" data-m12man="privacy-link" style="padding:0;font-size:inherit">Privacy Notice</button>`
+    + (M12MAN.priv ? `<div class="banner" data-m12man="privacy" style="margin-top:8px">${esc(M12MAN.privacy)}</div>` : "");
+  p.appendChild(d); return tp.innerHTML;
+};
+document.addEventListener("click", (e) => {
+  const a = e.target && e.target.closest ? e.target.closest("[data-m12man=privacy-link]") : null; if (!a) return;
+  e.preventDefault(); e.stopPropagation(); M12MAN.priv = !M12MAN.priv; render();
+}, true);
+function m12manWmText() { if (!S.authed) return ""; let role = ""; try { role = actor().role; } catch (x) { role = myRole(); } return `${S.login.user || "mina.cruz"} \u00b7 ${role} \u00b7 ${clockStr()}`; }
+function m12manWm() {
+  let el = document.getElementById("wm12man");
+  if (!S.authed) { if (el) el.remove(); return; }
+  const txt = m12manWmText();
+  if (!el) { el = document.createElement("div"); el.id = "wm12man"; el.setAttribute("aria-hidden", "true"); el.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483000;background-repeat:repeat;"; document.body.appendChild(el); }
+  if (el.dataset.wm === txt) return;
+  el.dataset.wm = txt;
+  const x = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><text x="300" y="160" text-anchor="middle" transform="rotate(-20 300 150)" font-family="Arial, sans-serif" font-size="13" fill="#1b2a4a" fill-opacity="0.07">${x(txt)}</text></svg>`;
+  el.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+}
+const m12manRender0 = render;
+render = function () { const r = m12manRender0.apply(this, arguments); try { m12manWm(); } catch (e) { console.error(e); } return r; };
+setInterval(() => { try { m12manWm(); } catch (e) { /* ignore */ } }, 30000);
+/* the first render ran before this block: redraw the sign-in page once so the notice is there from the start */
+if (!S.authed && document.getElementById("app")) render();
+/* ===== V13-1202MAN END ===== */
 </script>
 <!--SKIN:START-->
 <style id="skin-css">
