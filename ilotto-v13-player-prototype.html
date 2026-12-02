@@ -5180,13 +5180,24 @@ render();
    I  Accepted ID list (10 types).  J  eKYC Back steps back inside the flow.
    K  Home: one banner slide per on-sale game (max 8) with the countdown; cards show "Draw {time}"; draw schedule update row.
    L  Lucky Pick only in the number-selection method.  M  Bet Again; clearer bet confirmation.
-   P1-1 required fields carry *, optional fields say (optional).  P2-8 sign-in empty hint follows the active tab. */
+   P1-1 required fields carry *, optional fields say (optional).  P2-8 sign-in empty hint follows the active tab.
+   Batch 1202bl (B-line display rules, PRD 6B.3.2 / 6B.4.2):
+   K  draw schedule update rows: only a Core calendar time change and a postponed draw resumed with a new time
+      ("{Game}: {old} draw moved to {new}", shown until the new draw time) and a Core calendar cancellation
+      ("{Game}: {date} draw cancelled", shown until the original draw time); a postponement without a new time
+      has no row here (the draw status banner shows it).
+   C  any game type with a Core published amount (6D / 4D included) shows that amount on banner, card and play page.
+   K  banner "on sale" also counts games whose current draw is not on sale or that are outside sales hours.
+   M  Bet Again lines are submitted as Manual selection.
+   C  "per minimum bet" = price per line x multiplier 1 (prize table values). */
 
 const OPS1202={rpDelay:30,walletMin:20,walletMax:99999};
 const fdl1202=ms=>dlab(ms,true).replace(' · ',' ');
 const fdd1202=ms=>dlab(ms,true).split(' · ')[0];
 const esc1202=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const onSale1202=g=>!!g&&!isOff(g)&&!(typeof curOff==='function'&&curOff(g));
+/* banner: listed and open to I-Lotto; a current-draw stop or outside sales hours does not remove the slide (game-level Suspended does) */
+const bnOn1202=g=>!!g&&!isOff(g);
 
 /* ---------- A: withdraw explanation ---------- */
 const MSG_WD1_1202='Only your prize balance can be withdrawn. Your prize balance comes from your winnings; your deposit balance can only be used to place bets.';
@@ -5209,21 +5220,32 @@ setInterval(()=>{if(S.logged&&!S.rcBet1202){S.rcT0=Date.now();S.rcB=0}},200);
 A.rcSkip1202=()=>{if(!S.logged)seedDemo();S.rcT0=Date.now()-rcInt()*60000-1000;toast(S.rcBet1202?'Reality check interval skipped: the pop-up is due now':'No bet since sign-in: the timer has not started, so no pop-up');typeof panel==='function'&&render()};
 
 /* ---------- C: no published jackpot ---------- */
-const WINUP1202={ez2:4000,swer:4500,d4:10000,d6:150000,dchr:10000}; /* top prize for the minimum bet (registry prize table; 4D / 6D = Guaranteed Minimum Prize per ₱10 bet) */
+/* top prize for the minimum bet: registry prize table value for one line at the price per line, multiplier 1
+   (also when the minimum amount per ticket is not a multiple of the price or is not set) */
+const topPrize1202=g=>{const t=(typeof TAILP!=='undefined'&&TAILP[g.id])||null;if(t){const k=Math.max(...Object.keys(t).map(Number));return t[k]}const v=g.prize&&Object.values(g.prize);return v&&v.length?Math.max(...v):0};
+const minBetPrize1202=g=>topPrize1202(g)*1; /* x multiplier 1 */
+const WINUP1202={};['ez2','swer','d4','d6','dchr'].forEach(id=>{const g=GL().concat(typeof DG!=='undefined'?DG:[]).find(x=>x.id===id);if(g)WINUP1202[id]=minBetPrize1202(g)});
+/* Core published amount for the next draw, any game type (lotto uses the existing estimate rules) */
+const pub1202=g=>{if(!g)return null;if(g.t==='lotto')return noEst(g)?null:estPool(g);if(S.noEst===g.id)return null;return estPool(g)};
+const PUB_DIG1202={d4:1250000}; /* Demo data: Core published amount for the next 4D draw; 6D keeps no amount (Guaranteed) */
+{const seeded=new Set();const _se=seedEst;seedEst=function(){_se.apply(this,arguments);try{const m=JSON.parse(localStorage.getItem('ilotto_est_jackpot_by_draw')||'{}');let ch=0;
+ Object.keys(PUB_DIG1202).forEach(id=>{const g=gm(id);if(!g)return;const k=dno(g,effDate(g),g.sess[sessIdx(g,0)]);if(seeded.has(k))return;seeded.add(k);if(!m[k]){m[k]={amt:PUB_DIG1202[id],demo:true};ch=1}});
+ if(ch)localStorage.setItem('ilotto_est_jackpot_by_draw',JSON.stringify(m))}catch(_){}}}
 const jpReg1202=g=>S.noReg1202===g.id?null:((RULE[g.id]||{}).jp||null);
 const GUAR1202={d4:1,d6:1,dchr:1}; /* top tier pari-mutuel with a guaranteed minimum -> Guaranteed; 2D/3D top tier fixed -> Win up to */
-const winUp1202=g=>g&&g.t!=='lotto'&&WINUP1202[g.id]?(GUAR1202[g.id]?fm0(WINUP1202[g.id])+' Guaranteed':'Win up to '+fm0(WINUP1202[g.id])):'';
-const jpTxt1202=g=>{if(g.t!=='lotto')return winUp1202(g);if(!noEst(g))return fmPool(estPool(g));const r=jpReg1202(g);return r?fmPool(r)+' Guaranteed':'Jackpot to be announced'};
-const jpLbl1202=g=>g.t!=='lotto'?'':(jpTxt1202(g)==='Jackpot to be announced'?'':'Jackpot');
+const winUp1202=g=>g&&g.t!=='lotto'&&pub1202(g)!=null?'Jackpot '+fmPool(pub1202(g)):g&&g.t!=='lotto'&&WINUP1202[g.id]?(GUAR1202[g.id]?fm0(WINUP1202[g.id])+' Guaranteed':'Win up to '+fm0(WINUP1202[g.id])):'';
+const jpTxt1202=g=>{if(g.t!=='lotto'){const v=pub1202(g);return v!=null?fmPool(v):winUp1202(g)}if(!noEst(g))return fmPool(estPool(g));const r=jpReg1202(g);return r?fmPool(r)+' Guaranteed':'Jackpot to be announced'};
+const jpLbl1202=g=>g.t!=='lotto'?(pub1202(g)!=null?'Jackpot':''):(jpTxt1202(g)==='Jackpot to be announced'?'':'Jackpot');
 {const _gc=gcard;gcard=function(g){let h=_gc.apply(this,arguments);
  if(g.t==='lotto'&&noEst(g)){const tx=jpTxt1202(g);h=h.replace('<div class="gj mu">&nbsp;</div>',`<div class="gj mu">${jpLbl1202(g)||'&nbsp;'}</div>`).replace('>Jackpot to be announced<',` data-jp1202="1">${tx}<`)}
- if(g.t!=='lotto'){const w=winUp1202(g);if(w&&h.indexOf('gwin1202')<0){const i=h.indexOf('<span class="gp">');const row=`<div class="gwin1202" data-g="${g.id}" style="font-size:12.5px;font-weight:800;color:var(--nv);margin-top:3px">${w}</div>`;if(i>=0)h=h.slice(0,i)+row+h.slice(i)}}
+ if(g.t!=='lotto'){const w=winUp1202(g);if(w&&h.indexOf('gwin1202')<0){const i=h.indexOf('<span class="gp">');const row=`<div class="gwin1202" data-g="${g.id}" data-pub1202="${pub1202(g)!=null?1:0}" style="font-size:12.5px;font-weight:800;color:var(--nv);margin-top:3px">${w}</div>`;if(i>=0)h=h.slice(0,i)+row+h.slice(i)}}
  /* K: the card shows the draw time, the countdown lives on the banner */
  h=h.replace(/<div class="gd mu">(?!Draw )([^<]*)<\/div>/,'<div class="gd mu">Draw $1</div>');return h}}
 {const _p=SC.play.html;SC.play.html=function(){let h=_p.apply(this,arguments);const P=PL();const g=P&&gm(P.game);if(!g)return h;
  if(g.t==='lotto'&&noEst(g)){const tx=jpTxt1202(g);h=h.replace(/<div class="gh-j"><span class="mu">[^<]*<\/span> <b>Jackpot to be announced<\/b><\/div>/,`<div class="gh-j"><span class="mu">${jpLbl1202(g)}</span> <b id="gh_jp1202">${tx}</b></div>`)}
  else if(g.t!=='lotto'&&winUp1202(g)&&h.indexOf('gh_win1202')<0){h=h.replace(/(<div class="gh-j mu">[^<]*<\/div>)/,`$1<div class="gh-j" id="gh_win1202"><b>${winUp1202(g)}</b></div>`)}
  return lp1202(h,g)}}
+A.pub4d1202=()=>{S.noEst=S.noEst==='d4'?null:'d4';toast(S.noEst==='d4'?'4D: no published amount for the next draw (Guaranteed shown)':'4D: Core published amount restored (Demo data)');render()};
 A.noReg1202=()=>{const ids=[null].concat(G.filter(g=>g.t==='lotto').map(g=>g.id));S.noReg1202=ids[(ids.indexOf(S.noReg1202||null)+1)%ids.length];
  if(S.noReg1202)S.noEst=S.noReg1202;toast(S.noReg1202?'No published jackpot and no starting amount: '+gname(gm(S.noReg1202))+' (Jackpot to be announced)':'Starting amounts restored');render()};
 
@@ -5245,7 +5267,9 @@ A.betAgain1202=id=>{const k=S.tickets.find(x=>x.id===id);if(!k||k.mock)return;co
  const pc=k.pt||k.play||'STD';let pi=playsOf(g).findIndex(x=>x.c===pc);let picks;
  if(g.t==='lotto'){if(pc==='QP'||pi<0){pi=0;picks=[...(linesOf(k)[0]||k.nums)]}else picks=[...(k.sysSel||k.sel||k.nums)]}
  else{if(pi<0||((pc==='R1'||pc==='R4')&&g.id==='d4'))pi=0;picks=[...k.nums]}
- S.play=newPlay(g.id,{pt:pi,picks,mult:k.mult||1});S.play.ba1202=k.id;S.modal=null;A.tab('play')};
+ S.play=newPlay(g.id,{pt:pi,picks,mult:k.mult||1,mode:'manual'});S.play.ba1202=k.id;S.play.sm1202='MANUAL';S.modal=null;A.tab('play')};
+/* prefilled Bet Again numbers are submitted as Manual selection (selectMode = MANUAL), even if the original line was a Lucky Pick */
+{const _mb=msgBetPlaced;msgBetPlaced=function(g,ts){const P=S.play;if(P&&P.ba1202&&P.mode!=='auto'&&Array.isArray(ts))ts.forEach(k=>{if(k){k.qp=false;k.sm1202='MANUAL';k.ba1202=P.ba1202}});return _mb.apply(this,arguments)}}
 const baBtn1202=(k,cls)=>`<button class="${cls||'pillbtn'} ba1202" data-ba="${k.id}" onclick="event.stopPropagation();A.betAgain1202('${k.id}')">Bet Again</button>`;
 const baOk1202=k=>!!k&&!k.mock&&onSale1202(gm(k.g));
 
@@ -5347,18 +5371,24 @@ A.lgTab1202=k=>{if(S.lgTab1202===k)return;S.lgTab1202=k;const e=document.getElem
  if(tab)$$('#sc .ferr').forEach(e=>{if(e.textContent.trim()==='Enter your phone number or email')e.textContent=LGT1202[lgTab1202()][2]});return r}}
 
 /* ---------- K: home banner, cards, draw schedule update row ---------- */
-const bnGames1202=()=>{const L=GL().filter(g=>onSale1202(g)&&!g.demo);const pub=g=>g.t==='lotto'&&!noEst(g)?estPool(g):null;const co=g=>{try{return cutoffMs(g)}catch(_){return Date.parse(g.nx)}};
+const bnGames1202=()=>{const L=GL().filter(g=>bnOn1202(g)&&!g.demo);const pub=pub1202;const co=g=>{try{return cutoffMs(g)}catch(_){return Date.parse(g.nx)}};
  return L.sort((a,b)=>{const pa=pub(a),pb=pub(b);if(pa!=null&&pb!=null&&pa!==pb)return pb-pa;if(pa!=null&&pb==null)return -1;if(pb!=null&&pa==null)return 1;return co(a)-co(b)}).slice(0,8)};
 const bnCd1202=g=>{try{return fcd(cutoffMs(g)-nowEff())}catch(_){return ''}};
 function bnHtml1202(){const L=bnGames1202();if(!L.length)return '';
  return `<div style="overflow:hidden;margin:16px -16px 0;padding:0 16px" id="bnv" data-bn1202="1"><div class="banners" id="bn">${L.map(g=>{const tx=jpTxt1202(g),small=!/^₱/.test(tx);
   return `<div class="bn" id="bs" data-g1202="${g.id}">${RIBBON}<div class="bn-in"><div class="bn-t">${gname(g)}</div><div class="bn-j">${jpLbl1202(g)}</div><div class="bn-a"${small?' style="font-size:18px"':''}>${tx}</div><div class="bn-d">${dlab(sessMs(g),true)}</div><div class="bn-cd1202" data-g="${g.id}" style="font-size:11.5px;font-weight:700;margin-top:2px;position:relative;z-index:1">Closes in <span class="mono">${bnCd1202(g)}</span></div><button class="pillbtn bn-b" onclick="A.playGame('${g.id}')">Play now</button></div></div>`}).join('')}</div></div>
  <div class="dots" id="dts">${L.map((_,i)=>`<i class="${i===(S.bnIdx||0)%L.length?'on':''}"></i>`).join('')}</div>`}
-const dsuList1202=()=>{const out=[];const p=S.pp137;if(p){const g=gm(p.g),om=Date.parse(p.old.replace(' ','T')+':00+08:00');out.push(p.nw?{g:p.g,k:'moved',line:`${gname(g)}: ${fdl1202(om)} draw moved to ${fdl1202(Date.parse(p.nw.replace(' ','T')+':00+08:00'))}`,full:ppMsg137()}:{g:p.g,k:'tbn',line:`${gname(g)}: ${fdl1202(om)} draw postponed until further notice`,full:ppMsg137()})}
- const c=S.dcx1202;if(c){const g=gm(c.g);out.push({g:c.g,k:'cancel',line:`${gname(g)}: ${fdd1202(c.ms)} draw cancelled`,full:`PCSO has cancelled the ${gname(g)} draw on ${fdl1202(c.ms)}. Tickets for this draw are voided and refunded to the balances they were paid from.`})}return out};
+const tms1202=s=>Date.parse(String(s).replace(' ','T')+':00+08:00');
+/* only two kinds of row: draw moved (Core calendar time change, or postponed draw resumed with a new time; until the new draw time)
+   and draw cancelled (Core calendar cancellation; until the original draw time). Postponed without a new time: banner only. */
+const dsuList1202=()=>{const out=[],now=nowEff();const p=S.pp137;if(p&&p.nw){const g=gm(p.g),om=tms1202(p.old),nm=tms1202(p.nw);if(now<nm)out.push({g:p.g,k:'moved',src:'pp',line:`${gname(g)}: ${fdl1202(om)} draw moved to ${fdl1202(nm)}`,full:ppMsg137()})}
+ const cl=S.cal1202;if(cl&&now<cl.nw){const g=gm(cl.g);out.push({g:cl.g,k:'moved',src:'cal',line:`${gname(g)}: ${fdl1202(cl.old)} draw moved to ${fdl1202(cl.nw)}`,full:`PCSO has moved the ${gname(g)} draw on ${fdl1202(cl.old)} to ${fdl1202(cl.nw)}.`})}
+ const c=S.dcx1202;if(c&&now<c.ms){const g=gm(c.g);out.push({g:c.g,k:'cancel',line:`${gname(g)}: ${fdd1202(c.ms)} draw cancelled`,full:`PCSO has cancelled the ${gname(g)} draw on ${fdl1202(c.ms)}. Tickets for this draw are voided and refunded to the balances they were paid from.`})}return out};
 function dsuRow1202(){const L=dsuList1202();if(!L.length)return '';
- return `<div class="card" id="dsu1202" style="cursor:pointer" onclick="A.dsu1202()"><div class="row sp" style="gap:10px"><div class="row g12" style="min-width:0;align-items:flex-start"><span class="ico" style="background:#fff1c2;border-radius:12px;flex:none">${I('clock',18,'#a86400')}</span><div class="fl1" style="min-width:0"><div class="b" style="font-size:15px">Draw schedule update</div>${L.map(x=>`<div class="xs dsu_line1202" data-k="${x.k}" style="margin-top:3px;line-height:1.45;color:var(--tx)">${esc1202(x.line)}</div>`).join('')}</div></div>${I('chev',16)}</div></div>`}
+ return `<div class="card" id="dsu1202" style="cursor:pointer" onclick="A.dsu1202()"><div class="row sp" style="gap:10px"><div class="row g12" style="min-width:0;align-items:flex-start"><span class="ico" style="background:#fff1c2;border-radius:12px;flex:none">${I('clock',18,'#a86400')}</span><div class="fl1" style="min-width:0"><div class="b" style="font-size:15px">Draw schedule update</div>${L.map(x=>`<div class="xs dsu_line1202" data-k="${x.k}"${x.src?` data-src="${x.src}"`:''} style="margin-top:3px;line-height:1.45;color:var(--tx)">${esc1202(x.line)}</div>`).join('')}</div></div>${I('chev',16)}</div></div>`}
 A.dsu1202=()=>{const L=dsuList1202();if(!L.length)return;modal(()=>`<h3>Draw schedule update</h3>${L.map(x=>`<div class="card c2 mt dsu_full1202"><div class="b sm">${esc1202(x.line)}</div><div class="xs mu" style="margin-top:6px;line-height:1.6">${esc1202(x.full)}</div></div>`).join('')}<button class="btn c mt2" onclick="A.close()">Close</button>`)};
+A.cal1202=()=>{if(!S.logged)seedDemo();if(S.cal1202){S.cal1202=null}else{const o=Date.parse(gm('super').nx);S.cal1202={g:'super',old:o,nw:o+DAY137}}toast(S.cal1202?'Core calendar: Super Lotto 6/49 draw time changed (Demo data)':'Calendar change cleared');render()};
+{const _f=fresh;fresh=function(){_f.apply(this,arguments);S.cal1202=null;S.dcx1202=null}}
 A.dcx1202=()=>{if(!S.logged)seedDemo();if(S.dcx1202){S.dcx1202=null}else{S.dcx1202={g:'mega',ms:Date.parse('2026-10-12T21:00:00+08:00')}}toast(S.dcx1202?'Core: Mega Lotto 6/45 draw on Oct 12 cancelled (Demo data)':'Cancellation notice cleared');render()};
 {const _h=SC.home.html;SC.home.html=function(){let h=_h.apply(this,arguments);
  const re=/<div style="overflow:hidden;margin:16px -16px 0;padding:0 16px;[^"]*" id="bnv">[\s\S]*?<div class="dots" id="dts"[^>]*>[\s\S]*?<\/div>/;
@@ -5404,10 +5434,10 @@ function panel1202(){const pb=(l,fn,c,id)=>`<button class="pb ${c?'on':''}" ${id
 <div class="row" style="gap:4px;flex-wrap:wrap">${pb('Simulate draw time passed, no result yet',"A.rp1202()",S.rpOn1202,'v1202_rp')}${[5,30,60].map(m=>pb('Delay '+m+' min',`A.rpDelay1202(${m})`,rpDelay1202()===m,'v1202_rpd'+m)).join('')}</div>
 <div class="xs" style="color:#666;margin:6px 0 4px">Live draw entry on Home (now: ${st})</div>
 <div class="row" style="gap:4px;flex-wrap:wrap">${pb('Live',"A.live1202('live')",st==='live','v1202_lv_live')}${pb('Scheduled',"A.live1202('sched')",st==='sched','v1202_lv_sched')}${pb('Replay (ended, recording)',"A.live1202('replay')",st==='replay','v1202_lv_replay')}</div>
-<div class="xs" style="color:#666;margin:6px 0 4px">No published jackpot: lotto shows the starting amount as Guaranteed; Jackpot to be announced only without a starting amount.</div>
-<div class="row" style="gap:4px;flex-wrap:wrap">${pb('No estimate (cycle a game)',"A.noEstCyc()",!!S.noEst,'v1202_noest')}${pb('No estimate and no starting amount (cycle)',"A.noReg1202()",!!S.noReg1202,'v1202_noreg')}</div>
-<div class="xs" style="color:#666;margin:6px 0 4px">Draw schedule update row on Home</div>
-<div class="row" style="gap:4px;flex-wrap:wrap">${pb('Core: draw moved (Demo data)',"A.pp137('date')",S.pp137&&S.pp137.k==='date','v1202_dsu_mv')}${pb('Core: draw cancelled (Demo data)',"A.dcx1202()",!!S.dcx1202,'v1202_dsu_cx')}</div>
+<div class="xs" style="color:#666;margin:6px 0 4px">Published amount from Core shows for any game type (4D has one in the demo data). No published amount: lotto shows the starting amount as Guaranteed, 4D / 6D the first prize guaranteed minimum, 2D / 3D Win up to (price per line, multiplier 1); Jackpot to be announced only without either.</div>
+<div class="row" style="gap:4px;flex-wrap:wrap">${pb('No estimate (cycle a game)',"A.noEstCyc()",!!S.noEst,'v1202_noest')}${pb('No estimate and no starting amount (cycle)',"A.noReg1202()",!!S.noReg1202,'v1202_noreg')}${pb('4D: Core published amount on / off',"A.pub4d1202()",S.noEst!=='d4','v1202_pub4d')}</div>
+<div class="xs" style="color:#666;margin:6px 0 4px">Draw schedule update row on Home: draw moved (until the new draw time) and draw cancelled (until the original draw time). A postponement without a new time has no row; only the draw status banner shows it.</div>
+<div class="row" style="gap:4px;flex-wrap:wrap">${pb('Core calendar: draw time changed (Demo data)',"A.cal1202()",!!S.cal1202,'v1202_dsu_cal')}${pb('Core: postponed draw resumed with a new time (Demo data)',"A.pp137('date')",S.pp137&&S.pp137.k==='date','v1202_dsu_mv')}${pb('Core: draw cancelled (Demo data)',"A.dcx1202()",!!S.dcx1202,'v1202_dsu_cx')}</div>
 <div class="xs" style="color:#666;margin:6px 0 4px">Reality check timer: ${S.rcBet1202?'started at the first bet of this session':'not started (no bet since sign-in)'}</div>
 <div class="row" style="gap:4px;flex-wrap:wrap">${pb('Skip the reminder interval',"A.rcSkip1202()",'','v1202_rc')}</div>`}
 {const _pe=panelExtra;panelExtra=function(){_pe.apply(this,arguments);const el=$('#panel');if(!el||S.pmode==='spec')return;
