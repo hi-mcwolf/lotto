@@ -15507,6 +15507,202 @@ function migOverdue1202(x) { return x.kind === 'Migration Package' && x.ced && x
 
 </script>
 <script>
+/* ===== p8y_1202sod.js ===== */
+/* p8y_1202sod.js - batch 1202SOD (user decision 2026-12-02; PRD 6A.20.3 note 23, 6A.20.4).
+ *  1. SOD-03 to SOD-08 and SOD-12 are Block Assignment and the preset roles are SPLIT (no longer flagged):
+ *     Game Operations loses Approve on Game Reference Register, Official Draw Calendar, Claim Policy, Draw Results and
+ *     Result Adjustment; Network Operations loses Approve on Channel Control; Compliance Officer loses Approve on
+ *     Central Player Registry, Terms Of Service and Conflict Of Interest; Finance/Reporting loses Approve on Advanced
+ *     Analytics. The approvals sit with Reference Approver (general reference data), Draw Authorizer (draw results)
+ *     and Senior Authorizer (the rest). PERM and the preset factory cells (FACTORY_138) follow.
+ *  2. These seven rules are now also checked inside one role (role editor), not only across roles.
+ *  3. SoD Exception (6A.20.4, product-proposed): only for SOD-03..08 / SOD-12. A Portal Administrator submits
+ *     (account, added role, rule IDs, reason, expiry within 30 days), only a Senior Authorizer approves (not the
+ *     submitter, not the account itself). At expiry the added role is revoked automatically and the Portal
+ *     Administrators and the account are notified. Every step is audited (Access) and listed in the Access Review.
+ */
+'use strict';
+const SOD1202S = {
+  rules: ['SOD-03', 'SOD-04', 'SOD-05', 'SOD-06', 'SOD-07', 'SOD-08', 'SOD-12'],
+  split: { gop: ['Game Registry', 'Draw Calendar', 'Claim Policy', 'Draw Results', 'Result Adjustment'], nop: ['Channel Control'],
+    comp: ['Player Registry', 'Terms Of Service', 'Conflict Of Interest'], finrep: ['Advanced Analytics'] },
+  alias: { 'Game Registry': 'Game Reference Register', 'Draw Calendar': 'Official Draw Calendar', 'Player Registry': 'Central Player Registry' },
+  removed: { 'SOD-03': ['gop'], 'SOD-04': ['gop'], 'SOD-05': ['gop', 'comp'], 'SOD-06': ['nop'], 'SOD-07': ['comp'], 'SOD-08': ['finrep'], 'SOD-12': ['comp'] },
+  holder: { 'SOD-03': 'Draw Authorizer', 'SOD-04': 'Senior Authorizer', 'SOD-05': 'Reference Approver / Senior Authorizer', 'SOD-06': 'Senior Authorizer', 'SOD-07': 'Senior Authorizer', 'SOD-08': 'Senior Authorizer', 'SOD-12': 'Senior Authorizer' },
+  combo: {
+    'SOD-03': 'Draw Encoder + Draw Authorizer; Game Operations + Draw Authorizer (Game Operations has no Draw Results Approve)',
+    'SOD-04': 'Game Operations / Draw Encoder / Draw Authorizer + Senior Authorizer (Game Operations has no Result Adjustment Approve)',
+    'SOD-05': 'Game Operations, Compliance Officer (Terms Of Service) + Reference Approver / Senior Authorizer (Game Operations and Compliance Officer have no Approve on these modules)',
+    'SOD-06': 'Network Operations / Compliance Officer / Finance/Reporting / PCSO Finance + Senior Authorizer (Network Operations has no Channel Control Approve)',
+    'SOD-07': 'Compliance Officer / Registry Officer + Senior Authorizer (Compliance Officer has no Central Player Registry Approve)',
+    'SOD-08': 'Finance/Reporting / Compliance Officer + Senior Authorizer (Finance/Reporting has no Advanced Analytics Approve)',
+    'SOD-12': 'Compliance Officer + Senior Authorizer (Compliance Officer has no Conflict Of Interest Approve)',
+  },
+  maxDays: 30, ctx: null,
+  M: {
+    noConflict: 'No SoD conflict. Add the role with Edit instead.',
+    notAllowed: r => `No exception is allowed for ${r}.`,
+    expiry: 'The expiry date must be within 30 days of approval.',
+    expPast: 'The expiry date must be after today.',
+    dup: 'An exception for this account and role is already pending or active.',
+    own: 'You cannot approve your own request.',
+    self: 'You cannot change your own account.',
+    onlySa: 'Only a Senior Authorizer can approve an SoD exception.',
+  },
+};
+
+/* ---------- 1. split the preset roles ---------- */
+(function split1202sod() {
+  const strip = (P, mod, rid) => { if (P && P[mod] && P[mod][rid]) P[mod][rid] = P[mod][rid].replace(/A/g, ''); };
+  Object.keys(SOD1202S.split).forEach(rid => SOD1202S.split[rid].forEach(mod => {
+    /* the 1125 display renamer also rewrites the text of later script parts, so module names here may already be the
+     * new ones: strip under the old and the new key (FACTORY_138 only has the old keys) */
+    const RN = typeof MOD_RENAME_1125 !== 'undefined' ? MOD_RENAME_1125 : {};
+    const names = [mod, SOD1202S.alias[mod], RN[mod]].concat(Object.keys(RN).filter(o => RN[o] === mod));
+    [...new Set(names.filter(Boolean))].forEach(m => {
+      strip(PERM, m, rid);
+      if (typeof FACTORY_138 !== 'undefined') strip(FACTORY_138, m, rid);
+      (SEED.roles || []).forEach(r => { if (r.id === rid && r.perms && r.perms[m]) r.perms[m] = r.perms[m].replace(/A/g, ''); });
+    });
+  }));
+  (SEED.sodRules || []).forEach(r => { if (SOD1202S.rules.includes(r.id)) { r.enf = 'Block Assignment'; r.xrole = true; if (SOD1202S.combo[r.id]) r.combo = SOD1202S.combo[r.id]; } });
+  if (typeof DSOD !== 'undefined') { const d = DSOD.find(x => x[0] === 'DSOD-01'); if (d) d[1] = 'The approver of any request cannot be its submitter (including custom Per Transaction rules and the same-role submit and approve covered by an SoD exception).'; }
+})();
+
+/* ---------- 2. intra-role check + exception context ---------- */
+function sodExcRules1202(uid) { return [].concat(...(SEED.sodExc || []).filter(x => x.user === uid && x.status === 'Active').map(x => x.rules)); }
+(function check1202sod() {
+  const s0 = sodCheck;
+  sodCheck = function (roleIds, over = {}, rules) {
+    let list = rules || SEED.sodRules.filter(r => r.status === 'Active');
+    const ex = SOD1202S.ctx ? sodExcRules1202(SOD1202S.ctx) : [];
+    if (ex.length) list = list.filter(r => !ex.includes(r.id));
+    const c = s0(roleIds, over, list); if (c) return c;
+    const atoms = permAtoms([...new Set(roleIds || [])], over);
+    for (const rule of list.filter(r => r.xrole && r.status !== 'Disabled')) { const im = sodImpl(rule); if (!im) continue;
+      for (const x of atoms) if (im.a(x)) for (const y of atoms) if (y !== x && y.role === x.role && im.b(y) && (!im.same || x.mod === y.mod)) return { rule, x, y }; }
+    return null;
+  };
+  const v0 = usrValidate;
+  usrValidate = function (v, u) { const p = SOD1202S.ctx; SOD1202S.ctx = u ? u.id : null; try { return v0(v, u); } finally { SOD1202S.ctx = p; } };
+})();
+/** every Active Block Assignment rule hit by the merged roles (one entry per rule) */
+function sodHits1202(roleIds) { return SEED.sodRules.filter(r => r.status === 'Active' && (r.enf || 'Block Assignment') === 'Block Assignment').filter(r => { const p = SOD1202S.ctx; SOD1202S.ctx = null; try { return !!sodCheck(roleIds, {}, [r]); } finally { SOD1202S.ctx = p; } }).map(r => r.id); }
+
+/* ---------- 3. SoD exceptions ---------- */
+const addDay1202s = (d, n) => ymd137(day137(d) + n * 864e5);
+SEED.sodExc = SEED.sodExc || [
+  { id: 'SE-20261005-0001', user: 'ops.b', role: 'auth', rules: ['SOD-03'], reason: 'Second Draw Authorizer on leave during the October holiday draws', exp: '2026-10-11', by: 'pa.a', at: '2026-10-05 09:10', appr: 'sa.a', apprAt: '2026-10-05 11:30', status: 'Expired', revokedAt: '2026-10-12 00:00', notified: 'pa.a, pa.b, pa.c, ops.b', demo: true },
+  { id: 'SE-20261012-0002', user: 'draw.b', role: 'enc', rules: ['SOD-03'], reason: 'Draw Encoder short-staffed for the November holiday schedule', exp: '', by: 'pa.b', at: '2026-10-12 16:40', appr: '', apprAt: '', status: 'Pending', demo: true },
+];
+SEED.seq = SEED.seq || {}; SEED.seq.SE = Math.max(SEED.seq.SE || 0, 2); // new request IDs never collide with the two seeded rows
+/* the demo clock S.now is set at boot, after this part loads: fill the pending row's expiry on first use */
+function sexSeed1202() { const p = SEED.sodExc.find(x => x.id === 'SE-20261012-0002'); if (p && !p.exp && S.now > 0) p.exp = addDay1202s(today137(), 20); }
+const sexById = id => SEED.sodExc.find(x => x.id === id);
+const sexCanSubmit = () => hasRole('pa') && can('User Accounts', 'C');
+const sexCanApprove = () => hasRole('sa') && can('User Accounts', 'A');
+function sexTick1202(force) {
+  sexSeed1202(); const today = today137(); let n = 0;
+  SEED.sodExc.forEach(x => { if (x.status !== 'Active' || !(today > x.exp || force === x.id)) return;
+    const u = userById(x.user); if (u) { u.roles = (u.roles || []).filter(r => r !== x.role); u.roleHist = u.roleHist || []; u.roleHist.push({ at: nowS(), act: 'Revoked', role: x.role, by: 'System', appr: '-', note: `SoD exception ${x.id} expired` }); }
+    const pas = SEED.users.filter(v => v.status === 'Active' && (v.roles || []).includes('pa')).map(v => v.id);
+    x.status = 'Expired'; x.revokedAt = nowS(); x.notified = pas.concat(x.user).join(', ');
+    const a = audit('Access', 'SoD exception expired, role revoked', x.user, `${x.id} · ${roleLabel(x.role)} · ${x.rules.join(', ')} · notified ${x.notified}`); a.user = 'System'; n++; });
+  return n;
+}
+onRender(() => { try { sexTick1202(); } catch (e) { /* ignore */ } });
+function sexCols1202(withActs) {
+  const cols = [{ h: 'Request ID', k: 'id', cls: 'mono' }, { h: 'Account', r: x => `<span class="mono">${esc(x.user)}</span>` }, { h: 'Added Role', r: x => esc(roleLabel(x.role)) },
+    { h: 'Rule IDs', r: x => `<span class="mono">${esc(x.rules.join(', '))}</span>` }, { h: 'Reason', k: 'reason' }, { h: 'Expiry Date', r: x => esc(x.exp || '-') },
+    { h: 'Status', r: x => badge(x.status, x.status === 'Active' ? 'warn' : x.status === 'Pending' ? 'info' : '') },
+    { h: 'Submitted By', r: x => `${esc(x.by)}<div class="tiny">${esc(x.at)}</div>` }, { h: 'Approved By', r: x => x.appr ? `${esc(x.appr)}<div class="tiny">${esc(x.apprAt || '')}</div>` : '-' },
+    { h: 'Revoked At / Notified', r: x => x.revokedAt ? `${esc(x.revokedAt)}<div class="tiny">${esc(x.notified || '')}</div>` : '-' }];
+  if (withActs) cols.push({ h: 'Actions', r: x => { const b = [];
+    if (x.status === 'Pending' && sexCanApprove()) b.push(btn({ zh: 'Approve', en: 'Approve' }, 'sex1202Ok', x.id, { cls: 'sm ok', id: 'sexOk_' + x.id }), btn({ zh: 'Reject', en: 'Reject' }, 'sex1202Rej', x.id, { cls: 'sm', id: 'sexRej_' + x.id }));
+    if (x.status === 'Pending' && x.by === me()) b.push(btn({ zh: 'Withdraw', en: 'Withdraw' }, 'sex1202Wd', x.id, { cls: 'sm', id: 'sexWd_' + x.id }));
+    if (x.status === 'Active' && (sexCanSubmit() || sexCanApprove())) b.push(btn({ zh: 'Expire now (demo)', en: 'Expire now (demo)' }, 'sex1202Exp', x.id, { cls: 'sm', dev: true, id: 'sexExp_' + x.id }));
+    return b.join(' '); } });
+  return cols;
+}
+function sexCard1202() {
+  const acts = sexCanSubmit() ? btn({ zh: 'New SoD Exception', en: 'New SoD Exception' }, 'sex1202New', '', { cls: 'primary sm', id: 'btnSex1202' }) : '';
+  return `<div class="card" data-1202sod="exc"><h4>SoD Exceptions${acts ? `<span class="acts">${acts}</span>` : ''}</h4>`
+    + `<p class="tiny" data-1202sod="excnote">Only for SOD-03 to SOD-08 and SOD-12; the other baseline rules have no exception. A Portal Administrator submits (account, added role, rule IDs, reason, expiry date within ${SOD1202S.maxDays} days of approval); only a Senior Authorizer who is not the submitter and not the account itself approves. Until expiry the account may hold both sides; DSOD-01 to DSOD-05 still block the same person from submitting and approving the same request. At expiry the added role is revoked automatically and the Portal Administrators and the account are notified. Every step is written to the audit trail (Access Management) and listed in the Access Review.</p>`
+    + table('sex1202', sexCols1202(true), SEED.sodExc, { nopage: true, empty: 'No SoD exceptions.' }) + ` ${DEMO137()}</div>`;
+}
+(function ui1202sod() {
+  const fields = () => {
+    const users = SEED.users.filter(u => u.status === 'Active' && u.id !== me() && (u.roles || []).length && (u.roles || []).every(r => roleCat137(r) === 'Operations-Based') && !(u.roles || []).includes('aud'));
+    const v = S.fv; const u = userById(v.m_sx_user); const roles = SEED.roles.filter(r => r.status === 'Active' && r.category === 'Operations-Based' && !r.audit && !['pa'].includes(r.id) && !(u && u.roles.includes(r.id)));
+    return [
+      { k: 'm_sx_user', zh: 'Account', en: 'Account', ctl: 'select', req: true, chg: true, opts: [['', '-']].concat(users.map(x => [x.id, `${x.id} · ${x.roles.map(roleLabel).join(', ')}`])) },
+      { k: 'm_sx_role', zh: 'Conflicting Role To Add', en: 'Conflicting Role To Add', ctl: 'select', req: true, chg: true, opts: [['', '-']].concat(roles.map(r => [r.id, r.name])) },
+      { k: 'm_sx_rules', zh: 'Rule IDs', en: 'Rule IDs', ctl: 'readonly', html: () => { const uu = userById(S.fv.m_sx_user); if (!uu || !S.fv.m_sx_role) return '-'; const h = sodHits1202(uu.roles.concat(S.fv.m_sx_role)); return `<span id="sexRules1202" class="mono">${esc(h.join(', ') || 'None')}</span>`; } },
+      { k: 'm_sx_reason', zh: 'Reason', en: 'Reason', ctl: 'textarea', req: true, ph: 'Why one account must hold both sides' },
+      { k: 'm_sx_exp', zh: 'Expiry Date', en: 'Expiry Date', ctl: 'date', req: true, hint: { zh: 'Within 30 days of approval', en: 'Within 30 days of approval' } },
+    ];
+  };
+  Object.assign(ACT, {
+    sex1202New: () => { if (!sexCanSubmit()) return; ask({ title: { zh: 'New SoD Exception', en: 'New SoD Exception' }, ok: { zh: 'Submit', en: 'Submit' }, fields,
+      validate: v => { const e = {}; const u = userById(v.m_sx_user);
+        if (!u) e.m_sx_user = 'Select an account.';
+        if (!v.m_sx_role) e.m_sx_role = 'Select a role.';
+        if (u && v.m_sx_role) { const h = sodHits1202(u.roles.concat(v.m_sx_role)); const bad = h.find(r => !SOD1202S.rules.includes(r));
+          if (!h.length) e.m_sx_role = SOD1202S.M.noConflict; else if (bad) e.m_sx_role = SOD1202S.M.notAllowed(bad);
+          else if (SEED.sodExc.some(x => x.user === u.id && x.role === v.m_sx_role && ['Pending', 'Active'].includes(x.status))) e.m_sx_role = SOD1202S.M.dup; }
+        const rs = (v.m_sx_reason || '').trim(); if (!rs) e.m_sx_reason = 'Enter a reason.'; else if (rs.length > 200) e.m_sx_reason = 'Up to 200 characters.';
+        const d = v.m_sx_exp || ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) e.m_sx_exp = 'Enter the expiry date.'; else if (d <= today137()) e.m_sx_exp = SOD1202S.M.expPast; else if (d > addDay1202s(today137(), SOD1202S.maxDays)) e.m_sx_exp = SOD1202S.M.expiry;
+        return e; },
+      onOk: v => { const u = userById(v.m_sx_user); const x = { id: nid('SE'), user: u.id, role: v.m_sx_role, rules: sodHits1202(u.roles.concat(v.m_sx_role)), reason: v.m_sx_reason.trim(), exp: v.m_sx_exp, by: me(), at: nowS(), appr: '', apprAt: '', status: 'Pending' };
+        SEED.sodExc.unshift(x); audit('Access', 'SoD exception submitted', u.id, `${x.id} · ${roleLabel(x.role)} · ${x.rules.join(', ')} · expires ${x.exp}`);
+        toast(`SoD exception ${x.id} submitted. Needs approval by a Senior Authorizer.`); } }); },
+    sex1202Ok: id => { const x = sexById(id); if (!x || x.status !== 'Pending') return;
+      if (!sexCanApprove()) { toast(SOD1202S.M.onlySa, 'err'); return; }
+      if (x.by === me()) { audit('Access', 'SoD block', id, 'DSOD-01', 'Rejected'); toast(SOD1202S.M.own, 'err'); return; }
+      if (x.user === me()) { audit('Access', 'SoD block', id, 'DSOD-06', 'Rejected'); toast(SOD1202S.M.self, 'err'); return; }
+      if (!(x.exp > today137() && x.exp <= addDay1202s(today137(), SOD1202S.maxDays))) { toast(SOD1202S.M.expiry, 'err'); return; }
+      const u = userById(x.user); if (!u || u.status !== 'Active') { toast('The account is not active.', 'err'); return; }
+      const h = sodHits1202(u.roles.concat(x.role)); const bad = h.find(r => !SOD1202S.rules.includes(r)); if (bad) { toast(SOD1202S.M.notAllowed(bad), 'err'); return; }
+      ask({ title: `Approve SoD Exception · ${id}`, ok: { zh: 'Approve', en: 'Approve' }, msg: `${esc(x.user)} will hold ${esc(roleLabel(x.role))} together with ${esc(u.roles.map(roleLabel).join(', '))} until ${esc(x.exp)} (${esc(x.rules.join(', '))}). The role is revoked automatically at expiry.`,
+        onOk: () => { x.status = 'Active'; x.appr = me(); x.apprAt = nowS(); x.rules = h.length ? h : x.rules;
+          if (!u.roles.includes(x.role)) u.roles.push(x.role); u.roleHist = u.roleHist || []; u.roleHist.push({ at: nowS(), act: 'Granted', role: x.role, by: x.by, appr: me(), note: `SoD exception ${x.id} until ${x.exp}` });
+          const r = roleById(x.role); if (r) r.everAssigned = true;
+          audit('Access', 'SoD exception approved', x.user, `${x.id} · ${roleLabel(x.role)} · ${x.rules.join(', ')} · until ${x.exp}`);
+          toast(`Approved. ${x.user} holds ${roleLabel(x.role)} until ${x.exp}.`); } }); },
+    sex1202Rej: id => { const x = sexById(id); if (!x || x.status !== 'Pending' || !sexCanApprove()) return;
+      ask({ title: `Reject SoD Exception · ${id}`, ok: { zh: 'Reject', en: 'Reject' }, danger: true, reason: { max: 200 },
+        onOk: v => { x.status = 'Rejected'; x.appr = me(); x.apprAt = nowS(); x.rejReason = v.m_reason.trim(); audit('Access', 'SoD exception rejected', x.user, `${x.id} · ${x.rejReason}`); toast('SoD exception rejected.'); } }); },
+    sex1202Wd: id => { const x = sexById(id); if (!x || x.status !== 'Pending' || x.by !== me()) return; x.status = 'Withdrawn'; audit('Access', 'SoD exception withdrawn', x.user, x.id); toast('SoD exception withdrawn.'); render(); },
+    sex1202Exp: id => { const x = sexById(id); if (!x || x.status !== 'Active') return; x.exp = addDay1202s(today137(), -1); const n = sexTick1202(id); toast(`${n} SoD exception expired. Role revoked; Portal Administrators and the account notified.`); render(); },
+  });
+  /* SoD Rules tab: replace the 1202MAN flag column, new note, exceptions card; Access Review: exceptions listed */
+  R134_COLS.sodList = cols => { cols = cols.filter(c => c.h !== 'Within One Preset Role');
+    cols.push({ h: 'Preset Roles', r: r => { if (!r.xrole) return '-'; const left = sodIntra1202(r);
+      if (left.length) return `<span class="tag warn">Flagged</span> <span class="tiny">${esc(left.join(', '))} holds both sides</span>`;
+      return `<span class="tag ok" data-1202sod="split">Split</span> <span class="tiny">Approve removed from ${esc((SOD1202S.removed[r.id] || []).map(roleLabel).join(', '))}; held by ${esc(SOD1202S.holder[r.id] || 'Senior Authorizer')}</span>`; } });
+    return cols; };
+  const NOTE = 'SOD-03 to SOD-08 and SOD-12 are Block Assignment. No preset role holds both sides: the approve side sits with Reference Approver (general reference data), Draw Authorizer (draw results) or Senior Authorizer (the rest), and assigning a role that conflicts with a role the account already holds is refused. The per-transaction checks DSOD-01 to DSOD-05 stay as the second layer. Only an approved SoD exception lets one account hold both sides, for at most 30 days.';
+  const m = modById('users'); if (!m) return;
+  const vu = m.view;
+  m.view = () => { sexSeed1202(); let h = vu();
+    if (S.sub === 'sod') { h = h.replace(/<p class="tiny" data-1202man="sodnote">[\s\S]*?<\/p>/, `<p class="tiny" data-1202man="sodnote" data-1202sod="note">${esc(NOTE)}</p>`); h += sexCard1202(); }
+    if (S.sub === 'review') h += `<div class="card" data-1202sod="review"><h4>SoD Exceptions In The Review Period</h4>${table('sexRev1202', sexCols1202(false), SEED.sodExc.filter(x => x.status !== 'Withdrawn'), { nopage: true, empty: 'No SoD exceptions.' })}</div>`;
+    return h; };
+  const b0 = m.badge; m.badge = () => (b0 ? b0() : 0) + (S.user && sexCanApprove() ? SEED.sodExc.filter(x => x.status === 'Pending' && x.by !== me() && x.user !== me()).length : 0);
+  const f0 = arFlags; arFlags = function (u) { const f = f0(u); (SEED.sodExc || []).filter(x => x.user === u.id && x.status === 'Active').forEach(x => f.push(`SoD exception until ${x.exp}`)); return f; };
+})();
+
+/* ---------- 4. approver wording after the split ---------- */
+(function txt1202sod() {
+  if (typeof crApprover_K === 'function') { const k0 = crApprover_K; crApprover_K = function (cr) { const s = k0(cr); return s === 'Reference Approver or another Compliance Officer' ? 'Reference Approver' : s; }; }
+  const FIX = [[/Reference Approver or another Compliance Officer/g, 'Reference Approver']];
+  const fx = s => FIX.reduce((a, [re, to]) => a.replace(re, to), s);
+  const t0 = toast; toast = function (msg, tone) { return t0(typeof msg === 'string' ? fx(msg) : msg, tone); };
+  onRender(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/another Compliance Officer/.test(n.nodeValue)) n.nodeValue = fx(n.nodeValue); });
+})();
+
+</script>
+<script>
 /* p9_tail: boot */
 boot();
 </script>
