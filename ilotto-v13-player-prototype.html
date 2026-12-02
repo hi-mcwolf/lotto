@@ -5167,6 +5167,252 @@ A.addrDemo1125c=k=>{const C=Object.keys(REG).find(x=>/Region VII/.test(x));
  const old=el.querySelector('[data-v1125c]');if(old)old.remove();const v=el.querySelector('[data-v131]');const html=`<div data-v1125c="1">${panel1125c()}</div>`;
  if(v)v.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}}
 render();
+/* ===== Batch 1202ops, player side: operations UAT feedback (PRD 6B.1-6B.5) =====
+   Loaded after p7z9_1125c.js (build.sh). English copy only; the frozen page-spec data (p6y_spec2.js, p6z_spec.js) is not touched.
+   A  Withdraw page explains which balance can be withdrawn and the in-person claim threshold (Core claim policy, THRESH).
+   B  Reality Check: the continuous-play timer starts at the first successful bet after sign-in; no bet = no pop-up.
+   C  No published jackpot: lotto shows the registry starting amount as "Guaranteed"; digit games show "Win up to"; "Jackpot to be announced" only when neither exists.
+   D  Result pending: Awaiting draw tickets whose draw time + Result Pending Notice Delay has passed without a Core result.
+   E  TIN (optional) on registration and Edit profile: 9 or 12 digits, hyphens allowed, stored digits only.
+   F  Deposit amount checked while typing against the wallet single-transaction range narrowed by the channel range.
+   G  Live draw entry states: LIVE / Starts {date} {time} / Replay + {date}; card title "{Game} draw · {date} {time}".
+   H  Verify contacts page: both contacts with Change; Back keeps the form (except the password).
+   I  Accepted ID list (10 types).  J  eKYC Back steps back inside the flow.
+   K  Home: one banner slide per on-sale game (max 8) with the countdown; cards show "Draw {time}"; draw schedule update row.
+   L  Lucky Pick only in the number-selection method.  M  Bet Again; clearer bet confirmation.
+   P1-1 required fields carry *, optional fields say (optional).  P2-8 sign-in empty hint follows the active tab. */
+
+const OPS1202={rpDelay:30,walletMin:20,walletMax:99999};
+const fdl1202=ms=>dlab(ms,true).replace(' · ',' ');
+const fdd1202=ms=>dlab(ms,true).split(' · ')[0];
+const esc1202=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const onSale1202=g=>!!g&&!isOff(g)&&!(typeof curOff==='function'&&curOff(g));
+
+/* ---------- A: withdraw explanation ---------- */
+const MSG_WD1_1202='Only your prize balance can be withdrawn. Your prize balance comes from your winnings; your deposit balance can only be used to place bets.';
+const MSG_WD2_1202=()=>`Prizes over ${fm2(THRESH)} are claimed in person at the PCSO Main Office.`;
+{const _h=SC.withdraw.html;SC.withdraw.html=function(){const h=_h.apply(this,arguments);if(h.indexOf('id="w_amt"')<0||h.indexOf('wd_info1202')>=0)return h;
+ const box=`<div class="card c2 mt" id="wd_info1202" style="font-size:12.5px;line-height:1.6;color:var(--tx)"><div id="wd_info1_1202">${MSG_WD1_1202}</div><div id="wd_info2_1202" class="mu" style="margin-top:6px">${MSG_WD2_1202()}</div></div>`;
+ const mk='<h3 style="margin-top:20px">Destination</h3>',i=h.indexOf(mk);if(i>=0)return h.slice(0,i)+box+h.slice(i);
+ const j=h.indexOf('id="wd_next"');if(j>=0){const k=h.lastIndexOf('<button',j);return h.slice(0,k)+box+h.slice(k)}return h+box}}
+
+/* ---------- B: Reality Check timer starts at the first bet after sign-in ---------- */
+S.rcBet1202=null;
+{const _f=fresh;fresh=function(){_f.apply(this,arguments);S.rcBet1202=null}}
+{const _sd=seedDemo;seedDemo=function(){_sd.apply(this,arguments);S.rcBet1202=null}}
+{const _ld=A.loginDone;A.loginDone=function(){S.rcBet1202=null;const r=_ld.apply(this,arguments);S.rcBet1202=null;return r}}
+const rcFirstBet1202=()=>{if(S.logged&&!S.rcBet1202){S.rcBet1202=Date.now();S.rcT0=Date.now();S.rcB=0;S.rcLog=S.rcLog||[];S.rcLog.push({at:S.clock,ev:'timer-started-first-bet'})}};
+{const _mb=msgBetPlaced;msgBetPlaced=function(){rcFirstBet1202();return _mb.apply(this,arguments)}}
+/* before the first bet the timer is held at zero, so the interval check in p7_panel.js never fires */
+setInterval(()=>{if(S.logged&&!S.rcBet1202){S.rcT0=Date.now();S.rcB=0}},200);
+{const _rl=A.reality;A.reality=function(){const r=_rl.apply(this,arguments);if(S.modal&&S.modal.fn){const f=S.modal.fn;S.modal.fn=()=>f().replace('>Time since sign-in<','>Playing time<');drawModal()}return r}}
+A.rcSkip1202=()=>{if(!S.logged)seedDemo();S.rcT0=Date.now()-rcInt()*60000-1000;toast(S.rcBet1202?'Reality check interval skipped: the pop-up is due now':'No bet since sign-in: the timer has not started, so no pop-up');typeof panel==='function'&&render()};
+
+/* ---------- C: no published jackpot ---------- */
+const WINUP1202={ez2:4000,swer:4500,d4:10000,d6:150000,dchr:10000}; /* top prize for the minimum bet (registry prize table; 4D / 6D = Guaranteed Minimum Prize per ₱10 bet) */
+const jpReg1202=g=>S.noReg1202===g.id?null:((RULE[g.id]||{}).jp||null);
+const winUp1202=g=>g&&g.t!=='lotto'&&WINUP1202[g.id]?'Win up to '+fm0(WINUP1202[g.id]):'';
+const jpTxt1202=g=>{if(g.t!=='lotto')return winUp1202(g);if(!noEst(g))return fmPool(estPool(g));const r=jpReg1202(g);return r?fmPool(r)+' Guaranteed':'Jackpot to be announced'};
+const jpLbl1202=g=>g.t!=='lotto'?'':(jpTxt1202(g)==='Jackpot to be announced'?'':'Jackpot');
+{const _gc=gcard;gcard=function(g){let h=_gc.apply(this,arguments);
+ if(g.t==='lotto'&&noEst(g)){const tx=jpTxt1202(g);h=h.replace('<div class="gj mu">&nbsp;</div>',`<div class="gj mu">${jpLbl1202(g)||'&nbsp;'}</div>`).replace('>Jackpot to be announced<',` data-jp1202="1">${tx}<`)}
+ if(g.t!=='lotto'){const w=winUp1202(g);if(w&&h.indexOf('gwin1202')<0){const i=h.indexOf('<span class="gp">');const row=`<div class="gwin1202" data-g="${g.id}" style="font-size:12.5px;font-weight:800;color:var(--nv);margin-top:3px">${w}</div>`;if(i>=0)h=h.slice(0,i)+row+h.slice(i)}}
+ /* K: the card shows the draw time, the countdown lives on the banner */
+ h=h.replace(/<div class="gd mu">(?!Draw )([^<]*)<\/div>/,'<div class="gd mu">Draw $1</div>');return h}}
+{const _p=SC.play.html;SC.play.html=function(){let h=_p.apply(this,arguments);const P=PL();const g=P&&gm(P.game);if(!g)return h;
+ if(g.t==='lotto'&&noEst(g)){const tx=jpTxt1202(g);h=h.replace(/<div class="gh-j"><span class="mu">[^<]*<\/span> <b>Jackpot to be announced<\/b><\/div>/,`<div class="gh-j"><span class="mu">${jpLbl1202(g)}</span> <b id="gh_jp1202">${tx}</b></div>`)}
+ else if(g.t!=='lotto'&&winUp1202(g)&&h.indexOf('gh_win1202')<0){h=h.replace(/(<div class="gh-j mu">[^<]*<\/div>)/,`$1<div class="gh-j" id="gh_win1202"><b>${winUp1202(g)}</b></div>`)}
+ return lp1202(h,g)}}
+A.noReg1202=()=>{const ids=[null].concat(G.filter(g=>g.t==='lotto').map(g=>g.id));S.noReg1202=ids[(ids.indexOf(S.noReg1202||null)+1)%ids.length];
+ if(S.noReg1202)S.noEst=S.noReg1202;toast(S.noReg1202?'No published jackpot and no starting amount: '+gname(gm(S.noReg1202))+' (Jackpot to be announced)':'Starting amounts restored');render()};
+
+/* ---------- D: Result pending ---------- */
+const rpDelay1202=()=>S.rpDelay1202||OPS1202.rpDelay;
+const tkDrawMs1202=k=>{const g=gm(k.g);return Date.parse(k.draw+'T'+(k.dtime||(g&&g.sess[0])||'21:00')+':00+08:00')};
+const ppOn1202=k=>!!(S.pp137&&S.pp137.g===k.g);
+const rpDue1202=k=>!!k&&k.st==='await'&&!k.res&&!k.dn&&!ppOn1202(k)&&nowEff()>tkDrawMs1202(k)+rpDelay1202()*60000;
+const MSG_RP1202='The official result for this draw has not been released yet. Your ticket will be updated as soon as PCSO publishes it.';
+A.rp1202=()=>{if(!S.logged)seedDemo();if(S.rpOn1202){S.rpOn1202=0;S.cdAdd=0;toast('Demo clock back to now');render();return}
+ const L=S.tickets.filter(k=>k.st==='await'&&!archived(k)).sort((a,b)=>tkDrawMs1202(a)-tkDrawMs1202(b));if(!L.length)return toast('No ticket is awaiting a draw.');
+ const k=L[0];S.rpOn1202=1;S.cdAdd=Math.ceil((tkDrawMs1202(k)+rpDelay1202()*60000+60000-S.clock)/1000);
+ toast(`Demo clock moved past ${dno(k.g,k.draw,k.dtime)} draw time + ${rpDelay1202()} min. No result from Core yet.`);S.tkTab='await';if(S.screen==='tickets'||S.screen==='tkDetail')render();else A.tab('tickets')};
+A.rpDelay1202=m=>{S.rpDelay1202=m;toast('Result Pending Notice Delay: '+m+' min (Demo data)');render()};
+
+/* ---------- M: Bet Again ---------- */
+const MSG_NOSALE1202='This game is not on sale now.';
+A.betAgain1202=id=>{const k=S.tickets.find(x=>x.id===id);if(!k||k.mock)return;const g=gm(k.g);if(!onSale1202(g))return toast(MSG_NOSALE1202);
+ const pc=k.pt||k.play||'STD';let pi=playsOf(g).findIndex(x=>x.c===pc);let picks;
+ if(g.t==='lotto'){if(pc==='QP'||pi<0){pi=0;picks=[...(linesOf(k)[0]||k.nums)]}else picks=[...(k.sysSel||k.sel||k.nums)]}
+ else{if(pi<0||((pc==='R1'||pc==='R4')&&g.id==='d4'))pi=0;picks=[...k.nums]}
+ S.play=newPlay(g.id,{pt:pi,picks,mult:k.mult||1});S.play.ba1202=k.id;S.modal=null;A.tab('play')};
+const baBtn1202=(k,cls)=>`<button class="${cls||'pillbtn'} ba1202" data-ba="${k.id}" onclick="event.stopPropagation();A.betAgain1202('${k.id}')">Bet Again</button>`;
+const baOk1202=k=>!!k&&!k.mock&&onSale1202(gm(k.g));
+
+/* ---------- L: Lucky Pick appears once (number-selection method only) ---------- */
+function lp1202(h,g){const P=PL(),p=curPlay(g);
+ if(g.t==='lotto'&&p.c!=='QP'){const i=playsOf(g).findIndex(x=>x.c==='QP');if(i>=0)h=h.replace(new RegExp(`<button class="chip ?" onclick="A\\.ppt\\(${i}\\)">[^<]*</button>`),'')}
+ return h.replace(/(onclick="A\.pmode\('auto'\)">)(?:Quick Pick|Lucky Pick)(<\/button>)/,'$1Lucky Pick$2')}
+
+/* ---------- E: TIN ---------- */
+const MSG_TIN1202='Enter a 9- or 12-digit TIN.';
+const tinOk1202=v=>{const s=String(v||'').trim();if(!s)return true;if(!/^[0-9-]+$/.test(s))return false;const d=s.replace(/-/g,'');return d.length===9||d.length===12};
+const tinDig1202=v=>String(v||'').replace(/\D/g,'');
+const tinFmt1202=d=>d?d.match(/.{1,3}/g).join('-'):'';
+const tinField1202=(id,val)=>`<label class="lb" id="${id}_lb">TIN (optional)</label><input class="inp" id="${id}" value="${esc1202(val||'')}" placeholder="123-456-789-000" inputmode="numeric" maxlength="15" autocomplete="off"><div class="xs mu" id="${id}_help" style="margin-top:4px;line-height:1.5">Your Tax Identification Number, used for prize tax records. You can leave this blank.</div>`;
+{const _f=fresh;fresh=function(){_f.apply(this,arguments);S.tin1202='';S.regSnap1202=null}}
+{const _h=SC.register.html;SC.register.html=function(){const h=_h.apply(this,arguments);if(h.indexOf('id="r_tin"')>=0)return h;
+ const i=h.search(/<h3 style="margin-top:26px">[^<]*optional<\/h3>/);if(i<0)return h;const j=h.indexOf('</h3>',i)+5;return h.slice(0,j)+tinField1202('r_tin','')+h.slice(j)}}
+{const _rn=A.regNext;A.regNext=function(){const v=V('r_tin');if(!tinOk1202(v)){fCheck([['r_tin',MSG_TIN1202]]);return}
+ const snap=snapReg1202();const sc=S.screen;const r=_rn.apply(this,arguments);
+ if(S.screen==='verify'&&sc!=='verify'){S.tin1202=tinDig1202(v);if(S.reg)S.reg.tin=S.tin1202;S.regSnap1202=snap}return r}}
+{const _h=SC.profile.html;SC.profile.html=function(){const h=_h.apply(this,arguments);if(h.indexOf('id="pf_tin"')>=0)return h;const f=tinField1202('pf_tin',tinFmt1202(S.tin1202||''));
+ const a=h.indexOf('id="pf_addr"');if(a>=0){const e=h.indexOf('>',a)+1;return h.slice(0,e)+f+h.slice(e)}const s=h.indexOf('<label class="lb">');return s<0?h+f:h.slice(0,s)+f+h.slice(s)}}
+{const _ns=A.nickSave137;A.nickSave137=function(){const v=V('pf_tin');if(document.getElementById('pf_tin')){if(!tinOk1202(v)){fCheck([['pf_tin',MSG_TIN1202]]);return}S.tin1202=tinDig1202(v);if(S.reg)S.reg.tin=S.tin1202}return _ns.apply(this,arguments)}}
+
+/* ---------- F: deposit amount validated while typing ---------- */
+const depCh1202=()=>S.p&&S.p.ch||'gcash';
+const depRange1202=ch=>{const cm=CHMAX[ch]||OPS1202.walletMax;return {min:OPS1202.walletMin,max:Math.min(OPS1202.walletMax,cm)}};
+const depRangeTxt1202=ch=>{const r=depRange1202(ch);return `${fm0(r.min)}–${fm0(r.max)}`};
+const depBad1202=()=>{const am=Math.floor(Number(String(S.p.amt||'').replace(/\D/g,''))||0),r=depRange1202(depCh1202());return am>0&&(am<r.min||am>r.max)};
+const depRangeMsg1202=()=>`You can deposit ${depRangeTxt1202(depCh1202())} per transaction.`;
+{const _dl=A.depLive;A.depLive=function(){const bad=S.screen==='deposit'&&depBad1202();
+ if(!bad)_dl.apply(this,arguments);else{let e=document.getElementById('d_live');const box=document.getElementById('d_amt');if(!e&&box){e=document.createElement('div');e.id='d_live';e.className='ferr';e.style.cssText='margin-top:8px';box.closest('.card').appendChild(e)}if(e){e.textContent=depRangeMsg1202();e.style.display='block'}}
+ const b=document.getElementById('dep_btn');if(b){if(bad){if(!b.disabled){b.disabled=true;b.dataset.dis1202='1';b.style.opacity='.5';b.style.cursor='not-allowed'}}else if(b.dataset.dis1202){delete b.dataset.dis1202;b.disabled=false;b.style.opacity='';b.style.cursor=''}}}}
+{const _go=A.depGo;A.depGo=function(){if(depBad1202()){A.depLive();return fCheck([['d_amt',depRangeMsg1202()]])}return _go.apply(this,arguments)}}
+
+/* ---------- G: live draw entry states ---------- */
+LIVE.forEach(s=>{s.rec=true}); /* Demo data: every session keeps its recording after it ends */
+const lvT1202=s=>s.game?`${gname(gm(s.game))} draw · ${fdl1202(Date.parse(s.startAt))}`:s.title;
+const lvReplay1202=()=>LIVE.filter(s=>s.visible&&s.status==='ended'&&s.rec).sort((a,b)=>Date.parse(b.startAt)-Date.parse(a.startAt))[0]||null;
+const lvBadge1202=s=>s.status==='live'?'<i style="width:7px;height:7px;border-radius:50%;background:#fff;display:inline-block"></i>LIVE':s.status==='ended'?'Replay':'Starts '+fdl1202(Date.parse(s.startAt));
+liveSection=function(){const s=livePick()||lvReplay1202();if(!s)return '';const st=s.status==='live'?'live':s.status==='ended'?'replay':'sched';
+ return `<div class="card mt2" id="livesec" data-lv1202="${st}" style="padding:0;overflow:hidden;cursor:pointer" onclick="A.go('live',{id:'${s.id}'})">
+ <div style="height:112px;position:relative;background:linear-gradient(135deg,${s.cover[0]},${s.cover[1]})">
+  <div style="position:absolute;right:-20px;top:-26px;width:120px;height:120px;border-radius:50%;background:#fff;opacity:.12"></div>
+  <span id="lv_badge1202" style="position:absolute;left:12px;top:12px;display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;${st==='live'?'background:#d60021;color:#fff':'background:rgba(255,255,255,.92);color:#0a1148'}">${lvBadge1202(s)}</span>
+  ${st==='replay'?`<span id="lv_date1202" style="position:absolute;right:12px;top:12px;background:rgba(0,0,0,.45);color:#fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700">${fdd1202(Date.parse(s.startAt))}</span>`:''}
+  ${st!=='sched'?`<span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#fff;opacity:.9">${I('play',34,'#fff')}</span>`:''}
+  <div id="lv_title1202" style="position:absolute;left:12px;right:12px;bottom:10px;color:#fff;font-weight:800;font-size:15px;line-height:1.3;text-shadow:0 1px 4px rgba(0,0,0,.45);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc1202(lvT1202(s))}</div>
+ </div></div>`};
+{const _lh=SC.live.html;SC.live.html=function(){const s=LIVE.find(x=>x.id===(S.p&&S.p.id))||null;
+ if(s&&s.visible&&s.status==='ended'&&s.rec)return `<div class="fade" id="lv_replay1202"><div class="row sp" style="align-items:flex-start;gap:10px"><h3 style="font-size:17px;line-height:1.35">${esc1202(lvT1202(s))}</h3><span class="badge" id="lv_rbadge1202" style="background:#0a1148;color:#fff">Replay</span></div>
+ <div class="mt" style="height:200px;border-radius:18px;background:#0a1148;position:relative;display:grid;place-items:center;overflow:hidden"><div style="text-align:center"><span style="display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.4)">${I('play',30,'#fff')}</span><div class="xs" style="color:#fff;opacity:.65;margin-top:10px">${fdd1202(Date.parse(s.startAt))}</div></div></div>
+ <div class="card mt" style="padding:6px 16px">${rowKV('Draw date',fdl1202(Date.parse(s.startAt)))}${s.game?rowKV('Game',gname(gm(s.game))):''}</div></div>`;
+ return _lh.apply(this,arguments)}}
+/* live page header: title "{Game} draw · {date} {time}", a scheduled session shows "Starts {date} {time}" instead of "Upcoming" */
+function lvFix1202(){if(S.screen!=='live')return;$$('#sc h3').forEach(h=>{const s=LIVE.find(x=>x.title===h.textContent||lvT1202(x)===h.textContent);if(!s)return;if(h.textContent!==lvT1202(s))h.textContent=lvT1202(s);
+ const b=h.parentElement&&h.parentElement.querySelector('.badge');if(b&&b.textContent==='Upcoming'&&s.status!=='live'){b.textContent='Starts '+fdl1202(Date.parse(s.startAt));b.dataset.lv1202='sched'}})}
+{const mo=new MutationObserver(()=>{try{lvFix1202()}catch(_){}});const v=document.getElementById('view');if(v)mo.observe(v,{childList:true,subtree:true})}
+A.live1202=k=>{if(!S.logged)seedDemo();if(k==='replay'){LIVE.forEach(s=>{s.visible=true;s.status='ended'});S.liveSt='replay1202';S.liveErr=0;toast('Live draw entry: replay of the last draw');render();return}
+ A.liveState(k==='live'?'live':'upcoming');if(k==='sched')LIVE.forEach(s=>{if(s.status==='live')s.status='upcoming'});render()};
+
+/* ---------- H: verify contacts page ---------- */
+function snapReg1202(){const o={};$$('#sc input[id],#sc select[id]').forEach(e=>{if(e.type==='password'||e.type==='file')return;o[e.id]=e.type==='checkbox'?e.checked:e.value});o.__atype=(S.regTmp&&S.regTmp.atype)||'ph';return o}
+function restoreReg1202(o){const set=(id,v)=>{const e=document.getElementById(id);if(!e)return;if(e.type==='checkbox')e.checked=!!v;else{e.value=v;if(e.tagName==='SELECT'&&e.onchange)e.onchange()}};
+ ['r_reg','r_prov','r_city','r_brgy'].forEach(id=>{if(o[id]!=null)set(id,o[id])});Object.keys(o).forEach(id=>{if(id.startsWith('__')||['r_reg','r_prov','r_city','r_brgy'].includes(id))return;set(id,o[id])})}
+{const _b=A.back;A.back=function(){
+ if(S.screen==='ekyc'&&S.ek&&S.ek.step>1){S.ek.step=S.ek.step-1;if(S.ek.step===3){S.ek.face=0}render();return}
+ if(S.screen==='verify'&&S.regSnap1202&&S.stack.length&&S.stack[S.stack.length-1].s==='register'){const o=S.regSnap1202;S.regTmp=S.regTmp||{};S.regTmp.atype=o.__atype;const r=_b.apply(this,arguments);if(S.screen==='register'){restoreReg1202(o);S.regBack1202=1}return r}
+ return _b.apply(this,arguments)}}
+const vCard1202=()=>{const v=S.p.vs||1;return `<div class="card mt" id="vcon1202" style="padding:4px 16px">${vRow1202('phone','Mobile number',S.reg.phone,v===1)}${vRow1202('email','Email',S.reg.email,v===2)}</div>`};
+const vRedraw1202=()=>{const c=document.getElementById('vcon1202');if(c&&S.reg)c.outerHTML=vCard1202();else renderKeep()}; /* redraw only the card: a full render would send another code */
+A.vChg1202=k=>{S.vEdit1202=k;vRedraw1202();setTimeout(()=>{const e=document.getElementById('vchg_in1202');if(e)e.focus()},30)};
+A.vChgCancel1202=()=>{S.vEdit1202=null;vRedraw1202()};
+const vLimit1202=()=>{const o=otpInit(),d=fdt(S.clock);if(o.day!==d)return false;if((o.sent.reg||0)>=OTP_DAY){otpSend('reg');return true}return false};
+A.vChgSend1202=()=>{const k=S.vEdit1202;if(!k||!S.reg)return;const raw=V('vchg_in1202').trim();let msg='';
+ if(k==='phone'){const ph=normPh(raw),p=ph.replace(/[\s-]/g,'');msg=!raw?'Enter your mobile number':!PH_RE.test(p)?'Enter a valid PH mobile number, e.g. +63 917 123 4567':TAKEN_PH.map(phKey).includes(phKey(p))?'This phone number is already registered. Use a different number or sign in.':'';
+if(!fCheck([['vchg_in1202',msg]]))return;if(otpLocked('reg')||vLimit1202())return;S.reg.phone=ph;S.vEdit1202=null;S.p={vs:1};S.vChgLog1202=(S.vChgLog1202||0)+1;render();toast('Code sent to '+ph+'.');return}
+ msg=!raw?'Enter your email address':!EM_RE.test(raw)?'Enter a valid email address':TAKEN_EM.includes(raw.toLowerCase())?'This email is already registered. Use a different email or sign in.':'';
+ if(!fCheck([['vchg_in1202',msg]]))return;if(otpLocked('reg')||((S.p.vs||1)===2&&vLimit1202()))return;S.reg.email=raw;S.vEdit1202=null;S.vChgLog1202=(S.vChgLog1202||0)+1;
+ if((S.p.vs||1)===2){render();toast('Code sent to '+raw+'.')}else{vRedraw1202();toast('Email updated. The code is sent when you verify your email.')}};
+const vRow1202=(k,lbl,val,cur)=>S.vEdit1202===k?`<div class="vrow1202" data-k="${k}" style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="xs mu">${lbl}</div><input class="inp" id="vchg_in1202" value="${esc1202(val)}" style="margin-top:6px"><div class="row" style="gap:8px;margin-top:8px;justify-content:flex-end"><button class="sm mu" onclick="A.vChgCancel1202()">Cancel</button><button class="btn c s" id="vchg_send1202" style="height:32px;padding:0 14px;width:auto;flex:none" onclick="A.vChgSend1202()">Send code</button></div></div>`
+ :`<div class="row sp vrow1202" data-k="${k}" style="padding:8px 0;border-bottom:1px solid var(--line);gap:10px"><div style="min-width:0"><div class="xs mu">${lbl}${cur?' · verifying now':''}</div><div class="b sm" id="v_${k}1202" style="word-break:break-all">${esc1202(val)}</div></div><button class="sm b" id="vchg_${k}1202" style="color:var(--cy);flex:none" onclick="A.vChg1202('${k}')">Change</button></div>`;
+{const _h=SC.verify.html;SC.verify.html=function(){let h=_h.apply(this,arguments);if(!S.reg||h.indexOf('vcon1202')>=0)return h;const v=S.p.vs||1;
+ const card=vCard1202();
+ const re=/<div class="card mt" style="display:flex;gap:12px;align-items:center">[\s\S]*?<\/div><\/div><\/div>/;return re.test(h)?h.replace(re,card):h+card}}
+{const _f=fresh;fresh=function(){_f.apply(this,arguments);S.vEdit1202=null}}
+
+/* ---------- I: accepted ID list (pending the PCSO accepted list) ---------- */
+{const by=n=>DOCS.find(d=>d[0]===n)||[n,n];const L=[by('PhilSys National ID'),by('Passport'),by('Driver’s License'),by('UMID'),['SSS ID','SSS ID'],['GSIS eCard','GSIS eCard'],['PRC ID','PRC ID'],['Postal ID','Postal ID'],['Voter’s ID','Voter’s ID'],['Senior Citizen ID','Senior Citizen ID']];DOCS.splice(0,DOCS.length,...L)}
+
+/* ---------- P2-8: sign-in tabs ---------- */
+const LGT1202={mobile:['Mobile number','09171234567','Enter your mobile number.'],email:['Email','name@mail.com','Enter your email address.']};
+const lgTab1202=()=>S.lgTab1202==='email'?'email':'mobile';
+{const _h=SC.login.html;SC.login.html=function(){const h=_h.apply(this,arguments);if(h.indexOf('lg_tabs1202')>=0)return h;const k=lgTab1202(),x=LGT1202[k];
+ const seg=`<div class="seg mt2" id="lg_tabs1202"><button class="${k==='mobile'?'on':''}" data-lt="mobile" onclick="A.lgTab1202('mobile')">Mobile number</button><button class="${k==='email'?'on':''}" data-lt="email" onclick="A.lgTab1202('email')">Email</button></div>`;
+ return h.replace(/<label class="lb">Phone or email<\/label><input class="inp" id="l_acc" placeholder="[^"]*"/,`${seg}<label class="lb" id="l_acc_lb">${x[0]}</label><input class="inp" id="l_acc" placeholder="${x[1]}"`)}}
+A.lgTab1202=k=>{if(S.lgTab1202===k)return;S.lgTab1202=k;const e=document.getElementById('l_acc');if(e)e.value='';renderKeep()};
+{const _l=A.login;A.login=function(){const tab=S.screen==='login'&&document.getElementById('lg_tabs1202');const r=_l.apply(this,arguments); /* keep the original check order; only the empty-field hint follows the tab */
+ if(tab)$$('#sc .ferr').forEach(e=>{if(e.textContent.trim()==='Enter your phone number or email')e.textContent=LGT1202[lgTab1202()][2]});return r}}
+
+/* ---------- K: home banner, cards, draw schedule update row ---------- */
+const bnGames1202=()=>{const L=GL().filter(g=>onSale1202(g)&&!g.demo);const pub=g=>g.t==='lotto'&&!noEst(g)?estPool(g):null;const co=g=>{try{return cutoffMs(g)}catch(_){return Date.parse(g.nx)}};
+ return L.sort((a,b)=>{const pa=pub(a),pb=pub(b);if(pa!=null&&pb!=null&&pa!==pb)return pb-pa;if(pa!=null&&pb==null)return -1;if(pb!=null&&pa==null)return 1;return co(a)-co(b)}).slice(0,8)};
+const bnCd1202=g=>{try{return fcd(cutoffMs(g)-nowEff())}catch(_){return ''}};
+function bnHtml1202(){const L=bnGames1202();if(!L.length)return '';
+ return `<div style="overflow:hidden;margin:16px -16px 0;padding:0 16px" id="bnv" data-bn1202="1"><div class="banners" id="bn">${L.map(g=>{const tx=jpTxt1202(g),small=!/^₱/.test(tx);
+  return `<div class="bn" id="bs" data-g1202="${g.id}">${RIBBON}<div class="bn-in"><div class="bn-t">${gname(g)}</div><div class="bn-j">${jpLbl1202(g)}</div><div class="bn-a"${small?' style="font-size:18px"':''}>${tx}</div><div class="bn-d">${dlab(sessMs(g),true)}</div><div class="bn-cd1202" data-g="${g.id}" style="font-size:11.5px;font-weight:700;margin-top:2px;position:relative;z-index:1">Closes in <span class="mono">${bnCd1202(g)}</span></div><button class="pillbtn bn-b" onclick="A.playGame('${g.id}')">Play now</button></div></div>`}).join('')}</div></div>
+ <div class="dots" id="dts">${L.map((_,i)=>`<i class="${i===(S.bnIdx||0)%L.length?'on':''}"></i>`).join('')}</div>`}
+const dsuList1202=()=>{const out=[];const p=S.pp137;if(p){const g=gm(p.g),om=Date.parse(p.old.replace(' ','T')+':00+08:00');out.push(p.nw?{g:p.g,k:'moved',line:`${gname(g)}: ${fdl1202(om)} draw moved to ${fdl1202(Date.parse(p.nw.replace(' ','T')+':00+08:00'))}`,full:ppMsg137()}:{g:p.g,k:'tbn',line:`${gname(g)}: ${fdl1202(om)} draw postponed until further notice`,full:ppMsg137()})}
+ const c=S.dcx1202;if(c){const g=gm(c.g);out.push({g:c.g,k:'cancel',line:`${gname(g)}: ${fdd1202(c.ms)} draw cancelled`,full:`PCSO has cancelled the ${gname(g)} draw on ${fdl1202(c.ms)}. Tickets for this draw are voided and refunded to the balances they were paid from.`})}return out};
+function dsuRow1202(){const L=dsuList1202();if(!L.length)return '';
+ return `<div class="card" id="dsu1202" style="cursor:pointer" onclick="A.dsu1202()"><div class="row sp" style="gap:10px"><div class="row g12" style="min-width:0;align-items:flex-start"><span class="ico" style="background:#fff1c2;border-radius:12px;flex:none">${I('clock',18,'#a86400')}</span><div class="fl1" style="min-width:0"><div class="b" style="font-size:15px">Draw schedule update</div>${L.map(x=>`<div class="xs dsu_line1202" data-k="${x.k}" style="margin-top:3px;line-height:1.45;color:var(--tx)">${esc1202(x.line)}</div>`).join('')}</div></div>${I('chev',16)}</div></div>`}
+A.dsu1202=()=>{const L=dsuList1202();if(!L.length)return;modal(()=>`<h3>Draw schedule update</h3>${L.map(x=>`<div class="card c2 mt dsu_full1202"><div class="b sm">${esc1202(x.line)}</div><div class="xs mu" style="margin-top:6px;line-height:1.6">${esc1202(x.full)}</div></div>`).join('')}<button class="btn c mt2" onclick="A.close()">Close</button>`)};
+A.dcx1202=()=>{if(!S.logged)seedDemo();if(S.dcx1202){S.dcx1202=null}else{S.dcx1202={g:'mega',ms:Date.parse('2026-10-12T21:00:00+08:00')}}toast(S.dcx1202?'Core: Mega Lotto 6/45 draw on Oct 12 cancelled (Demo data)':'Cancellation notice cleared');render()};
+{const _h=SC.home.html;SC.home.html=function(){let h=_h.apply(this,arguments);
+ const re=/<div style="overflow:hidden;margin:16px -16px 0;padding:0 16px;[^"]*" id="bnv">[\s\S]*?<div class="dots" id="dts"[^>]*>[\s\S]*?<\/div>/;
+ if(re.test(h))h=h.replace(re,bnHtml1202());
+ const mk='<div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:22px">';const r=dsuRow1202();if(r){const i=h.indexOf(mk);if(i>=0)h=h.slice(0,i+mk.length)+r+h.slice(i+mk.length)}
+ return h}}
+{const _m=SC.home.mount;SC.home.mount=function(){const keep=S.bnIdx||0;const _T=T;T=function(fn,ms,rep){if(rep&&ms===5000)return 0;return _T.apply(this,arguments)};try{_m&&_m.apply(this,arguments)}finally{T=_T}
+ const n=bnGames1202().length;S.bnIdx=n?keep%n:0;const go=i=>{if(!n)return;S.bnIdx=(i+n)%n;const s=$('#bs');if(!s)return;const w=s.offsetWidth+10;const b=$('#bn');if(b)b.style.transform=`translateX(${-S.bnIdx*w}px)`;$$('#dts i').forEach((d,k)=>d.classList.toggle('on',k===S.bnIdx))};
+ go(S.bnIdx);if(n>1)T(()=>go(S.bnIdx+1),5000,true);
+ let x0=null;const v=$('#bnv');if(v){v.onpointerdown=e=>x0=e.clientX;v.onpointerup=e=>{if(x0===null)return;const dx=e.clientX-x0;if(Math.abs(dx)>40)go(S.bnIdx+(dx<0?1:-1));x0=null}}
+ T(()=>{$$('.bn-cd1202').forEach(e=>{const g=gm(e.dataset.g);const sp=e.querySelector('span');if(g&&sp)sp.textContent=bnCd1202(g)})},1000,true)}}
+
+/* ---------- post-render: D, M, P1-1, I, F, H ---------- */
+const RP_LBL1202=`<span class="rp1202" style="display:inline-block;font-size:10.5px;font-weight:800;color:var(--am);white-space:nowrap">Result pending</span>`;
+function tkList1202(){const M={};S.tickets.forEach(k=>M[k.id]=k);
+ $$('#sc [id^="TKT"]').forEach(el=>{const k=M[el.id];if(!k)return;
+  if(rpDue1202(k)&&!el.querySelector('.rp1202')){const b=[...el.querySelectorAll('.badge')].find(x=>x.textContent.trim()==='Awaiting draw');if(b){const w=document.createElement('span');w.style.cssText='display:inline-flex;flex-direction:column;align-items:flex-end;gap:2px';b.parentNode.insertBefore(w,b);w.appendChild(b);w.insertAdjacentHTML('beforeend',RP_LBL1202)}}
+  if(el.classList.contains('tkc')&&baOk1202(k)&&!el.querySelector('.ba1202'))el.insertAdjacentHTML('beforeend',`<div class="row" style="justify-content:flex-end;margin-top:10px">${baBtn1202(k)}</div>`)});
+ $$('#sc .tkc[id^="BO"]').forEach(el=>{const k=S.tickets.find(x=>x.ord===el.id);if(k&&baOk1202(k)&&!el.querySelector('.ba1202')){const head=el.firstElementChild;(head||el).insertAdjacentHTML('beforeend',`<div class="row" style="justify-content:flex-end;margin-top:10px">${baBtn1202(k)}</div>`)}})}
+function tkDetail1202(){const k=S.tickets.find(x=>x.id===(S.p&&S.p.id));const root=$('#sc .fade');if(!k||!root)return;
+ if(rpDue1202(k)&&!$('#rp_note1202')){const b=[...root.querySelectorAll('.badge')].find(x=>x.textContent.trim()==='Awaiting draw');if(b&&!b.parentNode.querySelector('.rp1202'))b.insertAdjacentHTML('afterend',' '+RP_LBL1202);
+  const c=root.querySelector('.card');const note=`<div class="card c2 mt" id="rp_note1202" style="border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08)"><div class="b sm" style="color:var(--am)">Result pending</div><div class="xs" style="margin-top:6px;line-height:1.6">${MSG_RP1202}</div></div>`;if(c)c.insertAdjacentHTML('afterend',note);else root.insertAdjacentHTML('afterbegin',note)}
+ if(!k.mock&&!$('#ba_wrap1202'))root.insertAdjacentHTML('beforeend',`<div id="ba_wrap1202" class="mt2">${onSale1202(gm(k.g))?baBtn1202(k,'btn o'):`<div class="xs mu" id="ba_off1202" style="text-align:center;line-height:1.6">${MSG_NOSALE1202}</div>`}</div>`)}
+const REQ1202=['r_last','r_first','r_phone','r_email','r_dob','r_pwd','r_reg','r_prov','r_city','r_brgy','r_st','r_tw','r_sta','r_zip','r_ctry'];
+function regMarks1202(){const mark=(el,req)=>{if(!el||el.querySelector('.req1202,.opt1202'))return;el.insertAdjacentHTML('beforeend',req?'<span class="req1202" style="color:var(--ro,#d60021);font-weight:700"> *</span>':'<span class="opt1202 mu" style="font-weight:500"> (optional)</span>')};
+ $$('#sc label.lb').forEach(lb=>{if(/\(optional\)/.test(lb.textContent))return;let n=lb.nextElementSibling;if(!n)return;const inp=n.matches('input,select')?n:n.querySelector('input[id],select[id]');const id=inp&&inp.id;
+  if(id&&REQ1202.includes(id))mark(lb,true);else if(id==='r_mid'||id==='r_inr'||n.classList.contains('chips'))mark(lb,false)});
+ $$('#sc h3').forEach(h=>{if(h.textContent.trim()==='Address')mark(h,true)});const ag=$('#r_ag');if(ag&&ag.nextElementSibling)mark(ag.nextElementSibling,true)}
+function ekyc1202(){if(!S.ek||S.ek.step!==1)return;$$('#sc button.card').forEach(b=>{const n=b.querySelector('.b');if(n&&/PhilSys National ID/.test(n.textContent)){const s=b.querySelector('.xs.mu');if(s&&!/ePhilID/.test(s.textContent))s.textContent='Valid government-issued ID · includes ePhilID'}})}
+function dep1202(){$$('#sc button[id^="ch_"]').forEach(b=>{const ch=b.id.slice(3);if(b.querySelector('.dr1202'))return;const d=b.querySelector('.xs.mu');if(d)d.insertAdjacentHTML('afterend',`<div class="xs mu dr1202" data-ch="${ch}">${depRangeTxt1202(ch)} per transaction</div>`)});A.depLive()}
+function conf1202(){const sc=$('#sc');if(!sc||$('#cf_top1202'))return;const card=sc.querySelector('.fade > .card');const dr=$('#cf_draws');
+ if(card&&dr){const lines=[...dr.querySelectorAll('span')].map(s=>s.textContent).filter(x=>/·/.test(x));const top=`<div id="cf_top1202" style="padding:0 16px 12px;font-size:13px;line-height:1.5">${lines.map(x=>{const p=x.split(' · ');return `<div><span class="mu">Draw</span> <b class="mono">${esc1202(p[0])}</b> · <b>${esc1202(p.slice(1).join(' · '))}</b></div>`}).join('')}</div>`;card.insertAdjacentHTML('beforeend',top)}
+ $$('#sc .row.sp').forEach(r=>{const l=r.querySelector('span.mu.sm');if(l&&l.textContent.trim()==='Numbers')r.querySelectorAll('.ball').forEach(b=>{b.classList.add('big1202');b.style.cssText+=';width:36px;height:36px;font-size:20px;line-height:36px'})});
+ const tot=[...$$('#sc .row.sp')].find(r=>{const l=r.querySelector('span.mu.sm');return l&&/^Total payable/.test(l.textContent.trim())});const go=$('#betgo');
+ if(tot&&go){const box=document.createElement('div');box.className='card mt2';box.id='cf_total1202';box.style.cssText='padding:4px 16px';tot.style.borderBottom='0';box.appendChild(tot);go.parentNode.insertBefore(box,go)}}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{const s=S.screen;
+ if(s==='tickets')tkList1202();else if(s==='tkDetail')tkDetail1202();else if(s==='register'){regMarks1202()}else if(s==='ekyc')ekyc1202();else if(s==='deposit')dep1202();else if(s==='betConfirm')conf1202();else if(s==='live')lvFix1202()}catch(e){console.error('1202',e)}return r}}
+
+/* ---------- demo panel ---------- */
+function panel1202(){const pb=(l,fn,c,id)=>`<button class="pb ${c?'on':''}" ${id?`id="${id}"`:''} onclick="${fn}">${l}</button>`;const lv=livePick(),st=lv?(lv.status==='live'?'live':'sched'):(lvReplay1202()?'replay':'none');
+ return `<h4>Operations UAT feedback (PRD 6B.1-6B.5)</h4>
+<div class="xs" style="color:#666;margin:2px 0 4px">Result pending: Awaiting draw tickets whose draw time + Result Pending Notice Delay (${rpDelay1202()} min) has passed with no Core result.</div>
+<div class="row" style="gap:4px;flex-wrap:wrap">${pb('Simulate draw time passed, no result yet',"A.rp1202()",S.rpOn1202,'v1202_rp')}${[5,30,60].map(m=>pb('Delay '+m+' min',`A.rpDelay1202(${m})`,rpDelay1202()===m,'v1202_rpd'+m)).join('')}</div>
+<div class="xs" style="color:#666;margin:6px 0 4px">Live draw entry on Home (now: ${st})</div>
+<div class="row" style="gap:4px;flex-wrap:wrap">${pb('Live',"A.live1202('live')",st==='live','v1202_lv_live')}${pb('Scheduled',"A.live1202('sched')",st==='sched','v1202_lv_sched')}${pb('Replay (ended, recording)',"A.live1202('replay')",st==='replay','v1202_lv_replay')}</div>
+<div class="xs" style="color:#666;margin:6px 0 4px">No published jackpot: lotto shows the starting amount as Guaranteed; Jackpot to be announced only without a starting amount.</div>
+<div class="row" style="gap:4px;flex-wrap:wrap">${pb('No estimate (cycle a game)',"A.noEstCyc()",!!S.noEst,'v1202_noest')}${pb('No estimate and no starting amount (cycle)',"A.noReg1202()",!!S.noReg1202,'v1202_noreg')}</div>
+<div class="xs" style="color:#666;margin:6px 0 4px">Draw schedule update row on Home</div>
+<div class="row" style="gap:4px;flex-wrap:wrap">${pb('Core: draw moved (Demo data)',"A.pp137('date')",S.pp137&&S.pp137.k==='date','v1202_dsu_mv')}${pb('Core: draw cancelled (Demo data)',"A.dcx1202()",!!S.dcx1202,'v1202_dsu_cx')}</div>
+<div class="xs" style="color:#666;margin:6px 0 4px">Reality check timer: ${S.rcBet1202?'started at the first bet of this session':'not started (no bet since sign-in)'}</div>
+<div class="row" style="gap:4px;flex-wrap:wrap">${pb('Skip the reminder interval',"A.rcSkip1202()",'','v1202_rc')}</div>`}
+{const _pe=panelExtra;panelExtra=function(){_pe.apply(this,arguments);const el=$('#panel');if(!el||S.pmode==='spec')return;
+ const old=el.querySelector('[data-v1202]');if(old)old.remove();const v=el.querySelector('[data-v1125c]');const html=`<div data-v1202="1">${panel1202()}</div>`;
+ if(v)v.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}}
+render();
 </script>
 </body>
 </html>
