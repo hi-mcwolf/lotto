@@ -5171,7 +5171,7 @@ render();
    Loaded after p7z9_1125c.js (build.sh). English copy only; the frozen page-spec data (p6y_spec2.js, p6z_spec.js) is not touched.
    A  Withdraw page explains which balance can be withdrawn and the in-person claim threshold (Core claim policy, THRESH).
    B  Reality Check: the continuous-play timer starts at the first successful bet after sign-in; no bet = no pop-up.
-   C  No published jackpot: lotto shows the registry starting amount as "Guaranteed"; digit games show "Win up to"; "Jackpot to be announced" only when neither exists.
+   C  No published jackpot: lotto shows the registry starting amount as "Guaranteed"; 4D / 6D (pari-mutuel top tier with a guaranteed minimum) show "₱X Guaranteed"; 2D / 3D (fixed top tier) show "Win up to"; "Jackpot to be announced" only when neither exists.
    D  Result pending: Awaiting draw tickets whose draw time + Result Pending Notice Delay has passed without a Core result.
    E  TIN (optional) on registration and Edit profile: 9 or 12 digits, hyphens allowed, stored digits only.
    F  Deposit amount checked while typing against the wallet single-transaction range narrowed by the channel range.
@@ -5211,7 +5211,8 @@ A.rcSkip1202=()=>{if(!S.logged)seedDemo();S.rcT0=Date.now()-rcInt()*60000-1000;t
 /* ---------- C: no published jackpot ---------- */
 const WINUP1202={ez2:4000,swer:4500,d4:10000,d6:150000,dchr:10000}; /* top prize for the minimum bet (registry prize table; 4D / 6D = Guaranteed Minimum Prize per ₱10 bet) */
 const jpReg1202=g=>S.noReg1202===g.id?null:((RULE[g.id]||{}).jp||null);
-const winUp1202=g=>g&&g.t!=='lotto'&&WINUP1202[g.id]?'Win up to '+fm0(WINUP1202[g.id]):'';
+const GUAR1202={d4:1,d6:1,dchr:1}; /* top tier pari-mutuel with a guaranteed minimum -> Guaranteed; 2D/3D top tier fixed -> Win up to */
+const winUp1202=g=>g&&g.t!=='lotto'&&WINUP1202[g.id]?(GUAR1202[g.id]?fm0(WINUP1202[g.id])+' Guaranteed':'Win up to '+fm0(WINUP1202[g.id])):'';
 const jpTxt1202=g=>{if(g.t!=='lotto')return winUp1202(g);if(!noEst(g))return fmPool(estPool(g));const r=jpReg1202(g);return r?fmPool(r)+' Guaranteed':'Jackpot to be announced'};
 const jpLbl1202=g=>g.t!=='lotto'?'':(jpTxt1202(g)==='Jackpot to be announced'?'':'Jackpot');
 {const _gc=gcard;gcard=function(g){let h=_gc.apply(this,arguments);
