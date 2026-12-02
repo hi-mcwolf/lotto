@@ -20097,6 +20097,143 @@ render = function () {
 };
 if (!S.authed) render();
 /* ===== V13-1201 END ===== */
+/* ===== V13-1202 block: claim record correction item classes and Returned by Core (6B.10.4) =====
+   1. Adjustment request, Target Type Prize Claim Record: Adjusted Item is Claim Time (single field) or Amounts
+      (tier breakdown + gross + withholding tax + net entered together). On submit the Amounts set is checked locally:
+      sum of tier subtotals = gross ("The tier subtotals must add up to the gross prize.") and gross - tax = net
+      ("Net prize must equal gross prize minus withholding tax."); a failing set is refused and not sent to Core.
+      A Transaction target keeps one item per request.
+   2. A request Core turns back at submission for a technical reason (message / technical error such as CORE-0001,
+      not a Core review decision) gets the local status Returned by Core (not Rejected By Core). The claim row's
+      rejection decision stays Core Error (it does not go back to Awaiting Decision) and Operations can raise a new
+      request. Demo: a Returned by Core row (ADJ-ILT-20261012-0011) and a demo button on Submitted To Core rows. */
+if (!S.v1202) S.v1202 = { n: 0 };
+const X1202_SUM = "The tier subtotals must add up to the gross prize.";
+const X1202_NET = "Net prize must equal gross prize minus withholding tax.";
+const X1202_FMT = "Up to 2 decimal places.";
+const X1202_TIME = "Enter the claim time as YYYY-MM-DD HH:MM.";
+const X1202_RET = "Returned by Core";
+const X1202_CODE = "CORE-0001 Message validation failed (technical return at submission, not a Core review decision)";
+B1_CLASS["Reported Value Correction"].items["Prize Claim Record"] = ["Claim Time", "Amounts"];
+if (A2_LOCAL.indexOf(X1202_RET) < 0) A2_LOCAL.splice(A2_LOCAL.indexOf("Submitted To Core") + 1, 0, X1202_RET);
+const x1202Tag0 = a2LocalTag;
+a2LocalTag = function (s) { return s === X1202_RET ? tag("warn", s) : x1202Tag0(s); };
+function x1202R2(n) { return Math.round(Number(n || 0) * 100) / 100; }
+function x1202Num(v) { const s = String(v == null ? "" : v).trim().replace(/[\u20b1,\s]/g, ""); if (!/^\d+(\.\d{1,2})?$/.test(s)) return null; return x1202R2(s); }
+function x1202Plain(n) { return x1202R2(n).toFixed(2); }
+/* the claim record the form points at (Core Claim Record ID typed in the form, else the prefilled row) */
+function x1202Rec(f) {
+  const rows = b1PrizeRows().filter((x) => x.src === "Auto Credit");
+  const v = String(f.clmid || "").trim().toUpperCase();
+  if (v) return rows.find((x) => b4Clm(x).toUpperCase() === v) || null;
+  return rows.find((x) => x.clm === f.ref) || null;
+}
+function x1202Tiers(r) {
+  return String(r.tiers || "").split(/;\s*/).filter(Boolean).map((s) => { const m = s.match(/^(.*?) \u00d7 (\d+) \u00b7 \u20b1([\d,]+(?:\.\d+)?)$/); return m ? { tier: m[1], n: Number(m[2]), sub: x1202R2(m[3].replace(/,/g, "")) } : { tier: s, n: 1, sub: x1202R2(r.gross) }; });
+}
+function x1202Sum(tiers, g, t, n) { return tiers.map((x) => x.tier + " \u00d7 " + x.n + " " + peso2(x.sub)).join("; ") + " \u00b7 Gross " + peso2(g) + " \u00b7 Tax " + peso2(t) + " \u00b7 Net " + peso2(n); }
+function x1202OrigSum(r) { return x1202Sum(x1202Tiers(r), r.gross, r.tax, r.net); }
+/* seeds: the old single-item Net correction becomes an Amounts set; a Returned by Core demo row */
+(function x1202Seed() {
+  const a3 = S.v13a2.arq.find((r) => r.id === "ADJ-ILT-20261008-0003");
+  if (a3 && a3.item !== "Amounts") Object.assign(a3, { item: "Amounts", ov: x1202Sum([{ tier: "Prize", n: 1, sub: 15000 }], 15000, 3000, 12000), nv: x1202Sum([{ tier: "Prize", n: 1, sub: 15000 }], 15000, 2500, 12500), amounts: { tiers: [{ tier: "Prize", n: 1, sub: 15000 }], gross: 15000, tax: 2500, net: 12500 } });
+  if (!S.v13a2.arq.some((r) => r.id === "ADJ-ILT-20261012-0011")) S.v13a2.arq.push({ id: "ADJ-ILT-20261012-0011", tt: "Prize Claim Record", cls: "Reported Value Correction", target: "PRC-ILT-20261010-0001", tref: "ILT-TKT20261010011020", code: "Data Entry Error", item: "Claim Time", ov: "2026-10-10 21:05", nv: "2026-10-10 20:58", note: "Claim time taken from the batch job instead of the wallet credit time", st: X1202_RET, core: "Returned", by: "carla.ong", rev: "henrik.tan", dec: "Core (at submission)", sub: "2026-10-12 09:40", decAt: "2026-10-12 09:40", rej: X1202_CODE, rejBy: "Core" });
+})();
+/* form: Adjusted Item Claim Time / Amounts for a Prize Claim Record */
+const x1202Modal0 = x13Modal;
+x13Modal = function () {
+  const m = S.modal, h = x1202Modal0();
+  if (!m || m.type !== "v13a2-arq") return h;
+  const f = S.v13a2.f; if ((f.tt || "Transaction") !== "Prize Claim Record") return h;
+  const r = x1202Rec(f);
+  if (f.item === "Amounts" && r && f.amFor !== r.clm) {
+    const T = x1202Tiers(r); f.amFor = r.clm; f.amN = T.length;
+    T.forEach((x, i) => { f["am_s" + i] = x1202Plain(x.sub); }); f.am_g = x1202Plain(r.gross); f.am_t = x1202Plain(r.tax); f.am_n = x1202Plain(r.net);
+  }
+  return v13Tpl(h, (c) => {
+    const sel = c.querySelector("select[data-a2f=item]"); if (sel) sel.setAttribute("data-v1202", "item");
+    const o = c.querySelector("[data-a2=orig]");
+    if (o && r && f.item === "Claim Time") o.textContent = r.claimedAt || r.at || "-";
+    if (o && r && f.item === "Amounts") o.textContent = x1202OrigSum(r);
+    const inp = c.querySelector("input[data-a2f=nv]"); if (!inp) return;
+    const lab = inp.previousElementSibling && inp.previousElementSibling.tagName === "LABEL" ? inp.previousElementSibling : null;
+    if (f.item === "Claim Time") { inp.setAttribute("placeholder", "YYYY-MM-DD HH:MM"); inp.setAttribute("data-v1202", "time"); if (lab) lab.textContent = "Adjusted Value (Claim Time)"; return; }
+    if (f.item !== "Amounts") { if (sel) sel.insertAdjacentHTML("afterend", `<p class="tiny" data-v1202="item-hint">Claim Time is adjusted alone; Amounts (tier breakdown, gross, withholding tax, net) are entered together.</p>`); return; }
+    if (lab) lab.textContent = "Adjusted Amounts (entered together)";
+    const T = r ? x1202Tiers(r) : [];
+    const cell = (k) => `<input data-a2f="${k}" data-v1202="${k}" value="${esc(f[k] || "")}" style="width:120px" />`;
+    const body = T.map((x, i) => `<tr><td>${esc(x.tier)}</td><td class="mono">${x.n}</td><td>${cell("am_s" + i)}</td></tr>`).join("");
+    const tp = document.createElement("template");
+    tp.innerHTML = `<div data-v1202="amounts"><table class="table"><thead><tr><th>Tier</th><th>Winning Bets</th><th>Tier Subtotal (\u20b1)</th></tr></thead><tbody>${body}</tbody></table>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><label class="f">Gross Prize (\u20b1)${cell("am_g")}</label><label class="f">Withholding Tax (\u20b1)${cell("am_t")}</label><label class="f">Net Prize (\u20b1)${cell("am_n")}</label></div>
+      <p class="tiny">The tier breakdown, gross, withholding tax and net are submitted as one set. On submit: sum of tier subtotals = gross, and gross - withholding tax = net; otherwise the request is refused here and not sent to Core.</p></div>`;
+    inp.replaceWith(tp.content);
+  });
+};
+/* save: Claim Time format, Amounts consistency (refused locally); the stored request keeps the whole set */
+const x1202Save0 = b1ArqSave;
+b1ArqSave = function () {
+  const f = S.v13a2.f, tt = f.tt || "Transaction";
+  if (tt !== "Prize Claim Record" || !["Claim Time", "Amounts"].includes(f.item)) return x1202Save0();
+  const r = x1202Rec(f); if (!r || !f.code) return x1202Save0();
+  const fail = (m) => { f.err = m; render(); };
+  let set = null;
+  if (f.item === "Claim Time") {
+    const v = String(f.nv || "").trim(); if (!v) return x1202Save0();
+    if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(v)) return fail(X1202_TIME);
+    f.nv = v;
+  } else {
+    const T = x1202Tiers(r), subs = T.map((x, i) => x1202Num(f["am_s" + i])), g = x1202Num(f.am_g), t = x1202Num(f.am_t), n = x1202Num(f.am_n);
+    if (subs.some((x) => x === null) || g === null || t === null || n === null) return fail(X1202_FMT);
+    if (x1202R2(subs.reduce((a, b) => a + b, 0)) !== g) return fail(X1202_SUM);
+    if (x1202R2(g - t) !== n) return fail(X1202_NET);
+    const tiers = T.map((x, i) => ({ tier: x.tier, n: x.n, sub: subs[i] }));
+    set = { tiers, gross: g, tax: t, net: n }; f.nv = x1202Sum(tiers, g, t, n);
+  }
+  const n0 = S.v13a2.arq.length, item = f.item;
+  x1202Save0();
+  if (S.v13a2.arq.length > n0) {
+    const rec = S.v13a2.arq[S.v13a2.arq.length - 1];
+    rec.item = item; rec.ov = item === "Claim Time" ? (r.claimedAt || r.at) : x1202OrigSum(r); if (set) rec.amounts = set;
+  }
+};
+/* list: execution table text, Returned by Core demo button, row notes */
+const x1202Arq0 = a2ViewArq;
+a2ViewArq = function () {
+  return v13Tpl(x1202Arq0(), (c) => {
+    const ex = c.querySelector("[data-v131=arq-exec] table"); if (ex) ex.querySelectorAll("tbody tr").forEach((tr) => { if (tr.children[1] && tr.children[1].textContent.trim() === "Prize Claim Record" && tr.children[2]) { tr.children[2].textContent = "Claim Time alone, or Amounts (tier breakdown, gross, withholding tax, net) as one set: sum of tier subtotals = gross and gross - withholding tax = net, checked on submit"; tr.children[2].setAttribute("data-v1202", "exec-item"); } });
+    c.querySelectorAll("tr[data-a2-arq]").forEach((tr) => {
+      const r = S.v13a2.arq.find((x) => x.id === tr.dataset.a2Arq); if (!r) return; const act = tr.lastElementChild;
+      if (r.item === "Amounts") { const td = [...tr.children].find((x) => x.textContent.trim().indexOf("Amounts / ") === 0); if (td) { td.setAttribute("data-v1202", "amt-cell"); td.style.whiteSpace = "normal"; td.style.minWidth = "260px"; td.style.maxWidth = "360px"; td.innerHTML = `<b>Amounts</b><div class="tiny">Original: ${esc(r.ov)}</div><div class="tiny">Adjusted: ${esc(r.nv)}</div>`; } }
+      if (r.st === "Submitted To Core" && a2Is("ops", "finance") && act) act.insertAdjacentHTML("beforeend", `<button type="button" class="btn btn-sm" data-act="v1202-arq-ret" data-id="${esc(r.id)}">Demo: Core returns it at submission (CORE-0001)</button>`);
+      if (r.st === X1202_RET && act) act.insertAdjacentHTML("afterbegin", `<div class="tiny" data-v1202="ret-note">Returned at submission for a technical reason, not a Core rejection.${r.tt === "Prize Claim Record" ? " The claim row's decision stays Core Error." : ""} Operations can raise a new request.</div>`);
+    });
+    const p = [...c.querySelectorAll("p.tiny")].pop(); if (p) p.insertAdjacentHTML("beforeend", ` <span data-v1202="arq-note">Returned by Core: Core turned the request back at submission for a message or technical error (for example CORE-0001); it is not a Core rejection, nothing is corrected locally, and Operations can raise a new request. A prize claim record correction adjusts Claim Time alone or the Amounts as one set.</span>`);
+  });
+};
+/* prize payments: a Core Error row whose request was returned keeps Core Error and says so */
+const x1202Pp0 = viewPrizePay;
+viewPrizePay = function () {
+  return v13Tpl(x1202Pp0(), (c) => {
+    c.querySelectorAll("tr[data-a2-prize]").forEach((tr) => {
+      const id = tr.dataset.a2Prize, L = S.v13a2.arq.filter((x) => x.target === id), last = L[L.length - 1];
+      if (!last || last.st !== X1202_RET || a2OpenAdj(id)) return;
+      const td = tr.lastElementChild; if (td) td.insertAdjacentHTML("afterbegin", `<div class="tiny" data-v1202="pp-ret">${esc(last.id)} returned by Core (CORE-0001): raise a new request${S.v133 && S.v133.rej && S.v133.rej[id] ? "; the decision stays Core Error" : ""}.</div>`);
+    });
+  });
+};
+function x1202Click(e) {
+  const el = e.target.closest && e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act; if (act !== "v1202-arq-ret") return;
+  e.stopPropagation();
+  const r = S.v13a2.arq.find((x) => x.id === el.dataset.id); if (!r || r.st !== "Submitted To Core") return;
+  Object.assign(r, { st: X1202_RET, core: "Returned", dec: "Core (at submission)", decAt: sysNow(), rej: X1202_CODE, rejBy: "Core", queued: false });
+  x13Aud("Adjustment requests", "Returned by Core at submission", r.id, "Submitted To Core", X1202_RET + " \u00b7 CORE-0001");
+  toast("Core returned " + r.id + " (CORE-0001). It is not a rejection: raise a new request after fixing it.");
+  render();
+}
+window.addEventListener("click", x1202Click, true);
+/* ===== V13-1202 END ===== */
 </script>
 <!--SKIN:START-->
 <style id="skin-css">

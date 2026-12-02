@@ -15228,6 +15228,99 @@ const isFc1201 = s => !!(s && s.factory139 && s.report === 'fundcov');
 
 </script>
 <script>
+/* ===== p8w_1202.js ===== */
+/* p8w_1202.js - batch 1202 (PRD 6A.10.5 rule table row "Reported Value Correction (Claim Record)").
+ *  A claim record correction has two item classes:
+ *   - Claim Time: the claimed-at time alone;
+ *   - Amounts: tier breakdown, gross prize, withholding tax and net paid submitted together as one set; the set must
+ *     satisfy sum of tier subtotals = gross and gross - withholding tax = net, otherwise Core rejects the request.
+ *  Adjustment Requests page: the Adjustment Category cell of a claim record row shows the Item Class and the
+ *  consistency check result; the approve dialog repeats both; an inconsistent Amounts request cannot be approved.
+ *  Demo data: ADJ-20261012-0006 becomes an Amounts request (consistent); ADJ-20261012-0011 is an Amounts request
+ *  rejected by the consistency check (tier subtotals do not add up to the gross prize).
+ */
+'use strict';
+const B1202 = {
+  ver: 'batch-1202',
+  cat: 'Reported Value Correction (Claim Record)',
+  msgSum: 'The tier subtotals must add up to the gross prize.',
+  msgNet: 'Net prize must equal gross prize minus withholding tax.',
+  items: 'Claim record reported values in two item classes: Claim Time alone, or Amounts (tier breakdown, gross, withholding tax, net paid) as one set that must satisfy: sum of tier subtotals = gross, and gross - withholding tax = net; otherwise the request is rejected. Object type Claim Record',
+};
+const r2_1202 = n => Math.round(Number(n || 0) * 100) / 100;
+function adjItemClass(a) {
+  if (!a || a.targetType !== 'Claim Record') return '';
+  if (a.itemClass) return a.itemClass;
+  return /claim(ed)? (at|time)/i.test(a.field || '') ? 'Claim Time' : 'Amounts';
+}
+/* consistency check of an Amounts set: { ok, msg, sum, gross, tax, net } */
+function adjConsist(a) {
+  if (adjItemClass(a) !== 'Amounts') return null;
+  const v = a.newVals || {}, tiers = v.tiers || [];
+  const sum = r2_1202(tiers.reduce((s, x) => s + Number(x.sub || 0), 0)), gross = r2_1202(v.gross), tax = r2_1202(v.tax), net = r2_1202(v.net);
+  if (tiers.length && sum !== gross) return { ok: false, msg: B1202.msgSum, sum, gross, tax, net };
+  if (r2_1202(gross - tax) !== net) return { ok: false, msg: B1202.msgNet, sum, gross, tax, net };
+  return { ok: true, msg: '', sum, gross, tax, net };
+}
+function adjConsistTxt(a) {
+  const c = adjConsist(a); if (!c) return 'Not applicable (Claim Time only)';
+  const d = `tier subtotals ${fmtP(c.sum)} vs gross ${fmtP(c.gross)}; gross ${fmtP(c.gross)} - tax ${fmtP(c.tax)} vs net ${fmtP(c.net)}`;
+  return (c.ok ? 'Passed' : 'Failed: ' + c.msg) + ' (' + d + ')';
+}
+function adjClsHtml(a) {
+  const k = adjItemClass(a); if (!k) return '';
+  const c = adjConsist(a);
+  const chk = !c ? '<span class="tiny">Consistency check: not applicable (Claim Time only)</span>'
+    : `<span class="tiny">Consistency check: </span>${badge(c.ok ? 'Passed' : 'Failed', c.ok ? 'ok' : 'bad')}${c.ok ? '' : `<div class="tiny red" data-1202="chk-msg">${esc(c.msg)}</div>`}`;
+  const tiers = c && (a.newVals.tiers || []).length ? `<div class="tiny" data-1202="tiers">${(a.newVals.tiers || []).map(x => `${esc(x.tier)} x ${x.n || 1} ${fmtP(x.sub)}`).join('; ')}</div>` : '';
+  return `<div class="tiny" data-1202="cls">Item Class: <b>${esc(k)}</b></div>${tiers}<div data-1202="chk">${chk}</div>`;
+}
+/* execution table text */
+(function cat1202() { const c = ADJ_CATS.find(x => x.cat === B1202.cat); if (c) c.items = B1202.items; })();
+/* list column: item class + consistency check in the Adjustment Category cell */
+(function cols1202() {
+  const prev = R133B_COLS.adjT;
+  R133B_COLS.adjT = cols => {
+    cols = prev ? (prev(cols) || cols) : cols;
+    if (S.page !== 'tx') return cols;
+    const ic = colIdx(cols, 'Adjustment Category'); if (ic < 0) return cols;
+    const r0 = cols[ic].r;
+    cols[ic] = Object.assign({}, cols[ic], { r: a => r0(a) + adjClsHtml(a) });
+    return cols;
+  };
+})();
+/* approve: refuse an inconsistent Amounts set; the dialog shows the item class and the check result */
+(function acts1202() {
+  const m = modById('tx'); if (!m) return; const ok0 = m.acts['tx.adjOk'];
+  m.acts['tx.adjOk'] = id => {
+    const a = SEED.txAdjustments.find(x => x.id === id); const c = adjConsist(a);
+    if (c && !c.ok) { toast(c.msg, 'err'); return; }
+    const k = adjItemClass(a); if (!k) { ok0(id); return; }
+    const line = `<br><span class="tiny" data-1202="dlg">Item Class: <b>${esc(k)}</b> · Consistency check: ${esc(adjConsistTxt(a))}</span>`;
+    const ask0 = ask;
+    ask = o => ask0(Object.assign({}, o, { msg: (typeof o.msg === 'function' ? o.msg() : (o.msg || '')) + line }));
+    try { ok0(id); } finally { ask = ask0; }
+  };
+  const v0 = m.view;
+  m.view = () => { let h = v0();
+    if (S.sub === 'adjust') h += `<p class="tiny" data-1202="note">Claim record corrections: Claim Time is adjusted alone; Amounts (tier breakdown, gross, withholding tax, net paid) are submitted together and must satisfy sum of tier subtotals = gross and gross - withholding tax = net, otherwise the request is rejected (${esc(B1202.msgSum)} / ${esc(B1202.msgNet)}).</p>`;
+    return h; };
+})();
+/* demo data */
+(function seed1202() {
+  const A = id => SEED.txAdjustments.find(a => a.id === id);
+  const a6 = A('ADJ-20261012-0006');
+  if (a6) Object.assign(a6, { itemClass: 'Amounts', field: 'Amounts (tier breakdown, gross, tax, net)', origTxt: '4th Prize x 1 ₱1,000.00 · ₱1,000.00 / ₱0.00 / ₱1,000.00', adjTxt: '4th Prize x 1 ₱1,200.00 · ₱1,200.00 / ₱0.00 / ₱1,200.00',
+    newVals: { tiers: [{ tier: '4th Prize', n: 1, sub: 1200 }], gross: 1200, tax: 0, net: 1200 } });
+  const cr = (SEED.claimRecords || []).find(c => c.id === 'CLM-20261012-0052');
+  if (cr && !A('ADJ-20261012-0011')) SEED.txAdjustments.push({ id: 'ADJ-20261012-0011', channel: cr.source, txid: cr.txid, target: cr.id, targetType: 'Claim Record', cat: B1202.cat, itemClass: 'Amounts', reason: 'DATA_ENTRY', reasonCode: 'Data Entry Error',
+    detail: 'Gross corrected to ₱1,200.00 but the tier breakdown still shows ₱1,000.00', field: 'Amounts (tier breakdown, gross, tax, net)', origTxt: '4th Prize x 1 ₱1,000.00 · ₱1,000.00 / ₱0.00 / ₱1,000.00', adjTxt: '4th Prize x 1 ₱1,000.00 · ₱1,200.00 / ₱0.00 / ₱1,200.00',
+    newVals: { tiers: [{ tier: '4th Prize', n: 1, sub: 1000 }], gross: 1200, tax: 0, net: 1200 }, amount: 0, orig: 1000, adj: 1200,
+    submittedAt: '2026-10-12 21:10', status: 'Rejected', sa: [], decidedBy: 'System (consistency check)', decidedAt: '2026-10-12 21:10', rejectReason: B1202.msgSum, demo: true });
+})();
+
+</script>
+<script>
 /* p9_tail: boot */
 boot();
 </script>
