@@ -20410,6 +20410,811 @@ setInterval(() => { try { m12manWm(); } catch (e) { /* ignore */ } }, 30000);
 /* the first render ran before this block: redraw the sign-in page once so the notice is there from the start */
 if (!S.authed && document.getElementById("app")) render();
 /* ===== V13-1202MAN END ===== */
+/* ===== V13-1204 block: SBB No. 02 player support + 12-04 decisions on the I-Lotto Administration Portal (tools/b1204proto/SPEC.md, child A) =====
+   Injected by patch_v1204.py right after the V13-1202MAN block. Acts start with "v1204-" (one window capture listener at the end). State S.v1204.
+   1. No Player Support menu (13 level-1 menus, 6B.13.1 item 6). Support agents work in the platform sidebar (separate page ilotto-v13-agent-sidebar.html).
+   2. 6B.6.2 to-dos: support transfers to handle (drawer with Record Result, 6B.15.7) and support ticket write-back failed (6B.15.8).
+   3. 6B.7.4 Prize Payment Hold / Release: draw detail banner, Payout row On Hold Tickets / Net Amount, demo Core directives; a held draw does not move to Settled.
+   4. 6B.8.3 Release ID Number / Register New Contact need a Passed support transfer to Operations (ticket no.); 6B.9.2 exclusions column Submitted Via.
+   5. 6B.11.4 Withholding Tax On Commission in Net Due (daily statements, commission details, Core checks), Capacity charges view;
+      6B.11.8 three cost items in profit and loss; 6B.11.10 remittance comparison note; 6B.11.12 Stop-Selling Events.
+   6. 6B.13.1 contact channels (24/7, no service hours); 6B.13.2 Support SSO accounts; 6B.13.4 Player Support parameter group; 6B.13.5 new
+      Pending PCSO Approval type; 6B.13.6 Contact Center Provider, Service Location, PCSO Written Consent, Agreement Copy; 6B.13.9 Capacity And
+      Demand Forecast and the Player Support Records dataset.
+   7. 6B.14.2 directive types Prize Payment Hold / Release, Player Complaint Escalation Status, Capacity Charge Statement payload; 6B.14.6 Internet Fallback.
+   9. 6B.9.4 Account Takeover real-time rules (in V1.3, user 2026-12-04), Social Engineering Scam rule 2 = sidebar escalation.
+   10. Batch 1204b: transfer Result Due skips Philippine bank holidays (demo calendar) as well as weekends; Account Takeover rule 4 =
+       5 failed support verifications across tickets in 24 hours (6B.15.4) with a demo alert; Core net due check Commission Withheld
+       column and the PRD weekly example; profit and loss by game allocates the three cost items by sales share (product 2026-12-04).
+   Demo data throughout; UI text English only. */
+if (!S.v1204) S.v1204 = { f: {}, err: "", sel: null, fb: null, sseF: {} };
+const X4 = S.v1204;
+function x4Btn(act, label, opt) { return vfBtn(act, label, opt); }
+function x4Is(...r) { return v7Is(...r); }
+function x4Role() { return v7Role(); }
+function x4Aud(mod, evt, obj, b, a, type) { v7Aud(mod, evt, obj, b, a, type || "Audit"); }
+function x4Err() { return X4.err ? `<div class="err" data-v1204="err">${esc(X4.err)}</div>` : ""; }
+const X4_SENS = /(?<![A-Za-z0-9+-])\d(?:[\s-]?\d){11,18}(?![A-Za-z0-9])/; /* a full ID number or card number (12-19 digits); ticket references such as ILT-TKT... are not caught */
+const X4_SENS_MSG = "Remove sensitive data before saving.";
+const X4_ROLE_LBL = { ops: "Operations Specialist", finance: "Finance Reviewer", kyc: "Identity Reviewer", compliance: "Compliance Auditor" };
+const X4_MOD = "Player Support Sidebar";
+
+/* ---------------------------------------------------------------------------------------------------
+   2. Support transfers (6B.15.7) and write-back failures (6B.15.8): dashboard to-dos (6B.6.2)
+   --------------------------------------------------------------------------------------------------- */
+X4.tr = X4.tr || [ /* Demo data: transfers made in the agent sidebar */
+  { id: "PST-20261012-0003", ticket: "00012345", player: "PL-102110", to: "ops", type: "Register New Contact", details: "Both the mobile number and the e-mail address were confirmed reassigned by Core. The player asks to register a new mobile number.", ver: "Passed \u00b7 OTP + step-up OTP", by: "agent_santos", at: "2026-10-12 10:04", st: "Open", res: null },
+  { id: "PST-20261012-0004", ticket: "00012348", player: "PL-103774", to: "ops", type: "Release ID Number", details: "Identity confirmed in the sidebar; the player asks to release the ID number held by the account so the same ID can register again.", ver: "Passed \u00b7 OTP + step-up OTP", by: "agent_santos", at: "2026-10-12 14:30", st: "Open", res: null },
+  { id: "PST-20261012-0005", ticket: "00012351", player: "PL-101552", to: "finance", type: "Payment Query", details: "GCash top-up of 500.00 on 2026-10-11 not credited.", ver: "Passed \u00b7 Session", by: "agent_reyes", at: "2026-10-12 11:20", st: "Open", res: null },
+  { id: "PST-20261008-0001", ticket: "00012210", player: "PL-102440", to: "kyc", type: "KYC Query", details: "Player asks why the identity verification was returned for an additional document.", ver: "Passed \u00b7 OTP", by: "agent_reyes", at: "2026-10-08 09:15", st: "Open", res: null },
+  { id: "PST-20261012-0006", ticket: "00012360", player: "PL-102901", to: "compliance", type: "Responsible Gaming Query", details: "Player asks how the reality check interval and the session limit work together.", ver: "Passed \u00b7 Session", by: "agent_santos", at: "2026-10-12 16:45", st: "Open", res: null }
+];
+X4.wbf = X4.wbf || [ /* Demo data: write-back failed after 24 hours of retries */
+  { ticket: "00012299", action: "Transfer Result", ref: "PST-20261010-0002", at: "2026-10-11 09:12", tries: "24 hours" }
+];
+const X4_PH_HOL = [ /* Demo data: Philippine bank holidays as received in the Core Bank Holiday Calendar (6A.3.10, reference domain 2026 v2) */
+  "2026-01-01", "2026-02-17", "2026-02-25", "2026-04-02", "2026-04-03", "2026-04-04", "2026-04-09", "2026-05-01", "2026-06-12", "2026-08-21",
+  "2026-08-31", "2026-11-01", "2026-11-02", "2026-11-30", "2026-12-08", "2026-12-24", "2026-12-25", "2026-12-30", "2026-12-31"
+];
+function x4BankDay(ymd) { const d = new Date(ymd + "T00:00:00Z").getUTCDay(); return d !== 0 && d !== 6 && X4_PH_HOL.indexOf(ymd) < 0; }
+function x4AddWorkDays(at, n) { let ms = btMs(at); let left = n; while (left > 0) { ms += 86400000; if (x4BankDay(btFmt(ms).slice(0, 10))) left -= 1; } return btFmt(ms).slice(0, 16); }
+function x4HolSkipped(at, due) { const a = String(at).slice(0, 10), b = String(due).slice(0, 10); return X4_PH_HOL.filter((h) => h > a && h <= b && [0, 6].indexOf(new Date(h + "T00:00:00Z").getUTCDay()) < 0); }
+function x4Due(t) { return x4AddWorkDays(t.at, 2); }
+/* remittance due (first bank day after the sales date) also skips the demo bank holidays */
+vfNextBank = function (d) { let x = A58.addDays(d, 1); while (!x4BankDay(x)) x = A58.addDays(x, 1); return x; };
+function x4Over(t) { return t.st === "Open" && btMs(x4Due(t)) < a2NowMs(); }
+function x4Open(role) { return X4.tr.filter((t) => t.st === "Open" && (!role || t.to === role)); }
+function x4MyRole() { const r = x4Role(); return demoAll() ? null : r; }
+(function x4Seed() {
+  if (S.audits.some((a) => a.v1204seed)) return;
+  const mk = (time, who, evt, obj, after, res) => auditNorm(Object.assign({ time: time + " UTC+8", who, role: who === "System" ? "System" : who === "sup_dizon" ? "Player Support Supervisor" : "Player Support Agent", mod: X4_MOD, evt, obj, type: "Audit", before: "\u2014", after, res: res || "OK", v1204seed: 1 }));
+  S.audits.push(
+    mk("2026-10-12 10:01:12", "agent_santos", "Verification", "Ticket 00012345 \u00b7 platform user GEN-U-20817", "Passed \u00b7 OTP \u00b7 procedure v1"),
+    mk("2026-10-12 10:01:40", "agent_santos", "Player Summary Viewed", "Ticket 00012345 \u00b7 PL-102110", "Sensitive View"),
+    mk("2026-10-12 10:04:02", "agent_santos", "Transferred", "Ticket 00012345 \u00b7 PST-20261012-0003", "Operations Specialist \u00b7 Register New Contact"),
+    mk("2026-10-11 09:12:00", "System", "Write-back Failed", "Ticket 00012299 \u00b7 PST-20261010-0002", "Transfer Result not written to the ticket after 24 hours of retries", "Failed")
+  );
+})();
+const x4Todos0 = v13Todos;
+v13Todos = function () {
+  const L = x4Todos0.apply(this, arguments);
+  if (v7Is("pcsoapr") && !demoAll()) return L;
+  const r = x4MyRole();
+  const mine = r && !X4_ROLE_LBL[r] ? [] : x4Open(r);
+  if (mine.length && (demoAll() || X4_ROLE_LBL[r])) {
+    const od = mine.filter(x4Over).length;
+    L.unshift({ act: "v1204-todo", arg: "tr", title: mine.length + " support transfers to handle", sub: mine.slice(0, 3).map((t) => t.type + " \u00b7 ticket " + t.ticket).join(", ") + (mine.length > 3 ? " \u2026" : "") + (od ? " \u00b7 Overdue" : ""), pri: "P2", v1204: 1 });
+  }
+  if (X4.wbf.length && (demoAll() || r === "ops")) L.push({ act: "v1204-todo", arg: "wbf", title: "Support ticket write-back failed", sub: X4.wbf.map((w) => "Ticket " + w.ticket + " \u00b7 " + w.action + " \u00b7 " + w.ref).join(", ") + " \u00b7 Audit log, module Player Support Sidebar", pri: "P2", v1204: 1 });
+  return L;
+};
+function x4PlBtn(t) {
+  const lbl = { ops: "Open the player profile", finance: "Open Transactions", kyc: "Open Identity review", compliance: "Open Responsible Gaming" }[t.to];
+  return `<button type="button" class="link mono" data-act="v1204-tr-go" data-id="${t.id}">${esc(t.player)}</button> <span class="tiny">(${lbl})</span>`;
+}
+function x4TrCard(t) {
+  const can = demoAll() || x4Role() === t.to, open = X4.sel === t.id && t.st === "Open";
+  const f = X4.f, od = x4Over(t);
+  const form = open ? `<div data-v1204="rr-form" style="margin-top:8px;border-top:1px solid #e3e8f2;padding-top:8px">
+      <label class="f">Outcome</label><div>${["Done", "Not Done", "More Information Needed"].map((o) => `<label style="display:inline-flex;gap:6px;align-items:center;margin-right:14px"><input type="radio" name="x4out" data-v1204f="out" value="${o}" ${f.out === o ? "checked" : ""} style="width:auto;margin:0" />${o}</label>`).join("")}</div>
+      <label class="f">Result Note</label><textarea data-v1204f="note" rows="3" maxlength="1000">${esc(f.note || "")}</textarea>
+      <p class="tiny">Written to the ticket internal note; the player cannot see it. More Information Needed sends the item back to the sidebar.</p>${x4Err()}
+      <div class="row-actions">${x4Btn("v1204-rr-cancel", "Cancel")}${x4Btn("v1204-rr-save", "Save Result", { cls: "btn-primary", id: t.id })}</div></div>` : "";
+  return `<div class="card" data-v1204-tr="${t.id}" style="margin:0 0 10px">
+    <div class="page-h" style="margin-bottom:4px"><h4 style="margin:0" class="mono">${t.id}</h4><span>${t.st === "Open" ? tag(od ? "rose" : "warn", od ? "Overdue" : "Open") : tag("ok", t.st)}</span></div>
+    ${v13KV([["Support Ticket No.", `<span class="mono">${esc(t.ticket)}</span> <span class="tiny">(link kept for audit)</span>`], ["Player", x4PlBtn(t)], ["Transfer To", X4_ROLE_LBL[t.to]], ["Request Type", esc(t.type)], ["Details", esc(t.details)], ["Verification", esc(t.ver)], ["Transferred By / At", esc(t.by) + " \u00b7 " + t.at], ["Result Due", x4Due(t) + " (2 working days" + (x4HolSkipped(t.at, x4Due(t)).length ? "; skips bank holiday " + x4HolSkipped(t.at, x4Due(t)).join(", ") : "") + ")"]].concat(t.res ? [["Result", esc(t.res.out) + " \u00b7 " + esc(t.res.note) + " \u00b7 " + esc(t.res.by) + " " + t.res.at], ["Write-back", tag("ok", "Synced")]] : []))}
+    ${t.st === "Open" && !open ? `<div class="row-actions" style="margin-top:6px">${x4Btn("v1204-rr-open", "Record Result", { cls: "btn-primary", id: t.id, dis: can ? "" : "Only the receiving team can record the result." })}</div>` : ""}${form}</div>`;
+}
+function x4DrawerTr() {
+  const r = x4MyRole(), L = X4.tr.filter((t) => (!r || t.to === r) && (t.st === "Open" || X4.done === t.id));
+  return `<div class="modal-back" data-act="close"><div class="modal" data-stop="1" data-v1204="drawer" style="position:fixed;right:0;top:0;bottom:0;margin:0;max-width:560px;width:560px;border-radius:0;overflow:auto">
+    <div class="page-h"><h3 style="margin:0">Support transfers</h3>${x4Btn("close", "Close")}</div>
+    <p class="tiny">Items transferred to your team from the I-Lotto sidebar in the contact-center platform (6B.15.7). Do the work in your own menu (the player link opens it), then Record Result: the result is written back to the support ticket and shows in the sidebar History; the agent tells the player. Result due within 2 working days: Saturdays, Sundays and Philippine bank holidays of the Core Bank Holiday Calendar are skipped; later items are Overdue.</p>
+    <p class="tiny" data-v1204="tr-hol">Bank holidays in the demo calendar (next): ${X4_PH_HOL.filter((h) => h >= a2NowFull().slice(0, 10)).slice(0, 6).join(", ")}. Example: transferred Friday 2026-11-27 10:00 \u2192 due ${x4AddWorkDays("2026-11-27 10:00", 2)} (Monday 2026-11-30 is a bank holiday). ${v13Demo()}</p>
+    ${L.length ? L.map(x4TrCard).join("") : `<p class="tiny">Nothing to handle.</p>`}</div></div>`;
+}
+function x4DrawerWbf() {
+  return dialog("Support ticket write-back failed", `<p class="tiny">The sidebar action is effective in I-Lotto and is not rolled back; the result could not be written to the support ticket after 24 hours of retries (exponential back-off). Update the ticket in the platform by hand and check the audit log (module Player Support Sidebar).</p>
+    ${table(["Ticket No.", "Action", "Reference", "Failed At", "Retried"], X4.wbf.map((w) => `<tr data-v1204-wbf="${w.ticket}"><td class="mono">${w.ticket}</td><td>${w.action}</td><td class="mono">${w.ref}</td><td class="mono">${w.at}</td><td>${w.tries}</td></tr>`))}`,
+    `${x4Btn("close", "Close")}${x4Btn("v1204-wbf-audit", "Open the audit log", { cls: "btn-primary" })}`);
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   3. Prize Payment Hold / Release (6B.7.4, 6B.14.2)
+   --------------------------------------------------------------------------------------------------- */
+X4.hold = X4.hold || { "L649-20261008-2": { st: "On Hold", dir: "DIR-20261013-000180", ver: 1, cas: "CASE-20261013-0007", tiers: "Match 5 \u00b7 2nd, Match 4 \u00b7 3rd", at: "2026-10-13 01:30", tk: 5, unc: 185.46, frz: 6842.10 } };
+function x4Hold(no) { const h = X4.hold[no]; return h && h.st === "On Hold" ? h : null; }
+function x4DirAdd(o) {
+  const mk = Object.assign({ reason: "", by: "core.sa01", players: [], detail: "", fail: "", handler: "System", mode: "auto", sub: "", round: 0 }, o);
+  if (S.v13a2.dirs.some((x) => x.id === mk.id)) return;
+  mk.recv = btFmt(btMs(mk.issued) + 1000); mk.ack = ""; mk.ackHist = [[mk.recv, "Receipt confirmation sent"], [mk.execAt, "Execution result sent"]]; mk.ack = b1Ack(mk);
+  S.v13a2.dirs.push(mk);
+}
+["Prize Payment Hold", "Prize Payment Release", "Player Complaint Escalation Status"].forEach((x) => { if (A2_DTYPES.indexOf(x) < 0) A2_DTYPES.push(x); });
+x4DirAdd({ id: "DIR-20261013-000180", type: "Prize Payment Hold", sum: "L649-20261008-2 \u00b7 Match 5 \u00b7 2nd, Match 4 \u00b7 3rd \u00b7 version 1", reason: "SAS\u2013Core discrepancy CASE-20261013-0007", by: "core.sa02", issued: "2026-10-13 01:30:00", deadline: "2026-10-13 01:45:00", exec: "Executed", execAt: "2026-10-13 01:30:04", detail: "Executed: 5 tickets affected \u00b7 not credited \u20b1185.46 \u00b7 frozen \u20b16,842.10 (net). Start claim hidden for affected big prizes; withdrawals already requested are not stopped." });
+x4DirAdd({ id: "DIR-20261012-000176", type: "Player Complaint Escalation Status", sum: "CASE-20261012-0042 \u00b7 In Progress \u00b7 ticket 00012345", reason: "Core case status changed", by: "core.cs01", issued: "2026-10-12 15:10:00", deadline: "2026-10-12 15:25:00", exec: "Executed", execAt: "2026-10-12 15:10:02", detail: "Acknowledged; written back to support ticket 00012345 (Escalation Status In Progress, PCSO conclusion summary)." });
+x4DirAdd({ id: "DIR-20261005-000103", type: "Settlement Statement", sum: "Capacity Charge Statement 2026-09 (payload Capacity Charge Statement)", reason: "Monthly Capacity Charge statement", by: "core.fin01", issued: "2026-10-05 00:10:00", deadline: "2026-10-05 00:25:00", exec: "Executed", execAt: "2026-10-05 00:10:03", detail: "Acknowledged only; shown in Reports \u203a PCSO settlement \u203a Capacity charges. Not part of the daily Net Due." });
+const x4Move0 = v13Move;
+v13Move = function (i, st) { if (st === "settled" && i && x4Hold(i.no)) { v13Hist(i, i.st, i.st, "Settlement deferred: prize payment on hold by PCSO", "System"); return; } return x4Move0.apply(this, arguments); };
+function x4HoldPost(app) {
+  if (S.page !== "draws" || !S.sub || S.sub.type !== "detail") return;
+  const no = S.sub.no, h = X4.hold[no], i = S.issues.find((x) => x.no === no); if (!i) return;
+  const view = app.querySelector(".view") || app;
+  const pay = [...view.querySelectorAll(".card")].find((c) => { const h4 = c.querySelector("h4"); return h4 && /^Payout/.test(h4.textContent.trim()); });
+  if (pay) {
+    const tr = [...pay.querySelectorAll("tr")].find((x) => x.querySelector("th") && /Held Tickets/.test(x.querySelector("th").textContent));
+    const on = x4Hold(no), v = on ? `${on.tk} / ${peso2(Math.round((on.unc + on.frz) * 100) / 100)}<div class="tiny">Not credited ${peso2(on.unc)} \u00b7 Credited and frozen ${peso2(on.frz)} \u00b7 tiers ${esc(on.tiers)}</div>` : "0 / \u20b10.00";
+    const row = `<tr data-v1204="hold-row"><th>On Hold Tickets / Net Amount</th><td class="mono">${v}</td></tr>`;
+    if (tr) tr.insertAdjacentHTML("afterend", row); else { const tb = pay.querySelector("table.kv tbody"); if (tb) tb.insertAdjacentHTML("beforeend", row); }
+    pay.insertAdjacentHTML("beforeend", `<p class="tiny" data-v1204="hold-note">Prize Payment Hold from Core (PCSO's SAS found a difference): prizes not yet credited stay Unclaimed and are not credited; credited prizes are not reversed, the credited amount of the ticket is frozen (no withdrawal, no betting); big prizes keep the ticket For Claiming and hide Start claim. Withdrawals already requested are not stopped. On Prize Payment Release the held prizes are credited by the Core result version in effect and frozen amounts are released. The draw status does not change and reconciliation is not blocked; the draw does not move to Settled while the hold lasts.</p>`);
+  }
+  if (h && h.st === "On Hold") {
+    const head = view.querySelector(".page-h");
+    const ban = `<div class="banner rose" data-v1204="hold-banner"><b>Prize payment on hold by PCSO</b> \u00b7 Core case <span class="mono">${esc(h.cas)}</span> \u00b7 ${esc(h.tiers)} \u00b7 since ${h.at} \u00b7 directive <span class="mono">${h.dir}</span></div>`;
+    if (head) head.insertAdjacentHTML("afterend", ban); else view.insertAdjacentHTML("afterbegin", ban);
+  } else if (h && h.st === "Released") {
+    const head = view.querySelector(".page-h");
+    if (head) head.insertAdjacentHTML("afterend", `<div class="banner" data-v1204="hold-released">Prize payment released by PCSO at ${h.relAt} (directive <span class="mono">${h.relDir}</span>): held prizes credited, frozen amounts released.</div>`);
+  }
+  const sim = [...view.querySelectorAll(".card")].find((c) => { const h4 = c.querySelector("h4"); return h4 && /^Simulate I-Lotto Core System/.test(h4.textContent.trim()); });
+  const hasRes = i.res && i.res.nums || ["published", "settled", "recon"].indexOf(i.st) >= 0;
+  if (sim && hasRes && x4Is("ops", "finance")) {
+    const box = sim.querySelector(".row-actions") || sim;
+    box.insertAdjacentHTML("beforeend", x4Hold(no) ? x4Btn("v1204-hold-rel", "Demo: Core Prize Payment Release arrives", { id: no }) : x4Btn("v1204-hold-on", "Demo: Core Prize Payment Hold arrives", { id: no }));
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   4. 6B.8.3 support transfer on Release ID Number / Register New Contact; 6B.9.2 Submitted Via
+   --------------------------------------------------------------------------------------------------- */
+function x4TrFor(pid, type) { return X4.tr.filter((t) => t.player === pid && t.to === "ops" && t.type === type && t.st === "Open" && /^Passed/.test(t.ver) && /step-up/.test(t.ver)); }
+function x4TrField(pid, type) {
+  const L = x4TrFor(pid, type); if (X4.f.trSel == null && L.length === 1) X4.f.trSel = L[0].id;
+  const cur = L.find((t) => t.id === X4.f.trSel);
+  return `<div data-v1204="tr-field"><label class="f">Support Transfer (required)</label><select data-v1204f="trSel"><option value="">Choose\u2026</option>${L.map((t) => `<option value="${t.id}" ${X4.f.trSel === t.id ? "selected" : ""}>${t.id} \u00b7 ticket ${t.ticket} \u00b7 ${esc(t.ver)}</option>`).join("")}</select>
+    <label class="f">Support Ticket No.</label><input readonly class="mono" data-v1204="tr-ticket" value="${esc(cur ? cur.ticket : "")}" />
+    <p class="tiny">Only a support transfer to Operations whose verification is Passed (with step-up verification) can be used: the agent verified the person in the I-Lotto sidebar (6B.15.4) and transferred the request (6B.15.7). The ticket number and transfer reference go into the audit log. Record the result in the dashboard to-do afterwards.</p></div>`;
+}
+X4.trMsg = "Choose a support transfer to Operations with verification Passed.";
+function x4ModalPost(app) {
+  const m = S.modal; if (!m) return;
+  if (m.type === "v133-rel" || m.type === "v133-newc") {
+    const md = app.querySelector(".modal"); if (!md || md.querySelector("[data-v1204=tr-field]")) return;
+    const p = md.querySelector("p.tiny");
+    if (p) p.textContent = m.type === "v133-rel" ? "Release the ID number held by this account (Verification not passed) after the support agent has verified the person in the I-Lotto sidebar and transferred the request to Operations. The same ID can then be used to register again. This is a local action and is not reported to Core." : "Both the mobile number and the e-mail address of this player were confirmed reassigned by Core. After the support agent has verified the person in the I-Lotto sidebar and transferred the request to Operations, register a new mobile number or e-mail address; a verification code is sent to it (demo code 1234). On success the old mobile number and e-mail address are released.";
+    if (p) p.insertAdjacentHTML("afterend", x4TrField(m.id, m.type === "v133-rel" ? "Release ID Number" : "Register New Contact"));
+    if (X4.err) { const e = md.querySelector(".row-actions"); if (e) e.insertAdjacentHTML("beforebegin", x4Err()); }
+    const ok = X4.tr.some((x) => x.id === X4.f.trSel && x.player === m.id); X4.lastTr = ok ? X4.f.trSel : null;
+    if (!ok) md.querySelectorAll("[data-act=v133-rel-ok], [data-act=v133-newc-send], [data-act=v133-newc-ok]").forEach((b) => { b.dataset.orig = b.dataset.act; b.dataset.act = "v1204-pass"; });
+  }
+}
+X4.trDone = X4.trDone || {};
+function x4ExclPost(app) {
+  if (S.page !== "rg" || S.tab.rgv !== "excl") return;
+  const tb = [...app.querySelectorAll("table")].find((t) => [...t.querySelectorAll(":scope > thead > tr > th")].some((h) => h.textContent.trim() === "Initiated By")); if (!tb) return;
+  const ths = [...tb.querySelectorAll(":scope > thead > tr > th")], ki = ths.findIndex((h) => h.textContent.trim() === "Initiated By");
+  ths[ki].insertAdjacentHTML("afterend", `<th data-v1204="via-th">Submitted Via</th>`); /* right after Initiated By: first and last columns stay where older suites read them */
+  tb.querySelectorAll(":scope > tbody > tr").forEach((tr) => {
+    const cell = tr.children[ki]; if (!cell || tr.children.length < ths.length) return;
+    const e = S.v13.excl.find((x) => x.id === tr.dataset.v13Excl);
+    const v = !e || e.by !== "ILT" ? "-" : e.via === "support" ? `Player Support <div class="tiny mono" data-v1204="via-ticket">Ticket ${esc(e.ticket)}</div>` : "PlaySafe";
+    cell.insertAdjacentHTML("afterend", `<td data-v1204="via">${v}</td>`);
+  });
+  tb.closest(".table-wrap") && tb.closest(".table-wrap").insertAdjacentHTML("afterend", `<p class="tiny" data-v1204="via-note">Submitted Via is shown only for self-exclusions initiated by I-Lotto: PlaySafe (the player) or Player Support (submitted by a support agent in the I-Lotto sidebar after identity verification, with the platform ticket number as the support case number; shown, not linked). The Core exclusion version history records the source Player Support Facility. Support agents can only add or extend an exclusion.</p>`);
+}
+(function x4ExclSeed() { const e = S.v13.excl.find((x) => x.id === "EXR-20261015-0042"); if (e && !e.via) { e.via = "support"; e.ticket = "00012377"; } S.v13.excl.forEach((x) => { if (x.by === "ILT" && !x.via) x.via = "playsafe"; }); })();
+
+/* ---------------------------------------------------------------------------------------------------
+   5. Settlement: Withholding Tax On Commission (6B.11.4), Capacity charges, P&L costs, Stop-Selling Events
+   --------------------------------------------------------------------------------------------------- */
+const X4_VAT = 0.12, X4_EWT = 0.15; /* Core settlement parameters (Demo: VAT 12%, EWT 15%) */
+function x4Wht(cm) { return Math.round(cm / (1 + X4_VAT) * X4_EWT * 100) / 100; }
+vfDay = function () {
+  if (!S.v13f.day) {
+    const mk = (d, s, rf, pp, cm, ab, wo, pr, rem) => ({ d, s, rf, pp, cm, ab, wo, pr, rem, tax: Math.round(pp * 0.25 * 100) / 100, fees: Math.round(s * 0.002 * 100) / 100, core: "" });
+    S.v13f.day = [ /* Demo data (PRD 6B.11.4 example values moved to October 2026; batch 1204: Withholding Tax On Commission added) */
+      mk("2026-10-08", 1000000, 2000, 957375.31, 55069, 0, 0, 0, 0),
+      mk("2026-10-09", 4820000, 12000, 2120000, 285000, 100, 0, 0, 2434200.64),
+      mk("2026-10-12", 3100000, 6000, 1500000, 180000, 0, 250, 0, 0)
+    ];
+  }
+  let credit = 0;
+  return S.v13f.day.map((r) => {
+    const wht = x4Wht(r.cm);
+    const net = Math.round((r.s - r.rf - r.pp - r.cm + wht + r.ab + r.wo + r.pr) * 100) / 100;
+    const applied = net > 0 ? Math.min(net, credit) : 0; credit = Math.round((credit - applied + (net < 0 ? -net : 0)) * 100) / 100;
+    const pay = Math.round(Math.max(net - applied, 0) * 100) / 100, due = vfNextBank(r.d), out = Math.round(Math.max(pay - r.rem, 0) * 100) / 100, over = out > 0 && vfToday() > due;
+    const days = over ? A58.span(due, vfToday()) : 0, pen = over ? Math.round(out * 0.001 * days * 100) / 100 : 0;
+    return Object.assign({}, r, { wht, net, applied, pay, closing: credit, due, out, over, pen, st: r.rem >= pay && pay > 0 ? "Remitted" : pay === 0 ? "Closed" : "Approved" });
+  });
+};
+const X4_NETF = "Net Due To PCSO = Daily Sales \u2212 Refunds And Voids \u2212 Prizes Paid (Net) \u2212 Commission Withheld + Withholding Tax On Commission + Adjustment Overpayment Add-back + Balance Write-offs To PCSO + Prior Period Adjustment";
+function x4SettlePost(app) {
+  if (S.page !== "reports" || S.tab.report !== "settle") return;
+  const k = S.rc.st.tab;
+  const tb = [...app.querySelectorAll(".tabs")].find((x) => x.querySelector("[data-act=rc-st-tab]"));
+  if (tb && !tb.querySelector("[data-v1204=st-cap]")) tb.insertAdjacentHTML("beforeend", `<button type="button" data-act="rc-st-tab" data-arg="v1204cap" data-v1204="st-cap" class="${k === "v1204cap" ? "on" : ""}">Capacity charges</button>`);
+  if (k === "v1204cap" && tb) {
+    tb.querySelectorAll("button").forEach((b) => { if (b.dataset.arg !== "v1204cap") b.classList.remove("on"); });
+    let n = tb.nextSibling; while (n) { const nx = n.nextSibling; n.remove(); n = nx; }
+    tb.insertAdjacentHTML("afterend", `<div class="a2w">${x4CapView()}</div>`);
+    return;
+  }
+  const day = app.querySelector("[data-v13f=day]");
+  if (day) {
+    const t = day.querySelector("table"), ths = [...t.querySelectorAll("thead th")], k2 = ths.findIndex((h) => h.textContent.trim() === "Commission Withheld");
+    if (k2 >= 0) {
+      ths[k2].insertAdjacentHTML("afterend", `<th data-v1204="wht-th">Withholding Tax On Commission</th>`);
+      const L = vfDay();
+      t.querySelectorAll("tbody tr[data-v13f-day]").forEach((tr) => { const r = L.find((x) => x.d === tr.dataset.v13fDay); tr.children[k2].insertAdjacentHTML("afterend", `<td class="mono" data-v1204="wht">${peso2(r ? r.wht : 0)}</td>`); });
+    }
+    const p = day.querySelector("p.tiny"); if (p) p.innerHTML = p.innerHTML.replace(/Net Due To PCSO = [^,]*?(?=, matching)/, X4_NETF);
+    day.insertAdjacentHTML("beforeend", `<p class="tiny" data-v1204="wht-note">Withholding Tax On Commission (SBB No. 02, SCC 6.E.a): the channel withholds the expanded withholding tax (EWT) on the commission it keeps and remits it with the day's Net Due. = Commission Withheld \u00f7 (1 + VAT rate) \u00d7 EWT rate, on the day's commission total, rounded to the cent; VAT rate and EWT rate are Core settlement parameters (Demo: 12% and 15%). Example: 285,000.00 \u00f7 1.12 \u00d7 15% = \u20b138,169.64, Net Due \u20b12,441,269.64. Withholding VAT is not added back.</p>`);
+  }
+  const comm = app.querySelector("[data-v13f=comm]");
+  if (comm) {
+    const t = comm.querySelector("table"), ths = [...t.querySelectorAll("thead th")], kc = ths.findIndex((h) => h.textContent.trim() === "VAT (Info)");
+    if (kc >= 0) {
+      ths[kc].insertAdjacentHTML("beforebegin", `<th data-v1204="cwht-th">Withholding Tax On Commission</th>`);
+      t.querySelectorAll("tbody tr").forEach((tr) => {
+        if (tr.dataset.v13f === "comm-total") { const sum = Number(String(tr.querySelector("[data-v13f=comm-sum]").textContent).replace(/[^\d.]/g, "")); tr.querySelector("[data-v13f=comm-sum]").insertAdjacentHTML("afterend", `<td class="mono" data-v1204="cwht-sum">${peso2(x4Wht(sum))}</td>`); return; }
+        const cm = Number(String(tr.children[kc - 1] ? tr.children[kc - 1].textContent : "0").replace(/[^\d.]/g, "")) || 0;
+        tr.children[kc].insertAdjacentHTML("beforebegin", `<td class="mono" data-v1204="cwht">${peso2(x4Wht(cm))}</td>`);
+      });
+    }
+    const p = comm.querySelector("p.tiny"); if (p) p.innerHTML = p.innerHTML.replace("VAT, EWT and withholding VAT are information columns for invoicing only.", "Withholding Tax On Commission = Commission \u00f7 1.12 \u00d7 EWT rate (Demo 15%); the per-game rows are detail only and the daily total is computed on the day's commission total and added to Net Due (SBB No. 02). VAT and withholding VAT stay information columns for invoicing; they are not added back and do not change the commission withheld.");
+  }
+  const drs = app.querySelector("[data-v137=drs]");
+  if (drs) {
+    const t = drs.querySelector("table"), ths = [...t.querySelectorAll("thead th")], kd = ths.findIndex((h) => h.textContent.trim() === "Core Net Due");
+    if (kd >= 0) {
+      ths[kd].insertAdjacentHTML("afterend", `<th data-v1204="drs-cm-th">Commission Withheld (Local / Core)</th><th data-v1204="drs-wht-th">Withholding Tax On Commission (Local / Core)</th>`);
+      t.querySelectorAll("tbody tr[data-v137-drs]").forEach((tr) => { const d = tr.dataset.v137Drs, cm = { "2026-10-08": 12400, "2026-10-09": 11960, "2026-10-10": 0, "2026-10-11": 11425, "2026-10-12": 11640 }[d] || 0, w = x4Wht(cm), nc = d === "2026-10-12"; tr.children[kd].insertAdjacentHTML("afterend", `<td class="mono" data-v1204="drs-cm">${peso2(cm)} / ${nc ? "-" : peso2(cm)}</td><td class="mono" data-v1204="drs-wht">${peso2(w)} / ${nc ? "-" : peso2(w)}</td>`); });
+    }
+    const p = drs.querySelector("p.tiny"); if (p) p.innerHTML = p.innerHTML.replace("\u2212 Agent Commission,", "\u2212 Agent Commission + Withholding Tax On Commission (SBB No. 02),");
+  }
+  [...app.querySelectorAll("table")].forEach((t) => {
+    const ths = [...t.querySelectorAll(":scope > thead > tr > th")]; if (!ths.length || ths[0].textContent.trim() !== "Settlement Period") return;
+    const kn = ths.findIndex((h) => h.textContent.trim() === "Net Due (Local / Core)"); if (kn < 0) return;
+    const view = S.v137 && S.v137.cndView;
+    ths[kn].insertAdjacentHTML("beforebegin", `<th data-v1204="cnd-cm-th">Commission Withheld (Local / Core)</th><th data-v1204="cnd-wht-th">Withholding Tax On Commission (Local / Core)</th>`);
+    t.querySelectorAll(":scope > tbody > tr[data-a2-cnd]").forEach((tr) => {
+      const x = S.v13a2.cnd.find((c) => c.per === tr.dataset.a2Cnd) || {}, cm = x.cm || [0, 0];
+      tr.children[kn].insertAdjacentHTML("beforebegin", `<td class="mono" data-v1204="cnd-cm">${peso2(cm[0])} / ${peso2(cm[1])}</td><td class="mono" data-v1204="cnd-wht">${peso2(x4Wht(cm[0]))} / ${peso2(x4Wht(cm[1]))}</td>`);
+      if (view === "weekly") tr.style.display = "none"; /* monthly statements: Monthly / Daily views */
+    });
+    const tb = t.querySelector(":scope > tbody");
+    if (view === "weekly" && tb) {
+      const heads = [...t.querySelectorAll(":scope > thead > tr > th")].map((h) => h.textContent.trim());
+      tb.insertAdjacentHTML("afterbegin", X4_WEEK.map((w) => `<tr data-v1204-wk="${w.per}">${heads.map((h) => `<td class="mono">${x4WeekCell(w, h)}</td>`).join("")}</tr>`).join(""));
+    }
+    const host = t.closest(".b1w") || t;
+    host.insertAdjacentHTML("afterend", `<p class="tiny" data-v1204="cnd-wht-note">Commission Withheld (Local / Core) is checked against Core Agent Commission, Withholding Tax On Commission (Local / Core) against Core Withholding Tax On Commission (= commission \u00f7 1.12 \u00d7 15%, Demo); both are part of Net Due (Core Net Remittable Amount): Net Due = Sales \u2212 Refunds And Voids \u2212 Prizes Paid (Net) \u2212 Commission Withheld + Withholding Tax On Commission + Adjustment Overpayment Add-back + Balance Write-offs To PCSO + Prior Period Adjustment. Weekly rows are Core settlement periods (Monday \u2013 Sunday) and sum the days' rounded values; the demo week carries the PRD 6B.11.4 example: commission \u20b11,995,000.00, withholding tax \u20b1267,187.50 (= 1,995,000.00 \u00f7 1.12 \u00d7 15%), Net Due \u20b117,088,287.50. One example day: commission \u20b1285,000.00, withholding tax \u20b138,169.64. ${view === "weekly" ? "" : "The monthly demo statements 2026-08 and 2026-09 carry no commission withheld; open Weekly for the example week."}</p>`);
+  });
+}
+const X4_WEEK = [ /* Demo data: Core settlement statement for one settlement period (the PRD 6B.11.4 weekly example moved to October 2026) */
+  { per: "2026-W41 (2026-10-05 ~ 2026-10-11)", s: 33740000, r: 84000, p: 14840000, tx: 2968000, ab: 100, td: 0, pr: 0, wo: 0, cm: 1995000, ctr: 450000, at: "2026-10-12 01:05:00", st: "Matched" }
+];
+function x4WeekNet(w) { return Math.round((w.s - w.r - w.p - w.cm + x4Wht(w.cm) + w.ab + w.wo + w.pr) * 100) / 100; }
+function x4WeekCell(w, h) {
+  const pr = (v) => peso2(v) + " / " + peso2(v);
+  const m = { "Settlement Period": esc(w.per), "Sales (Local / Core)": pr(w.s), "Refunds (Local / Core)": pr(w.r), "Total Payout (Local / Core)": pr(w.p), "Tax On Winnings (Local / Core)": pr(w.tx),
+    "Adjustment Overpayment Add-back (Local / Core)": pr(w.ab), "Adjustment Tax Difference (Local / Core)": pr(w.td), "Prior Period Adjustment (Local / Core)": pr(w.pr), "Commission Withheld (Local / Core)": `<span data-v1204="wk-cm">${pr(w.cm)}</span>`,
+    "Withholding Tax On Commission (Local / Core)": `<span data-v1204="wk-wht">${pr(x4Wht(w.cm))}</span>`, "Net Due (Local / Core)": `<span data-v1204="wk-net">${pr(x4WeekNet(w))}</span>`, "Difference": peso2(0), "PCSO Counter Payouts": peso2(w.ctr),
+    "Non-Conformant Amount (Core)": peso2(0), "Pending Verification Amount (Core)": peso2(0), "Remittance Due": "-", "Received At": w.at, "Status": tag("ok", w.st) };
+  return m[h] == null ? "" : m[h];
+}
+X4.cap = X4.cap || [ /* Demo data: Core Capacity Charge Statements for this channel */
+  { m: "2026-09", base: "v1", iv: 214, share: "38.40%", tot: 1250000, due: 480000, fv: "v1", pay: "2026-10-15", paid: 0, st: "Issued" },
+  { m: "2026-08", base: "v1", iv: 96, share: "36.10%", tot: 600000, due: 216600, fv: "v1", pay: "2026-09-15", paid: 216600, st: "Paid" }
+];
+function x4CapView() {
+  const fin = x4Is("finance") && !v7Pcso();
+  const rows = X4.cap.map((c) => `<tr data-v1204-cap="${c.m}"><td class="mono">${c.m}</td><td class="mono">${c.base}</td><td class="mono">${c.iv}</td><td class="mono">${c.share}</td><td class="mono">${peso2(c.tot)}</td><td class="mono">${peso2(c.due)}</td><td class="mono">${c.fv}</td><td class="mono">${c.pay}</td><td class="mono" data-v1204="cap-paid">${peso2(c.paid)}</td><td data-v1204="cap-st">${tag(c.st === "Paid" ? "ok" : c.st === "Overdue" ? "rose" : "warn", c.st)}</td><td>${c.st !== "Paid" && fin ? x4Btn("v1204-cap-pay", "Register Payment", { id: c.m }) : ""}</td></tr>`);
+  return `<div class="card" data-v1204="cap"><div class="page-h" style="margin-bottom:4px"><h4 style="margin:0">Capacity charges ${vfDemo()}</h4>${x4Btn("v1204-cap-exp", "Export")}</div>
+    <p class="tiny">Capacity Charge (GCC 6.P; SBB No. 02): demand-driven expansion of the Core platform above the Core Capacity Baseline is shared by the E-Channels by peak traffic share and collected by PCSO under the approved formula; expansion caused by an undersized contractor choice is not charged. PCSO bills it monthly as a separate statement (Core Settlement Statement, payload Capacity Charge Statement): it is not part of the daily Net Due, the remittance statement neither deducts nor adds it. I-Lotto only acknowledges and shows it; the payment is a separate transfer registered like a remittance voucher (payment category Capacity Charge). The amount goes to the profit and loss cost item Capacity Charge. Same permissions as PCSO settlement.</p>
+    <div class="table-wrap">${table(["Billing Month", "Baseline Version", "Intervals Above Baseline", "Peak Traffic Share", "Total Chargeable Capacity Cost", "Amount Due", "Formula Version", "Payment Due", "Paid Amount", "Status", ""], rows)}</div>
+    <p class="tiny">Billing cycle (monthly), share basis and payment due follow the Core statement (provisional, pending PCSO). The Capacity And Demand Forecast that Core asks for is submitted under System \u203a Data Submissions.</p></div>`;
+}
+/* profit and loss: three cost items (6B.11.8) */
+X4.cost = X4.cost || { "2026-09": { ps: 1850000, tp: 2240000, by: "henrik.tan", at: "2026-10-05 10:20", doc: "cost-2026-09.pdf" }, "2026-10": { ps: 1850000, tp: 2240000, by: "henrik.tan", at: "2026-10-12 09:00", doc: "cost-2026-10.pdf" } };
+function x4CostOf(per) {
+  const mon = String(per).slice(0, 7), c = X4.cost[mon] || { ps: 0, tp: 0 }, cap = X4.cap.find((x) => x.m === mon);
+  let share = 1; const m = /^(\d{4}-\d\d-\d\d) ~ (\d{4}-\d\d-\d\d)$/.exec(per);
+  if (m) { const dim = new Date(Date.UTC(+mon.slice(0, 4), +mon.slice(5, 7), 0)).getUTCDate(); share = Math.min(1, (b1Days(m[1], m[2]) + 1) / dim); }
+  const r = (v) => Math.round(v * share);
+  return { cap: r(cap ? cap.due : 0), ps: r(c.ps), tp: r(c.tp) };
+}
+const x4Pnl0 = b1PnlRows;
+b1PnlRows = function (by) {
+  const L = x4Pnl0.apply(this, arguments);
+  if (by === "game") { /* product decision 2026-12-04: the three cost items of the range are allocated to games by sales share */
+    const tot = x4Pnl0.call(this, "month").reduce((a, r) => { const c = x4CostOf(r.per); a.cap += c.cap; a.ps += c.ps; a.tp += c.tp; return a; }, { cap: 0, ps: 0, tp: 0 });
+    const sales = L.reduce((a, r) => a + r.sales, 0), cut = (k) => { let left = tot[k]; return L.map((r, i) => { const v = i === L.length - 1 ? left : Math.round(tot[k] * (sales ? r.sales / sales : 0)); left -= v; return v; }); };
+    const A = { cap: cut("cap"), ps: cut("ps"), tp: cut("tp") };
+    return L.map((r, i) => { const c = { cap: A.cap[i], ps: A.ps[i], tp: A.tp[i], alloc: 1 }; const exp = r.exp + c.cap + c.ps + c.tp, gp = r.rev - exp; return Object.assign(r, c, { exp, gp, gm: r.rev ? (gp / r.rev * 100).toFixed(1) + "%" : "-" }); });
+  }
+  return L.map((r) => { const c = x4CostOf(r.per); const exp = r.exp + c.cap + c.ps + c.tp, gp = r.rev - exp; return Object.assign(r, c, { exp, gp, gm: r.rev ? (gp / r.rev * 100).toFixed(1) + "%" : "-" }); });
+};
+function x4PnlPost(app) {
+  const card = app.querySelector("[data-v131=pnl]"); if (!card) return;
+  const t = card.querySelector("table"), ths = [...t.querySelectorAll("thead th")], ke = ths.findIndex((h) => h.textContent.trim() === "Expenses"); if (ke < 0) return;
+  const by = S.v131.pnlBy || "month";
+  ["Capacity Charge", "Player Support", "Third-party Services"].forEach((h) => ths[ke].insertAdjacentHTML("beforebegin", `<th data-v1204="pnl-th">${h}${by === "game" ? `<div class="tiny" data-v1204="pnl-alloc" style="font-weight:400">Allocated by sales share</div>` : ""}</th>`));
+  const L = b1PnlRows(by), tot = { cap: 0, ps: 0, tp: 0 }; L.forEach((r) => { tot.cap += r.cap; tot.ps += r.ps; tot.tp += r.tp; });
+  [...t.querySelectorAll("tbody tr")].forEach((tr, i) => {
+    const r = tr.dataset.v131 === "pnl-total" ? tot : (by === "game" ? L[i] : L.find((x) => x.per === tr.dataset.v131Pnl)) || { cap: 0, ps: 0, tp: 0 };
+    const cell = tr.children[ke]; if (!cell) return;
+    [r.cap, r.ps, r.tp].forEach((v, n) => cell.insertAdjacentHTML("beforebegin", `<td class="mono amt" data-v1204="pnl-${["cap", "ps", "tp"][n]}">${peso(v)}</td>`));
+    if (by === "game" && tr.dataset.v131 !== "pnl-total") [...tr.querySelectorAll("[data-v1204^=pnl-]")].forEach((td) => { td.title = "Allocated by sales share"; td.setAttribute("data-alloc", "sales-share"); });
+  });
+  const fin = x4Is("finance") && !v7Pcso();
+  card.insertAdjacentHTML("beforeend", `<div data-v1204="pnl-costs" style="margin-top:6px"><p class="tiny">Cost items (SBB No. 02), by the month incurred: Capacity Charge = this channel's amount due on the PCSO monthly Capacity Charge statement (GCC 6.P); Player Support = outsourced contact center, platform subscription, telecom and staff, borne by the contractor and not charged to PCSO; Third-party Services = KYC, payment, cloud and contact-center outsourcing, borne by the winning bidder (SCC 6 item O). Player Support and Third-party Services are entered monthly by Finance review (amount \u2265 0, two decimals, voucher attached, audited). Expenses = Prizes Pre-Tax + PCSO Shares + the three cost items. ${by === "game" ? `<b data-v1204="pnl-alloc-note">Allocated by sales share</b>: in By game the three cost items of the whole range are split across games in proportion to each game's Sales Amount (rounded to the peso, the last game takes the rounding difference), so the game rows add up to the By month total.` : "By game allocates the three cost items by sales share."} ${v13Demo()}</p>${fin ? x4Btn("v1204-cost-open", "Enter Monthly Costs") : ""}</div>`);
+}
+/* 6B.11.12 Stop-Selling Events */
+X4.sse = X4.sse || [ /* Demo data */
+  { id: "SSE-20261011-01", start: "2026-10-11 02:10", end: "2026-10-11 02:28", src: "Local Outage", rel: "OUT-20261011-01", attr: "Contractor", rev: "" },
+  { id: "SSE-20261002-01", start: "2026-10-02 03:00", end: "2026-10-02 04:35", src: "Core Suspension", rel: "DIR-20261002-000090", attr: "Core Or PCSO", rev: "amina.bautista" }
+];
+const X4_SSE_ATTR = ["Contractor", "Third Party", "Core Or PCSO", "Planned Maintenance", "Excluded Event (SCC 4.L.a.viii)"];
+function x4SseHours(e) { if (!e.end) return Math.max(1, Math.ceil((a2NowMs() - btMs(e.start)) / 3600000)); return Math.max(1, Math.ceil((btMs(e.end) - btMs(e.start)) / 3600000)); }
+function x4SsePen(e) { return e.attr === "Contractor" ? "Yes" : "No"; }
+function x4SseAmt(e) { return x4SsePen(e) === "Yes" ? 1000000 + 250000 * x4SseHours(e) : 0; }
+function x4SseView() {
+  const ops = x4Is("ops") && !v7Pcso(), cmp = x4Is("compliance") && !v7Pcso();
+  const rows = X4.sse.map((e) => `<tr data-v1204-sse="${e.id}"><td class="mono">${e.id}</td><td class="mono">${e.start} / ${e.end ? e.end.slice(11) : "-"}</td><td class="mono" data-v1204="sse-h">${x4SseHours(e)}</td><td>${e.src}</td><td class="mono">${e.rel}</td><td data-v1204="sse-attr">${esc(e.attr)}${e.rev ? `<div class="tiny">Reviewed by ${esc(e.rev)}</div>` : ""}</td><td data-v1204="sse-pen">${x4SsePen(e)}</td><td class="mono" data-v1204="sse-amt">${peso2(x4SseAmt(e))} ${x4SsePen(e) === "Yes" ? tag("muted", "Estimated") : ""}</td><td class="row-actions">${ops ? x4Btn("v1204-sse-edit", "Edit Attribution", { id: e.id }) : ""}${cmp && !e.rev ? x4Btn("v1204-sse-rev", "Mark Reviewed", { id: e.id }) : ""}</td></tr>`);
+  return table(["Event ID", "Start / End", "Billable Hours", "Source", "Related Record", "Attribution", "Penalty Applicable", "Estimated Penalty", ""], rows) +
+    `<p class="tiny" data-v1204="sse-note">A stop-selling event is created when I-Lotto stops taking bets on every game for every player, and ends when selling resumes (SCC Annex C2, 4.L.a.viii; SBB No. 02). Sources: Local Outage (affecting betting), Core full or partial suspension of betting, PCSO written order. Penalty as Core 6A.15.7: \u20b11,000,000.00 per event plus \u20b1250,000.00 per hour, part of an hour counts as an hour. Operations completes the attribution, Compliance audit reviews it; Penalty Applicable is Yes when the cause is the contractor and not an excluded event. The amount is an estimate; the monthly cap (25% of the monthly service fee) and exceptions follow Core 6A.15.7, the monthly figure follows Core or PCSO. ${v13Demo()}</p>`;
+}
+function x4SlaPost(app) {
+  if (S.page !== "reports" || S.tab.report !== "sla") return;
+  const bar = app.querySelector("[data-v13f=sla-tabs]"); if (!bar) return;
+  const on = S.v13f.slaV === "v1204sse";
+  bar.insertAdjacentHTML("beforeend", `<button type="button" class="${on ? "on" : ""}" data-act="v13f-sla" data-arg="v1204sse" data-v1204="sla-sse">Stop-Selling Events</button>`);
+  if (on) { bar.querySelectorAll("button").forEach((b) => { if (b.dataset.arg !== "v1204sse") b.classList.remove("on"); }); const body = bar.nextElementSibling; if (body) { body.setAttribute("data-v1204", "sse"); body.innerHTML = x4SseView(); } return; }
+  const mon = app.querySelector("tr[data-v13f=sla-mon]");
+  if (mon) {
+    const t = mon.closest("table"); t.querySelector("thead tr").insertAdjacentHTML("beforeend", `<th data-v1204="sla-sse-th">Stop-Selling Events / Estimated Penalty</th>`);
+    const month = mon.children[0].textContent.trim(), E = X4.sse.filter((e) => e.start.slice(0, 7) === month && x4SsePen(e) === "Yes");
+    mon.insertAdjacentHTML("beforeend", `<td class="mono" data-v1204="sla-sse-val">${E.length} / ${peso2(E.reduce((s, e) => s + x4SseAmt(e), 0))}</td>`);
+  }
+}
+function x4ReconPost(app) {
+  if (S.page !== "reports" || S.tab.report !== "recon") return;
+  const v = app.querySelector(".view") || app; if (v.querySelector("[data-v1204=recon-note]")) return;
+  v.insertAdjacentHTML("beforeend", `<p class="tiny" data-v1204="recon-note">Remittance comparison (SBB No. 02): the remittance comparison takes Net Due To PCSO by the 6B.11.4 formula, including Withholding Tax On Commission. Withholding Tax On Commission is not part of the payment comparison; it appears only in the remittance comparison and the Core net due check.</p>`);
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   6. System: contact channels, Support SSO accounts, Player Support parameters, integration register, data submissions
+   --------------------------------------------------------------------------------------------------- */
+/* 6B.13.1 item 18: Contact Channels 24/7, no service hours; hotlines of the referral list lose the greying too */
+(function x4Contact() {
+  const C = S.rc.help.contact; if (C.some((r) => r.v1204)) return;
+  C.forEach((r) => { r.lang = "Filipino, English"; r.hrs = "24 hours"; if (r.type === "Chatbot") { r.type = "Live Chat"; r.name = "I-Lotto Live Chat (platform chat widget)"; } r.v1204 = 1; });
+  C.splice(3, 0, { id: "CC-005", type: "Support Request Form", name: "Submit a support request", num: "https://support.ilotto.example.ph/form", hrs: "24 hours", lang: "Filipino, English", st: "Enabled", v1204: 1 });
+})();
+function x4HelpPost(app) {
+  if (S.page !== "sys" || S.tab.sys !== "help") return;
+  if (S.rc.helpSub === "contact") {
+    const box = app.querySelector("[data-v13f=contact]"); if (!box) return;
+    const t = box.querySelector("table"), ths = [...t.querySelectorAll("thead th")], k = ths.findIndex((h) => /Service Hours/.test(h.textContent));
+    if (k >= 0) { ths[k].textContent = "Service Language"; ths[k].setAttribute("data-v1204", "cc-lang-th"); t.querySelectorAll("tbody tr[data-help]").forEach((tr) => { const r = S.rc.help.contact.find((x) => x.id === tr.dataset.help); const td = tr.children[k]; if (td) { td.textContent = r ? r.lang || "Filipino, English" : "-"; td.setAttribute("data-v1204", "cc-lang"); td.removeAttribute("data-v13f"); } }); }
+    const p = box.querySelector("p.tiny"); if (p) p.innerHTML = `<span data-v1204="cc-note">The player app's Contact us always shows four channels, all 24 hours a day, every day, in Filipino and English: Hotline, Live Chat (the contact-center platform chat widget, chatbot first, then an agent), Email and Support Request Form (platform form embedded in the player app). The four are required: a missing one blocks go-live. Messaging is optional and not shown when it is not maintained. Hotline number, email address and the form entry are always shown on the help page, the sign-in page footer and the account page; nothing is greyed out or hidden by time (SBB No. 02). Operations maintains, Ops reviewer approves (not a Responsible Gaming item).</span>`;
+  }
+}
+const x4HelpModal0 = rcHelpModal;
+rcHelpModal = function () {
+  const h = x4HelpModal0.apply(this, arguments), m = S.modal, it = m && !m.csv ? rcHelpItem(m.id) : null;
+  if (!it || it[0] !== "contact") return h;
+  return v13Tpl(h, (c) => { const inp = c.querySelector("[data-v13f=cc-hrs-in]"); if (!inp) return; const lb = inp.previousElementSibling; if (lb && lb.tagName === "LABEL") lb.remove(); inp.outerHTML = `<p class="tiny" data-v1204="cc-24">Available 24 hours a day, every day \u00b7 Service language: Filipino, English</p>`; });
+};
+const x4HelpAct0 = rcHelpAct;
+rcHelpAct = function (act, arg, id) {
+  const it = act === "rc-help-ok" && id !== "CSV" ? rcHelpItem(id) : null;
+  if (!it || it[0] !== "contact") return x4HelpAct0.apply(this, arguments);
+  S.mf.hrs = it[1].type === "Hotline" ? "00:00\u201324:00" : "24 hours"; /* service hours retired (SBB No. 02): every channel is 24/7 */
+  const n0 = S.rc.helpReqs.length, r = x4HelpAct0.apply(this, arguments);
+  if (S.rc.helpReqs.length > n0) { const q = S.rc.helpReqs[0]; if (q.nr) { q.nr.hrs = "24 hours"; q.nr.lang = q.nr.lang || "Filipino, English"; q.after = rcHelpSummary("contact", q.nr); } }
+  return r;
+};
+/* 6B.13.2 Support SSO accounts (sidebar only) */
+X4.sso = X4.sso || [ /* Demo data: created on first SSO from the contact-center platform */
+  { acct: "agent_santos", name: "Ria Santos", role: "Player Support Agent", grp: "I-Lotto Agent", puid: "GEN-U-20817", email: "ria.santos@bpo.example.ph", st: "Enabled", first: "2026-10-01 08:02", last: "2026-10-12 16:45" },
+  { acct: "agent_reyes", name: "Mark Reyes", role: "Player Support Agent", grp: "I-Lotto Agent", puid: "GEN-U-20822", email: "mark.reyes@bpo.example.ph", st: "Enabled", first: "2026-10-01 08:10", last: "2026-10-12 11:20" },
+  { acct: "sup_dizon", name: "Carmela Dizon", role: "Player Support Supervisor", grp: "I-Lotto Supervisor", puid: "GEN-U-20790", email: "carmela.dizon@bpo.example.ph", st: "Enabled", first: "2026-09-30 17:40", last: "2026-10-12 18:02" }
+];
+X4.ssoMsg = "Support SSO accounts can only open the I-Lotto sidebar inside the contact-center platform. They cannot sign in to the I-Lotto Administration Portal.";
+function x4UsersPost(app) {
+  if (S.page !== "sys" || S.tab.sys !== "roles") return;
+  const v = app.querySelector(".view") || app; if (v.querySelector("[data-v1204=sso]")) return;
+  const card = { insertAdjacentHTML: (w, h) => v.insertAdjacentHTML("beforeend", h) }; /* appended at the end so the staff table stays the first table */
+  const adm = x4Is("admin");
+  const rows = X4.sso.map((s) => `<tr data-v1204-sso="${s.acct}"><td class="mono">${s.acct}</td><td>${esc(s.name)}</td><td>${s.role}</td><td>Support SSO</td><td class="mono">${s.puid}</td><td class="mono">${esc(s.email)}</td><td class="mono">${s.grp}</td><td data-v1204="sso-st">${tag(s.st === "Enabled" ? "ok" : "muted", s.st)}</td><td class="mono">${s.first}</td><td class="mono">${s.last}</td><td>${adm ? x4Btn("v1204-sso-tog", s.st === "Enabled" ? "Disable" : "Enable", { id: s.acct }) : ""}</td></tr>`);
+  card.insertAdjacentHTML("afterend", `<div class="card" data-v1204="sso" style="margin-top:12px"><h4>Player support accounts (Support SSO) ${v13Demo()}</h4>
+    <p class="tiny">Two channel roles added by SBB No. 02 for the player support facility: Player Support Agent and Player Support Supervisor. They use only the I-Lotto sidebar embedded in the contact-center platform agent desktop; they have no password and cannot sign in to this portal, and they have no menu here. The account is created automatically on the first platform SSO (Account Type Support SSO, platform user ID and e-mail recorded); platform group I-Lotto Agent maps to Player Support Agent, I-Lotto Supervisor to Player Support Supervisor. Removing the user from the group or disabling it in the platform ends access the next time the sidebar opens; System admin can also disable it here. One account holds one role; a support role cannot be combined with another channel role. Agents cannot export; the supervisor can export the monthly counts. Separation of duties: an agent cannot handle a player whose registered e-mail equals the agent's SSO e-mail.</p>
+    ${table(["Account", "Name", "Role", "Account Type", "Platform User ID", "E-mail", "Platform Group", "Status", "First SSO", "Last Sidebar Use", ""], rows)}</div>`);
+}
+/* 6B.13.4 Player Support parameter group + 6B.13.5 Pending PCSO Approval type */
+const X4_PS = [
+  ["esc", "PCSO Escalation Time", "24 hours", "1\u201324 hours. Counted from the platform's ticket received time (spec 2.17.6); the platform escalation timer must match.", 1, 24, "hours"],
+  ["lead", "Auto-escalation Lead Time", "1 hour", "1\u20134 hours. Not escalated this long before the deadline: the platform sends Escalation Due and I-Lotto escalates automatically.", 1, 4, "hours"],
+  ["sewarn", "Self-Exclusion Submission Warning", "15 minutes", "5\u201360 minutes from Passed verification to submission; then the agent and the supervisor are warned.", 5, 60, "minutes"],
+  ["lock", "Verification Lockout Attempts", "3 times", "1\u201310 failed verifications in a row on one ticket lock support verification of the player for 30 minutes.", 1, 10, "times"],
+  ["ret", "Sidebar Record Retention Years", "5 years", "At least 5 years from creation (spec 2.17.5); can only be made longer.", 5, 99, "years"]
+];
+const X4_PS_TYPE = "Player Support Parameters And Verification Procedure";
+if (V7_PA_TYPES.indexOf(X4_PS_TYPE) < 0) V7_PA_TYPES.push(X4_PS_TYPE);
+const X4_PS_NOTE = "Player Support (SBB No. 02): only the parameters the I-Lotto sidebar uses itself. Hotline answer, abandonment, live chat answer, email and form acknowledgement and complaint resolution thresholds are configured in the contact-center platform and are not I-Lotto parameters. The escalation time cannot exceed 24 hours and the retention cannot be shorter than 5 years. Operations submits, Finance review approves, then PCSO Approver approves under Pending PCSO Approval (type Player Support Parameters And Verification Procedure); it takes effect after PCSO approval.";
+if (!A2_GROUPS.some((g) => g[0] === "psup")) A2_GROUPS.push(["psup", "Player Support", "Player Support", X4_PS_NOTE, X4_PS.map((r) => [r[0], r[1], r[2], r[3]])]);
+X4_PS.forEach((r) => { A2_GP["psup." + r[0]] = [r[1], r[2]]; A2_COV["psup." + r[0]] = r[3]; });
+A2_GP["psup.proc"] = ["Identity Verification Procedure", "v1 \u00b7 Session token (step-up OTP for high-risk actions) / Registered mobile OTP (4 digits) / Knowledge check: ID last 4 + date of birth + latest transaction amount and date, all three correct"];
+const x4ParamBtn0 = rcParamBtn;
+rcParamBtn = function (gid, pid) {
+  if (gid !== "psup") return x4ParamBtn0.apply(this, arguments);
+  const k = gid + "." + pid, p = sysPending("gp:" + k);
+  const dis = operRo() ? `disabled title="${OPER_RO_MSG}"` : p ? `disabled title="A change request for this parameter is already pending (${p.id})."` : "";
+  return `<button type="button" class="btn btn-sm" data-act="v1204-ps-open" data-arg="${k}" data-v1204="ps-btn-${pid}" ${dis}>Request Change</button>`;
+};
+function x4ParamsPost(app) {
+  if (S.page !== "sys" || S.tab.sys !== "params") return;
+  const g = app.querySelector("[data-p=grp-psup]");
+  if (g && !g.querySelector("[data-v1204=proc]")) { const p = sysPending("gp:psup.proc"); g.insertAdjacentHTML("beforeend", `<div data-v1204="proc" style="margin-top:8px"><p class="tiny"><b>Identity Verification Procedure</b> (6B.15.4): <span class="mono">${esc(a2Gp("psup.proc"))}</span>. The procedure is approved as a whole version under the same type and the sidebar records the version used. ${operRo() ? "" : `<button type="button" class="btn btn-sm" data-act="v1204-ps-open" data-arg="psup.proc" data-v1204="ps-btn-proc" ${p ? "disabled" : ""}>Request Change</button>`}</p></div>`); }
+  const st = app.querySelector("[data-p=grp-settle]");
+  if (st) { st.querySelectorAll("tr[data-gp='settle.vat'], tr[data-gp='settle.ewt']").forEach((tr) => tr.remove()); const n = st.querySelector("p.tiny"); if (n && !n.querySelector("[data-v1204=settle-note]")) n.insertAdjacentHTML("beforeend", ` <span data-v1204="settle-note">SBB No. 02: VAT Rate and EWT Rate are Core settlement parameters now (EWT goes into Net Due as Withholding Tax On Commission); this group keeps Withholding VAT Rate for the commission detail note only.</span>`); }
+  const cp = app.querySelector("[data-a2=core-params] tbody");
+  if (cp && !cp.querySelector("[data-v1204=cp-vat]")) cp.insertAdjacentHTML("beforeend", `<tr data-v1204="cp-vat"><td>VAT Rate (Core settlement parameters)</td><td class="mono">12%</td><td class="mono">v1</td><td class="mono">2026-10-01 00:00</td><td class="mono">-</td><td>${v13ImplTag("Implemented")}</td></tr><tr data-v1204="cp-ewt"><td>EWT Rate (Core settlement parameters)</td><td class="mono">15%</td><td class="mono">v1</td><td class="mono">2026-10-01 00:00</td><td class="mono">-</td><td>${v13ImplTag("Implemented")}</td></tr>`);
+}
+function x4PsModal() {
+  const k = S.modal.key, f = S.mf, E = (n) => esc(f[n] || ""), proc = k === "psup.proc", r = X4_PS.find((x) => "psup." + x[0] === k);
+  return dialog("Request Change \u00b7 " + esc(A2_GP[k][0]), `<p class="muted" data-v1204="ps-route">Finance review approves under System \u00b7 Pending changes, then PCSO Approver under Pending PCSO Approval (type Player Support Parameters And Verification Procedure). It takes effect only after PCSO approval.</p>
+    <label class="f">Current value</label><p class="tiny mono">${esc(a2Gp(k))}</p>
+    <label class="f">${proc ? "New procedure version (methods, knowledge check items and pass condition)" : "New value (whole " + r[6] + ", " + r[4] + "\u2013" + r[5] + ")"}</label>${proc ? `<textarea data-f="nw" data-v1204="ps-nw" rows="3">${E("nw")}</textarea>` : `<input data-f="nw" data-v1204="ps-nw" value="${E("nw")}" />`}
+    <label class="f">Effective time (UTC+8)</label><input data-f="eff" value="${E("eff")}" placeholder="2026-11-01 00:00" /><label class="f">Reason (required)</label><textarea data-f="reason">${E("reason")}</textarea><div class="err" data-v1204="ps-err">${esc(f.err || "")}</div>`,
+    `<button type="button" class="btn" data-act="close">Cancel</button><button type="button" class="btn btn-primary" data-act="v1204-ps-sub">Submit request</button>`);
+}
+function x4PsSubmit() {
+  const k = S.modal.key, f = S.mf, fail = (s) => { f.err = s; render(); }, proc = k === "psup.proc", r = X4_PS.find((x) => "psup." + x[0] === k);
+  let nw;
+  if (proc) { nw = String(f.nw || "").trim(); if (!nw) return fail("Enter the new procedure version."); }
+  else {
+    const v = String(f.nw || "").trim();
+    if (!/^\d+$/.test(v) || Number(v) < r[4] || Number(v) > r[5]) return fail(r[0] === "esc" ? "Enter a whole number of hours from 1 to 24. The escalation time cannot exceed 24 hours." : r[0] === "ret" ? "Enter a whole number of years of at least 5." : `Enter a whole number from ${r[4]} to ${r[5]}.`);
+    nw = v + " " + (Number(v) === 1 ? r[6].replace(/s$/, "") : r[6]);
+  }
+  if (nw === a2Gp(k)) return fail("The new value is the same as the current value.");
+  if (!A2_DT.test(String(f.eff || "").trim())) return fail("Enter the effective time as YYYY-MM-DD HH:MM (UTC+8).");
+  if (!String(f.reason || "").trim()) return fail("Enter the reason.");
+  const req = sysSubmitChange({ param: "gp:" + k, pz: A2_GP[k][0], pe: A2_GP[k][0], old: a2Gp(k), nw, eff: String(f.eff).trim(), reason: String(f.reason).trim() });
+  S.modal = null; S.mf = {};
+  toast("Change request " + req.id + " submitted. Finance review approves it, then it goes to Pending PCSO Approval.");
+  render();
+}
+const x4After0 = v7AfterFinance;
+v7AfterFinance = function (id) {
+  const r = x4After0.apply(this, arguments);
+  const c = S.sysChg.find((x) => x.id === id);
+  if (c && /^gp:psup\./.test(c.param) && c.v7pa) { const p = S.v137.pa.find((x) => x.id === c.v7pa); if (p) p.type = X4_PS_TYPE; }
+  return r;
+};
+/* 6B.13.6 integration register */
+if (VF_INST.indexOf("Contact Center Provider") < 0) VF_INST.splice(VF_INST.indexOf("Other"), 0, "Contact Center Provider");
+(function x4IregSeed() {
+  if (S.intReg.some((r) => r.id === "INT-0008")) return;
+  const base = S.intReg.find((r) => r.id === "INT-0004");
+  S.intReg.push(Object.assign({}, base, { id: "INT-0008", name: "Contact-center platform (agent sidebar, SSO, ticket write-back, signed webhooks)", src: "Contact-center platform", dst: "I-Lotto", dir: "In / Out", meth: "REST API + SAML 2.0 SSO + signed webhooks", els: "Ticket context, verification results, write-back fields, internal notes, platform events", freq: "Event-triggered", ep: "https://platform.example/***", st: "Not enabled", vf: 1 }),
+    Object.assign({}, base, { id: "INT-0009", name: "Contact center outsourcing (BPO)", src: "BPO contact center", dst: "I-Lotto", dir: "In", meth: "Platform agent desktop (no direct link)", els: "Agents use the platform and the I-Lotto sidebar only", freq: "-", ep: "-", st: "Enabled", vf: 1 }));
+  S.v13f.bsp["INT-0008"] = { inst: "Contact Center Provider", lic: "", ltype: "", exp: "", ver: "2026-10-01", term: "2026-10-01 ~ 2029-09-30", pm: "-", code: "", ref: "PA-ILT-20261001-0011", loc: "Singapore", consent: "", mon: "pcso.ro01, pcso.ro02 (read-only) \u00b7 pcso.live01 (live listening)" };
+  S.v13f.bsp["INT-0009"] = { inst: "Contact Center Provider", lic: "", ltype: "", exp: "", ver: "2026-10-01", term: "2026-10-01 ~ 2029-09-30", pm: "-", code: "", ref: "PA-ILT-20261001-0012", loc: "Pasig City, Philippines", consent: "" };
+  Object.keys(S.v13f.bsp).forEach((k) => { const b = S.v13f.bsp[k]; if (VF_PAYTYPES.indexOf(b.inst) >= 0 && b.agr == null) b.agr = k === "INT-0007" ? "" : k.toLowerCase() + "-agreement-2026.pdf"; });
+})();
+function x4Abroad(loc) { const s = String(loc || "").trim(); return !!s && !/,?\s*Philippines$/i.test(s); }
+function x4IregPost(app) {
+  if (S.page !== "sys" || S.tab.sys !== "ireg") return;
+  const tb = [...app.querySelectorAll("table")].find((t) => [...t.querySelectorAll(":scope > thead > tr > th")].some((h) => h.textContent.trim() === "Integration Id")); if (!tb || tb.querySelector("[data-v1204=ir-th]")) return;
+  const ths = [...tb.querySelectorAll(":scope > thead > tr > th")], last = ths[ths.length - 1];
+  ["Agreement Copy", "Service Location", "PCSO Written Consent"].forEach((x) => last.insertAdjacentHTML("beforebegin", `<th data-v1204="ir-th">${x}</th>`));
+  tb.querySelectorAll(":scope > tbody > tr").forEach((tr) => {
+    const id = tr.dataset.int || (tr.children[0] && tr.children[0].textContent.trim()), b = S.v13f.bsp[id], lc = tr.lastElementChild; if (!lc) return;
+    const pay = b && VF_PAYTYPES.indexOf(b.inst) >= 0, ccp = b && b.inst === "Contact Center Provider";
+    const agr = pay ? (b.agr ? `<span class="mono">${esc(b.agr)}</span>` : tag("rose", "Missing") + `<div class="tiny">Cannot be submitted for approval or enabled</div>`) : "-";
+    const loc = ccp ? esc(b.loc || "-") : "-";
+    const con = ccp ? (x4Abroad(b.loc) ? (b.consent ? `<span class="mono">${esc(b.consent)}</span>` : tag("rose", "Required") + `<div class="tiny" data-v1204="ir-cannot">Cannot be enabled</div>`) : "Not required") : "-";
+    [agr, loc, con].forEach((v, n) => lc.insertAdjacentHTML("beforebegin", `<td data-v1204="ir-${["agr", "loc", "con"][n]}">${v}</td>`));
+    if (ccp && b.mon) lc.insertAdjacentHTML("beforeend", `<div class="tiny" data-v1204="ir-mon">PCSO accounts: ${esc(b.mon)}</div>`);
+  });
+  const note = app.querySelector("[data-v13f=ir-note]") || tb;
+  note.insertAdjacentHTML("afterend", `<p class="tiny" data-v1204="ir-note">SBB No. 02: Contact Center Provider registers the contact-center platform and the contact center outsourcing company (BPO), one entry each; the platform entry also lists the PCSO read-only and live-listening accounts. Service Location is required for them (BPO: where the agents sit; platform: the data storage region). A service location outside the Philippines needs PCSO's written consent uploaded before the entry can be submitted for approval or enabled. Payment entries need the signed Agreement Copy (PDF up to 20 MB): without it they cannot be submitted for approval or enabled; renewal or change needs a new upload; it is reported to Core with the payment institution registration. Commercial operation readiness: before commercial operation every enabled payment entry must have its agreement copy uploaded and approved by PCSO; Core checks "all payment agreements submitted" (6A.2.3).</p>`);
+}
+function x4IrModalPost(app) {
+  if (!S.modal || S.modal.type !== "v13f-ir") return;
+  const md = app.querySelector(".modal"); if (!md || md.querySelector("[data-v1204=ir-fields]")) return;
+  const id = S.modal.id, b = S.v13f.bsp[id], f = S.v13f.f, v = (k) => (f[k] != null ? f[k] : b[k] || "");
+  const st = [...md.querySelectorAll("label.f")].find((x) => x.textContent.trim() === "Status"); if (!st) return;
+  st.insertAdjacentHTML("beforebegin", `<div data-v1204="ir-fields"><label class="f">Agreement Copy (payment entries, PDF up to 20 MB)</label><div class="row-actions"><input readonly class="mono" data-v1204="ir-agr" value="${esc(v("agr"))}" placeholder="No file" />${x4Btn("v1204-ir-file", "Demo: Attach PDF", { arg: "agr" })}</div>
+    <label class="f">Service Location (Contact Center Provider: city and country)</label><input data-v13ff="loc" data-v1204="ir-loc" value="${esc(v("loc"))}" placeholder="Pasig City, Philippines" />
+    <label class="f">PCSO Written Consent (service location outside the Philippines, PDF up to 20 MB)</label><div class="row-actions"><input readonly class="mono" data-v1204="ir-con" value="${esc(v("consent"))}" placeholder="No file" />${x4Btn("v1204-ir-file", "Demo: Attach PDF", { arg: "consent" })}</div></div>`);
+  X4.irKeep = { id, agr: String(v("agr")).trim(), loc: String(v("loc")).trim(), consent: String(v("consent")).trim() };
+  const inst = String(f.inst != null ? f.inst : b.inst), pay = VF_PAYTYPES.indexOf(inst) >= 0, ccp = inst === "Contact Center Provider", loc = String(v("loc")).trim();
+  if (pay && !v("agr") || ccp && (!loc || x4Abroad(loc) && !v("consent"))) md.querySelectorAll("[data-act=v13f-ir-ok]").forEach((x) => { x.dataset.orig = x.dataset.act; x.dataset.act = "v1204-pass"; });
+}
+const X4_CONSENT_MSG = "Upload PCSO's written consent for a service location outside the Philippines.";
+/* 6B.13.9 data submissions */
+(function x4DsSeed() {
+  const L = vfDs(); if (L.some((d) => d.src === "Capacity And Demand Forecast")) return;
+  L.push({ id: "DS-ILT-20261012-004", src: "Capacity And Demand Forecast", dir: "DIR-20261012-000170", sets: "Capacity And Demand Forecast", per: "2027-01-01 ~ 2027-03-31", fmt: "Form", dl: vfFmt(vfNowMs() + 5 * 86400000), dlStart: vfFmt(vfNowMs() - 1 * 86400000), st: "Pending", files: "", hash: "", gen: "", rel: "", at: "", rnd: 1, core: "" });
+})();
+function x4DsPost(app) {
+  if (S.page !== "sys" || S.tab.sys !== "dsub") return;
+  const n = app.querySelector("[data-v13f=ds-note]"); if (n && !n.querySelector("[data-v1204=ds-note]")) n.insertAdjacentHTML("beforeend", ` <span data-v1204="ds-note">SBB No. 02: a task can also be a Capacity And Demand Forecast that Core asks for (Operations fills the form, Compliance audit releases it, the delivery is the reply to Core). The dataset Player Support Records means the I-Lotto sidebar records (ticket number and link, verification result (method and result only, never the answers), self-exclusions submitted, PCSO escalations with Core case IDs, transfers and results); tickets, recordings, chats, e-mails and attachments are exported from the contact-center platform by the contractor and delivered with it. I-Lotto exports nothing to PCSO's SAS: SAS replicates from Core only, so there is no SAS delivery task here.</span>`);
+  app.querySelectorAll("tr[data-v13f-ds]").forEach((tr) => {
+    const d = vfDs().find((x) => x.id === tr.dataset.v13fDs); if (!d || d.src !== "Capacity And Demand Forecast") return;
+    const g = tr.querySelector("[data-act=v13f-ds-gen]"); if (g) { g.setAttribute("data-act", "v1204-fc-open"); g.textContent = "Fill Forecast"; }
+    if (d.fc) tr.children[3].insertAdjacentHTML("beforeend", `<div class="tiny" data-v1204="fc-sum">${esc(d.fc.per)} \u00b7 ${esc(d.fc.tx)} transactions/day \u00b7 peak ${esc(d.fc.rps)} rps</div>`);
+  });
+}
+function x4FcModal() {
+  const f = X4.f;
+  return dialog("Capacity And Demand Forecast \u00b7 " + S.modal.id, `<p class="tiny">Submitted at the frequency Core asks for; Core uses it to revise the Core Capacity Baseline. Operations fills it in, Compliance audit releases it, and the delivery is the reply to the Core request.</p>
+    <label class="f">Forecast Period</label><div class="row-actions"><input type="date" data-v1204f="from" value="${esc(f.from || "2027-01-01")}" /><span>~</span><input type="date" data-v1204f="to" value="${esc(f.to || "2027-03-31")}" /></div>
+    <label class="f">Average Daily Transactions</label><input data-v1204f="tx" value="${esc(f.tx || "")}" />
+    <label class="f">Expected Peak Requests Per Second</label><input data-v1204f="rps" value="${esc(f.rps || "")}" />
+    <label class="f">Peak Periods</label><textarea data-v1204f="peak" rows="2" maxlength="500">${esc(f.peak || "")}</textarea>
+    <label class="f">Basis (optional)</label><textarea data-v1204f="basis" rows="2" maxlength="1000">${esc(f.basis || "")}</textarea>${x4Err()}`,
+    `<button type="button" class="btn" data-act="close">Cancel</button>${x4Btn("v1204-fc-sub", "Submit", { cls: "btn-primary", id: S.modal.id })}`);
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   7. 6B.14.6 Internet Fallback
+   --------------------------------------------------------------------------------------------------- */
+function x4FbTxt() { const f = X4.fb; if (!f) return "Inactive"; const min = Math.max(0, Math.floor((a2NowMs() - btMs(f.since)) / 60000)); return "Active since " + f.since + " \u00b7 " + min + " min"; }
+function x4ConnPost(app) {
+  if (S.page === "core" && S.tab.core === "conn") {
+    const card = app.querySelector("[data-a2=conn-card] .filters"); if (!card || card.querySelector("[data-v1204=fb]")) return;
+    card.insertAdjacentHTML("beforeend", `<div><span class="tiny">Internet Fallback</span><div data-v1204="fb">${X4.fb ? tag("warn", x4FbTxt()) : tag("ok", "Inactive")}</div></div>`);
+    const lines = app.querySelector("[data-a2=conn-lines]"); if (lines) lines.insertAdjacentHTML("beforeend", `<div class="tiny" data-v1204="fb-note">Internet Fallback is Active when both dedicated lines are unavailable and I-Lotto reaches Core through the internet fallback channel; the Core fallback state prevails, local line monitoring is only a forecast.</div>`);
+    if (X4.fb) { const h = app.querySelector(".page-h"); if (h) h.insertAdjacentHTML("afterend", `<div class="banner amber" data-v1204="fb-banner">Connected to Core via internet fallback since ${X4.fb.since}.</div>`); }
+    const ra = app.querySelector(".page-h .row-actions"); if (ra && x4Is("ops")) ra.insertAdjacentHTML("beforeend", x4Btn("v1204-fb", X4.fb ? "Demo: dedicated lines back" : "Demo: internet fallback"));
+  }
+  if (S.page === "dash" && X4.fb) { const cc = app.querySelector("[data-v13=core-card]"); if (cc && !cc.querySelector("[data-v1204=fb-dash]")) cc.insertAdjacentHTML("beforeend", `<p class="tiny" data-v1204="fb-dash">${tag("warn", "Internet Fallback")} Connected to Core via internet fallback since ${X4.fb.since}.</p>`); }
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   9. 6B.9.4 Account Takeover real-time detection in V1.3; Social Engineering Scam rule 2
+   --------------------------------------------------------------------------------------------------- */
+(function x4Fraud() {
+  const g = (n) => VF_FR_GROUPS.find((x) => x[0] === n);
+  const ato = g("Account Takeover"); if (ato && !/^\u2460/.test(ato[1])) ato[1] = "\u2460 New device or new-region IP sign-in, then within 24 hours a phone, email or Enrolled Payment Account change followed by a withdrawal; \u2461 a successful sign-in on a new device after repeated password or OTP failures, then a withdrawal; \u2462 3 or more accounts signed in on one device within 24 hours; \u2463 5 failed support verifications of one player across support tickets within 24 hours (I-Lotto sidebar, 6B.15.4). Real-time detection (SCC 4.K.a.iv).";
+  const mm = g("Money Mule"); if (mm && !/^\u2460/.test(mm[1])) mm[1] = "\u2460 " + mm[1].replace("; several", "; \u2461 several").replace("; deposit", "; \u2462 deposit");
+  const se = g("Social Engineering Scam"); if (se && !/^\u2460/.test(se[1])) se[1] = "\u2460 First withdrawal within 72 hours of a contact change for 90% or more of the prize balance; \u2461 a support agent escalates to PCSO in the I-Lotto sidebar as Suspected Fraud, Account Takeover Or Tampering (6B.15.5); \u2462 several withdrawal destination changes within 24 hours";
+})();
+function x4FraudPost(app) {
+  if (S.page !== "rg" || S.tab.rgv !== "fraud") return;
+  const tr = [...app.querySelectorAll("tr")].find((r) => r.children[0] && r.children[0].textContent.trim() === "Account Takeover" && r.children.length === 4);
+  if (tr && !tr.querySelector("[data-v1204=ato-rt]")) { tr.setAttribute("data-v1204", "ato-row"); tr.children[0].insertAdjacentHTML("beforeend", ` <span data-v1204="ato-rt">${tag("cyan", "Real time")}</span>`); }
+  S.v13f.frAlerts().forEach((a) => { if (!a.src) return; const r = app.querySelector(`tr[data-v13f-fr="${a.id}"]`); if (r && r.children[1] && !r.querySelector("[data-v1204=fr-src]")) r.children[1].insertAdjacentHTML("beforeend", `<div class="tiny" data-v1204="fr-src" style="min-width:240px">${esc(a.src)}</div>`); });
+  const ops = x4Is("ops") && !v7Pcso();
+  const bar = [...app.querySelectorAll("[data-v13f=fraud] .card .page-h")].find((h) => /Fraud Alerts/.test(h.textContent));
+  if (ops && bar && !S.v13f.frAlerts().some((a) => a.v1204sv)) { const ra = bar.querySelector(".row-actions") || bar; ra.insertAdjacentHTML("beforeend", x4Btn("v1204-fr-sv", "Demo: 5 failed support verifications in 24 hours")); }
+}
+function x4FrSupport() {
+  const L = S.v13f.frAlerts(); if (L.some((a) => a.v1204sv)) return;
+  const at = String(sysNow()).slice(0, 16), id = "FRA-" + at.slice(0, 10).replace(/-/g, "") + "-0008";
+  L.push({ id, grp: "Account Takeover", sev: "High", player: "PL-102110", up: "UP-000102110", amt: null, at, hits: 5, st: "Open", concl: "", rep: "Reported", hold: "On", by: "", note: "", review: "", v1204sv: 1,
+    src: "Rule 4: 5 failed support verifications across tickets 00012380, 00012384, 00012391 within 24 hours (I-Lotto sidebar, 6B.15.4)" });
+  x4Aud("PlaySafe", "Fraud alert raised", id, "-", "Account Takeover \u00b7 High \u00b7 5 failed support verifications across tickets in 24 hours \u00b7 reported to Core as Suspected Fraud \u00b7 legal hold On", "Audit");
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   modals, render hook, clicks, inputs
+   --------------------------------------------------------------------------------------------------- */
+const x4Modal0 = renderModal;
+renderModal = function () {
+  const m = S.modal;
+  if (m && m.type === "v1204-tr") return x4DrawerTr();
+  if (m && m.type === "v1204-wbf") return x4DrawerWbf();
+  if (m && m.type === "v1204-ps") return x4PsModal();
+  if (m && m.type === "v1204-fc") return x4FcModal();
+  if (m && m.type === "v1204-cost") {
+    const f = X4.f;
+    return dialog("Enter Monthly Costs", `<p class="tiny">Player Support and Third-party Services by the month incurred (amount \u2265 0, two decimals, voucher attached). Capacity Charge comes from the PCSO statement and is not entered here.</p>
+      <label class="f">Month</label><input data-v1204f="mon" value="${esc(f.mon || "2026-10")}" placeholder="2026-10" />
+      <label class="f">Player Support</label><input data-v1204f="ps" value="${esc(f.ps || "")}" placeholder="1850000.00" />
+      <label class="f">Third-party Services</label><input data-v1204f="tp" value="${esc(f.tp || "")}" placeholder="2240000.00" />
+      <label class="f">Voucher</label><div class="row-actions"><input readonly class="mono" data-v1204="cost-doc" value="${esc(f.doc || "")}" placeholder="No file" />${x4Btn("v1204-cost-file", "Demo: Attach PDF")}</div>${x4Err()}`,
+      `<button type="button" class="btn" data-act="close">Cancel</button>${x4Btn("v1204-cost-save", "Save", { cls: "btn-primary" })}`);
+  }
+  if (m && m.type === "v1204-sse") {
+    const e = X4.sse.find((x) => x.id === m.id), f = X4.f;
+    return dialog("Edit Attribution \u00b7 " + e.id, `<label class="f">Attribution</label><select data-v1204f="attr">${X4_SSE_ATTR.map((a) => `<option ${(f.attr || e.attr) === a ? "selected" : ""}>${a}</option>`).join("")}</select><p class="tiny">Compliance audit reviews the attribution. Penalty Applicable becomes Yes only for Contractor.</p>${x4Err()}`, `<button type="button" class="btn" data-act="close">Cancel</button>${x4Btn("v1204-sse-ok", "Save", { cls: "btn-primary", id: e.id })}`);
+  }
+  if (m && m.type === "v1204-cap") {
+    const c = X4.cap.find((x) => x.m === m.id), f = X4.f;
+    return dialog("Register Payment \u00b7 Capacity Charge " + c.m, `<p class="tiny">A separate transfer, registered like a remittance voucher (payment category Capacity Charge). Amount due ${peso2(c.due)}.</p><label class="f">Amount</label><input data-v1204f="amt" value="${esc(f.amt || "")}" /><label class="f">Voucher Reference</label><input data-v1204f="ref" value="${esc(f.ref || "")}" />${x4Err()}`, `<button type="button" class="btn" data-act="close">Cancel</button>${x4Btn("v1204-cap-ok", "Register", { cls: "btn-primary", id: c.m })}`);
+  }
+  return x4Modal0.apply(this, arguments);
+};
+const x4Render0 = render;
+render = function () {
+  const r = x4Render0.apply(this, arguments);
+  if (!S.authed) return r;
+  if (X4.lastTr && !S.modal) {
+    const t = X4.tr.find((x) => x.id === X4.lastTr), a = S.audits[0];
+    if (t && a && /Release ID Number|Register New Contact/.test(a.evt) && a.obj === t.player && !/support ticket/.test(String(a.after))) a.after = String(a.after) + " \u00b7 support ticket " + t.ticket + " \u00b7 transfer " + t.id;
+    X4.lastTr = null; X4.f = {};
+  }
+  if (X4.irKeep && !(S.modal && S.modal.type === "v13f-ir")) {
+    const k = X4.irKeep, b = S.v13f.bsp[k.id], keep = { agr: k.agr, loc: k.loc, consent: k.consent };
+    const p = S.v137.pa.find((x) => x.link && x.link.kind === "vfir" && x.link.id === k.id && x.st === "Pending Approval");
+    if (p && b) { if (p.link.vals) Object.assign(p.link.vals, keep); Object.assign(b, keep); }
+    X4.irKeep = null;
+  }
+  const app = document.getElementById("app"); if (!app) return r;
+  [x4HoldPost, x4ExclPost, x4SettlePost, x4PnlPost, x4SlaPost, x4ReconPost, x4HelpPost, x4UsersPost, x4ParamsPost, x4IregPost, x4DsPost, x4ConnPost, x4FraudPost].forEach((fn) => { try { fn(app); } catch (e) { console.error(e); } });
+  const mh = document.getElementById("modal-host") || document.body;
+  [x4ModalPost, x4IrModalPost].forEach((fn) => { try { fn(mh); } catch (e) { console.error(e); } });
+  try { m12manWm(); } catch (e) { /* watermark time refreshed after the post-processing */ }
+  return r;
+};
+function x4Go(t) {
+  S.modal = null; S.sub = null; S.playerId = null;
+  if (t.to === "ops") { S.page = "players"; S.playerId = t.player; }
+  else if (t.to === "finance") { S.page = "txn"; S.tab.txn = "dep"; }
+  else if (t.to === "kyc") S.page = "kyc";
+  else { S.page = "rg"; S.tab.rgv = "ov"; }
+  render();
+}
+function x4Click(e) {
+  const el = e.target.closest && e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act;
+  if (act === "next" && !S.authed) {
+    const u = String(S.login.user || "").trim().toLowerCase();
+    if (X4.sso.some((s) => s.acct === u)) { e.stopPropagation(); e.preventDefault(); S.login.err = X4.ssoMsg; render(); return; }
+    return;
+  }
+  if (act === "close" && S.modal && /^v133-(rel|newc)$/.test(S.modal.type)) { X4.f = {}; X4.err = ""; return; }
+  if (act === "v133-rel-id" || act === "v133-new-contact") { X4.f = {}; X4.err = ""; render(); return; }
+  if ((act === "v133-rel-ok" || act === "v133-newc-ok") && X4.lastTr) {
+    const t = X4.tr.find((x) => x.id === X4.lastTr);
+    if (!S.modal && t && S.audits[0] && /Release ID Number|Register New Contact/.test(S.audits[0].evt) && S.audits[0].obj === t.player && !/support ticket/.test(String(S.audits[0].after))) { S.audits[0].after = String(S.audits[0].after) + " \u00b7 support ticket " + t.ticket + " \u00b7 transfer " + t.id; X4.f = {}; X4.lastTr = null; }
+    return;
+  }
+  if (act === "v13f-ir-ok" && X4.irKeep && X4.irKeep.id === el.dataset.id) {
+    const k = X4.irKeep, b = S.v13f.bsp[k.id], keep = { agr: k.agr, loc: k.loc, consent: k.consent };
+    const p = S.v137.pa.find((x) => x.link && x.link.kind === "vfir" && x.link.id === k.id && x.st === "Pending Approval");
+    if (p) { if (p.link.vals) Object.assign(p.link.vals, keep); if (b) Object.assign(b, keep); }
+    return;
+  }
+  if (act === "v1204-pass") {
+    /* a guarded button of an older block: check here, then hand the click back to the older handler */
+    e.stopPropagation(); e.preventDefault(); if (el.disabled) return;
+    const orig = el.dataset.orig, pass = () => { el.dataset.act = orig; el.click(); };
+    if (/^v133-/.test(orig)) {
+      const m = S.modal; const t = m && X4.tr.find((x) => x.id === X4.f.trSel && x.player === m.id);
+      if (!t) { X4.err = X4.trMsg; render(); return; }
+      X4.err = "";
+      if (orig === "v133-newc-send") { pass(); return; }
+      const n0 = S.audits.length; pass();
+      if (S.audits.length > n0 && S.audits[0] && /Release ID Number|Register New Contact/.test(S.audits[0].evt)) { S.audits[0].after = String(S.audits[0].after) + " \u00b7 support ticket " + t.ticket + " \u00b7 transfer " + t.id; X4.f = {}; }
+      return;
+    }
+    if (orig === "v13f-ir-ok") {
+      const id = el.dataset.id, b = S.v13f.bsp[id]; if (!b) { pass(); return; }
+      const f = S.v13f.f, v = (k) => String(f[k] != null ? f[k] : b[k] || "").trim(), inst = v("inst") || b.inst, pay = VF_PAYTYPES.indexOf(inst) >= 0, ccp = inst === "Contact Center Provider";
+      const stop = (msg) => { S.v13f.err = msg; render(); };
+      if (pay && !v("agr")) return stop("Upload the signed agreement copy (PDF). A payment entry without it cannot be submitted for approval or enabled.");
+      if (ccp && !v("loc")) return stop("Enter the service location (city and country).");
+      if (ccp && x4Abroad(v("loc")) && !v("consent")) return stop(X4_CONSENT_MSG);
+      const keep = { agr: v("agr"), loc: v("loc"), consent: v("consent") };
+      pass();
+      const p = S.v137.pa.find((x) => x.link && x.link.kind === "vfir" && x.link.id === id && x.st === "Pending Approval"); if (p && p.link.vals) Object.assign(p.link.vals, keep);
+      Object.assign(b, keep);
+      return;
+    }
+    pass(); return;
+  }
+  if (!act || act.indexOf("v1204-") !== 0) return;
+  e.stopPropagation(); e.preventDefault(); if (el.disabled) return;
+  const id = el.dataset.id, arg = el.dataset.arg, f = X4.f;
+  const fail = (s) => { X4.err = s; render(); };
+  if (act === "v1204-todo") { X4.f = {}; X4.err = ""; X4.sel = null; X4.done = null; S.modal = { type: arg === "wbf" ? "v1204-wbf" : "v1204-tr" }; render(); return; }
+  if (act === "v1204-wbf-audit") { S.modal = null; S.page = "audit"; S.sub = null; render(); return; }
+  if (act === "v1204-tr-go") { const t = X4.tr.find((x) => x.id === id); if (t) x4Go(t); return; }
+  if (act === "v1204-rr-open") { X4.sel = id; X4.f = {}; X4.err = ""; render(); return; }
+  if (act === "v1204-rr-cancel") { X4.sel = null; X4.err = ""; render(); return; }
+  if (act === "v1204-rr-save") {
+    const t = X4.tr.find((x) => x.id === id); if (!t) return;
+    if (!(demoAll() || x4Role() === t.to)) return fail("Only the receiving team can record the result.");
+    if (!f.out) return fail("Select an outcome.");
+    const note = String(f.note || "").trim(); if (!note) return fail("Enter the result.");
+    if (note.length > 1000) return fail("Enter at most 1,000 characters.");
+    if (X4_SENS.test(note)) return fail(X4_SENS_MSG);
+    t.res = { out: f.out, note, by: me0(), at: sysNow() }; t.st = f.out; X4.sel = null; X4.done = t.id; X4.f = {}; X4.err = "";
+    x4Aud(X4_MOD, "Transfer Result", t.id + " \u00b7 ticket " + t.ticket, "Open", f.out + " \u00b7 written back to the ticket internal note");
+    toast("Result saved and sent to the ticket."); render(); return;
+  }
+  if (act === "v1204-hold-on") {
+    const i = S.issues.find((x) => x.no === id); const n = Object.keys(X4.hold).length + 1, dir = "DIR-20261013-0001" + String(80 + n);
+    X4.hold[id] = { st: "On Hold", dir, ver: 1, cas: "CASE-20261013-00" + String(10 + n), tiers: "All tiers", at: sysNow(), tk: 3, unc: 120.0, frz: 2400.0 };
+    x4DirAdd({ id: dir, type: "Prize Payment Hold", sum: id + " \u00b7 All tiers \u00b7 version 1", reason: "SAS\u2013Core discrepancy " + X4.hold[id].cas, by: "core.sa02", issued: a2NowFull(), deadline: btFmt(a2NowMs() + 15 * 60000), exec: "Executed", execAt: btFmt(a2NowMs() + 4000), detail: "Executed: 3 tickets affected \u00b7 not credited \u20b1120.00 \u00b7 frozen \u20b12,400.00 (net)." });
+    x4Aud("Draws and results", "Prize Payment Hold executed", id, i ? i.st : "-", "On hold \u00b7 " + dir, "Integration");
+    toast("Prize Payment Hold executed and acknowledged (" + dir + ")."); render(); return;
+  }
+  if (act === "v1204-hold-rel") {
+    const h = X4.hold[id]; if (!h) return; const dir = h.dir.replace(/(\d)$/, (d) => String((+d + 5) % 10)) + "R";
+    h.st = "Released"; h.relAt = sysNow(); h.relDir = dir;
+    x4DirAdd({ id: dir, type: "Prize Payment Release", sum: id + " \u00b7 " + h.tiers + " \u00b7 version " + (h.ver + 1), reason: "PCSO resolved " + h.cas, by: "core.sa01", issued: a2NowFull(), deadline: btFmt(a2NowMs() + 15 * 60000), exec: "Executed", execAt: btFmt(a2NowMs() + 4000), detail: "Executed: held prizes credited by the Core result version in effect, claim records reported, frozen amounts released." });
+    x4Aud("Draws and results", "Prize Payment Release executed", id, "On hold", "Released \u00b7 " + dir, "Integration");
+    toast("Prize Payment Release executed: held prizes credited, frozen amounts released."); render(); return;
+  }
+  if (act === "v1204-cost-open") { X4.f = { mon: "2026-10" }; X4.err = ""; S.modal = { type: "v1204-cost" }; render(); return; }
+  if (act === "v1204-cost-file") { X4.f.doc = "cost-voucher-" + (X4.f.mon || "month") + ".pdf"; render(); return; }
+  if (act === "v1204-cost-save") {
+    const mon = String(f.mon || "").trim(), ok = (v) => /^\d+(\.\d{1,2})?$/.test(String(v || "").trim());
+    if (!/^\d{4}-\d\d$/.test(mon)) return fail("Enter the month as YYYY-MM.");
+    if (!ok(f.ps) || !ok(f.tp)) return fail("Enter amounts of 0 or more with up to two decimals.");
+    if (!f.doc) return fail("Attach the voucher.");
+    const before = X4.cost[mon] ? peso2(X4.cost[mon].ps) + " / " + peso2(X4.cost[mon].tp) : "-";
+    X4.cost[mon] = { ps: Number(f.ps), tp: Number(f.tp), by: me0(), at: sysNow(), doc: f.doc };
+    x4Aud("Reports", "Enter monthly costs", mon, before, peso2(Number(f.ps)) + " / " + peso2(Number(f.tp)) + " \u00b7 " + f.doc, "Change");
+    S.modal = null; X4.f = {}; X4.err = ""; toast("Monthly costs saved for " + mon + "."); render(); return;
+  }
+  if (act === "v1204-cap-exp") { x4Aud("PCSO settlement", "Export Capacity charges", "Capacity charges", "-", "CSV \u00b7 " + X4.cap.length + " rows"); toast("Download started."); return; }
+  if (act === "v1204-cap-pay") { X4.f = {}; X4.err = ""; S.modal = { type: "v1204-cap", id }; render(); return; }
+  if (act === "v1204-cap-ok") {
+    const c = X4.cap.find((x) => x.m === id), a = String(f.amt || "").trim();
+    if (!/^\d+(\.\d{1,2})?$/.test(a) || Number(a) <= 0) return fail("Enter an amount above 0 with up to two decimals.");
+    if (!String(f.ref || "").trim()) return fail("Enter the voucher reference.");
+    c.paid = Math.round((c.paid + Number(a)) * 100) / 100; if (c.paid >= c.due) c.st = "Paid";
+    x4Aud("PCSO settlement", "Register Capacity Charge payment", c.m, "-", peso2(Number(a)) + " \u00b7 " + f.ref, "Transaction");
+    S.modal = null; X4.f = {}; X4.err = ""; toast("Payment registered."); render(); return;
+  }
+  if (act === "v1204-sse-edit") { X4.f = {}; X4.err = ""; S.modal = { type: "v1204-sse", id }; render(); return; }
+  if (act === "v1204-sse-ok") { const ev = X4.sse.find((x) => x.id === id), b = ev.attr; ev.attr = f.attr || ev.attr; ev.rev = ""; x4Aud("Reports", "Edit stop-selling event attribution", id, b, ev.attr, "Change"); S.modal = null; X4.f = {}; toast("Attribution saved. Compliance audit reviews it."); render(); return; }
+  if (act === "v1204-sse-rev") { const ev = X4.sse.find((x) => x.id === id); ev.rev = me0(); x4Aud("Reports", "Review stop-selling event", id, "-", "Reviewed \u00b7 " + ev.attr); toast("Marked reviewed."); render(); return; }
+  if (act === "v1204-sso-tog") { const s = X4.sso.find((x) => x.acct === id); const b = s.st; s.st = s.st === "Enabled" ? "Disabled" : "Enabled"; x4Aud("System", s.st === "Disabled" ? "Disable account" : "Enable account", id + " \u00b7 Support SSO", b, s.st, "Security"); toast(s.st === "Disabled" ? "Account disabled. The sidebar refuses it the next time it opens." : "Account enabled."); render(); return; }
+  if (act === "v1204-ps-open") {
+    const k = arg; if (operRo()) { toast(OPER_RO_MSG); return; }
+    if (sysPending("gp:" + k)) { toast("A change request for this parameter is already pending."); return; }
+    S.mf = { nw: "", eff: "", reason: "", err: "" }; S.modal = { type: "v1204-ps", key: k }; render(); return;
+  }
+  if (act === "v1204-ps-sub") { x4PsSubmit(); return; }
+  if (act === "v1204-ir-file") { S.v13f.f[arg] = (arg === "agr" ? "agreement-" : "pcso-consent-") + String(S.modal && S.modal.id || "").toLowerCase() + ".pdf"; render(); return; }
+  if (act === "v1204-fc-open") { X4.f = { from: "2027-01-01", to: "2027-03-31" }; X4.err = ""; S.modal = { type: "v1204-fc", id }; render(); return; }
+  if (act === "v1204-fc-sub") {
+    const d = vfDs().find((x) => x.id === id), from = String(f.from || ""), to = String(f.to || "");
+    const nextMonth = (() => { const t = vfToday(); const y = +t.slice(0, 4), m = +t.slice(5, 7); return (m === 12 ? y + 1 : y) + "-" + String(m === 12 ? 1 : m + 1).padStart(2, "0") + "-01"; })();
+    if (!/^\d{4}-\d\d-\d\d$/.test(from) || !/^\d{4}-\d\d-\d\d$/.test(to) || to < from) return fail("Enter the forecast period.");
+    if (from < nextMonth) return fail("The forecast period cannot start before " + nextMonth + ".");
+    if (!/^\d+$/.test(String(f.tx || "").trim()) || !/^\d+$/.test(String(f.rps || "").trim())) return fail("Enter a whole number.");
+    const pk = String(f.peak || "").trim(); if (!pk || pk.length > 500) return fail("Enter the peak periods.");
+    d.fc = { per: from + " ~ " + to, tx: Number(f.tx).toLocaleString("en-US"), rps: Number(f.rps).toLocaleString("en-US"), peak: pk, basis: String(f.basis || "").trim() };
+    d.per = d.fc.per; d.st = "Generated"; d.gen = me0(); d.files = "1 / 1"; d.hash = "fc" + (a2Hash(d.id + pk) % 9000 + 1000) + "\u2026" + "e1";
+    vfAud("Data submissions", "Fill Capacity And Demand Forecast", d.id, "-", d.fc.per + " \u00b7 " + d.fc.tx + " / day \u00b7 peak " + d.fc.rps + " rps", "Audit");
+    S.modal = null; X4.f = {}; X4.err = ""; toast("Forecast saved. Compliance audit releases it before delivery to Core."); render(); return;
+  }
+  if (act === "v1204-fr-sv") { x4FrSupport(); toast("Fraud alert raised: Account Takeover, High."); render(); return; }
+  if (act === "v1204-fb") {
+    const k = S.v13a2.conn;
+    if (!X4.fb) { X4.fb = { since: sysNow() }; k.hist.push({ at: sysNow(), ch: "Dedicated lines \u2192 Internet fallback", dur: "-", cause: "Both dedicated lines unavailable (Demo)", rs: "-" }); x4Aud("Core integration", "Internet fallback started", "Core link", "Dedicated lines", "Internet fallback", "Integration"); }
+    else { k.hist.push({ at: sysNow(), ch: "Internet fallback \u2192 Dedicated lines", dur: x4FbTxt().replace(/^Active since [^\u00b7]*\u00b7 /, ""), cause: "Dedicated line restored (Demo)", rs: "-" }); X4.fb = null; x4Aud("Core integration", "Internet fallback ended", "Core link", "Internet fallback", "Dedicated lines", "Integration"); }
+    render(); return;
+  }
+}
+window.addEventListener("click", x4Click, true);
+function x4Input(e) {
+  const el = e.target; if (!el || !el.dataset) return;
+  if (e.type === "change" && S.modal && S.modal.type === "v13f-ir" && (el.dataset.v13ff === "loc" || el.dataset.v13ff === "inst")) { S.v13f.f[el.dataset.v13ff] = el.value; render(); return; }
+  const k = el.dataset.v1204f; if (!k) return;
+  X4.f[k] = el.type === "radio" ? el.value : el.value;
+  if (k === "trSel") { X4.err = ""; render(); }
+  if (k === "out") render();
+}
+document.addEventListener("input", x4Input, true);
+document.addEventListener("change", x4Input, true);
+/* the sign-in page was drawn before this block */
+if (!S.authed) render();
+/* ===== V13-1204 END ===== */
 </script>
 <!--SKIN:START-->
 <style id="skin-css">

@@ -5444,6 +5444,264 @@ function panel1202(){const pb=(l,fn,c,id)=>`<button class="pb ${c?'on':''}" ${id
  const old=el.querySelector('[data-v1202]');if(old)old.remove();const v=el.querySelector('[data-v1125c]');const html=`<div data-v1202="1">${panel1202()}</div>`;
  if(v)v.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}}
 render();
+/* ===== Batch 1204, player side: SBB No. 02 player support + prize payment hold (SPEC tools/b1204proto/SPEC.md, child P) =====
+   Loaded after p7za_1202.js (build.sh). English copy only; the frozen page-spec data (p6y_spec2.js, p6z_spec.js) is not touched.
+   1  6B.5.5 Help > Contact Us: four channels (Hotline, Live chat, Email, Support request), all 24/7, Filipino and English,
+      no service-hours greying (the 1.3.7 greying and its sentence are retired); optional Messaging row; recording notice.
+      Hotline, email and the form entry are also shown at the bottom of the sign-in page and on the Account page.
+      Live chat = illustrative support-platform chat widget (bot greeting with the recording notice, Talk to an agent,
+      hand-over rules of 6B.15.2 item 4, Filipino goes straight to an agent), entry on Help and a launcher at the bottom
+      right of every page; signed-in players pass a signed player token (6B.15.8); demo step-up code entry (6B.15.4).
+      Support request = embedded platform form (6 topics, description 10-2000, reference, <= 3 attachments <= 5 MB,
+      name / mobile / email prefilled when signed in, preferred language) -> "Request submitted. Your case number is {case_no}."
+      No player-side list of support requests.
+   2  6B.4.2 rule 7 Prize Payment Hold / Release (Core directive, draw x game x tier): Under review sub-label + sentence on
+      list and detail, Start claim hidden on big prizes (claim code kept), credited prizes frozen (not withdrawable, not
+      usable for bets; the withdraw page shows the held amount sentence), prizes not yet credited stay Unclaimed and are
+      credited on release (MSG_PRIZE_CREDITED), MSG_PRIZE_UNDER_REVIEW once per draw, no Expired while on hold.
+   3  6B.2.4 item 10 self-exclusion submitted by Player Support: same PlaySafe text, banner and message as self-service
+      (demo panel button); the player end shows no exclusion history, so the source is not displayed here.
+   Demo panel: section [data-v1204] after [data-v1202]. */
+(function(){const st=document.createElement('style');st.textContent=`
+#chatl1204{position:absolute;right:10px;bottom:150px;width:42px;height:42px;border-radius:50%;background:var(--bl,#004bc9);color:#fff;display:grid;place-items:center;z-index:30;box-shadow:0 6px 18px rgba(10,17,72,.28);cursor:pointer;border:0}
+#chatl1204.nt{bottom:64px}
+#chatw1204{position:absolute;inset:auto 0 0 0;height:78%;z-index:40;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(10,17,72,.25);display:flex;flex-direction:column;overflow:hidden}
+#chatw1204 .ch-h{padding:12px 14px;background:#0a1148;color:#fff;display:flex;align-items:center;gap:10px}
+#chatw1204 .ch-b{flex:1;overflow:auto;padding:12px;background:#f6f8fc;display:flex;flex-direction:column;gap:8px}
+#chatw1204 .m{max-width:82%;padding:8px 11px;border-radius:14px;font-size:13px;line-height:1.45}
+#chatw1204 .m.bot,#chatw1204 .m.agent{background:#fff;border:1px solid #e3e8f2;align-self:flex-start}
+#chatw1204 .m.me{background:#004bc9;color:#fff;align-self:flex-end}
+#chatw1204 .m.sys{background:none;color:#6b7280;font-size:11.5px;align-self:center;text-align:center;max-width:94%}
+#chatw1204 .m .who{font-size:10.5px;color:#6b7280;font-weight:700;margin-bottom:2px}
+#chatw1204 .ch-f{padding:8px 10px;border-top:1px solid #e3e8f2;display:flex;gap:6px;background:#fff}
+#chatw1204 .ch-f input{flex:1;border:1px solid #d6dcea;border-radius:999px;padding:8px 12px;font-size:13px;outline:0}
+#chatw1204 .qr{display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px;background:#fff;border-top:1px solid #eef1f7}
+#chatw1204 .qr button{border:1px solid #004bc9;color:#004bc9;border-radius:999px;padding:4px 10px;font-size:12px;background:#fff}
+#chatw1204 .demo{font-size:10px;letter-spacing:.04em;text-transform:uppercase;background:#ffd100;color:#0a1148;border-radius:6px;padding:1px 6px;font-weight:800}
+.ph1204{background:rgba(245,158,11,.14);color:#92400e}
+#panel [data-v1204] h4{margin-top:10px}`;document.head.appendChild(st)})();
+
+const P1204=()=>S.v1204||(S.v1204={holds:[],next:0,chat:null,cases:0,sent:[]});
+const esc1204=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+/* ---------- PRD strings (6B.5.5, 6B.4.2, 6B.5.4) ---------- */
+const MSG_REC1204='Calls and chats are recorded. We will never ask for your password, PIN or one-time password.';
+const MSG_CHATREC1204='This chat is recorded for quality and security. See our Privacy Notice.';
+const MSG_NOSHARE1204='Never share your password, PIN or one-time password.';
+const MSG_PSHINT1204='To exclude yourself now, use PlaySafe. You can also ask us here and we will verify your identity first.';
+const MSG_FILES1204='You can upload up to 3 files of up to 5 MB each.';
+const MSG_DUP1204='You have just submitted this request.';
+const MSG_DONE1204=n=>`Request submitted. Your case number is ${n}.`;
+const MSG_REVIEW1204='This prize is being verified by PCSO. We will update you as soon as it is confirmed.';
+const MSG_WDREV1204=a=>`${fm2(a)} of your prize balance is under review by PCSO and cannot be withdrawn yet.`;
+const MSG_PUR_T1204='Prize under review';
+const MSG_PUR1204=(g,d)=>`Your prize for ${g} draw ${d} is being verified by PCSO. We will update you as soon as it is confirmed.`;
+const TOPICS1204=['Account and login','Wallet and payments','Bets, tickets and results','Prizes and claims','PlaySafe and self-exclusion','Fraud, security and privacy'];
+
+/* ---------- 1 Contact channels (Demo data, same values as the admin Help content > Contact Channels seed) ---------- */
+const CH1204={hot:{name:'PCSO Customer Care',num:'(02) 8846-8776'},mail:'support@ilotto.example.ph',msg:{name:'Viber \u00b7 I-Lotto Support',link:'https://viber.example/ilotto'}};
+const telHref1204=()=>'tel:'+CH1204.hot.num.replace(/[^\d+]/g,'');
+const contactRows1204=pre=>{const btn=(id,l,fn)=>`<button class="btn d s" id="${pre}${id}" style="height:30px;padding:0 12px;flex:none;width:auto" onclick="${fn}">${l}</button>`;
+ const row=(id,ic,name,sub,act)=>`<div id="${pre}row_${id}" data-ch1204="${id}"><span class="ico">${I(ic,22)}</span><div class="fl1"><div class="b" style="font-size:14px">${name}</div><div class="xs mu">${sub}</div></div>${act}</div>`;
+ return row('hot','phone','Hotline',`${CH1204.hot.name} \u00b7 <a id="${pre}tel" href="${telHref1204()}" style="color:var(--cy);font-weight:700">${CH1204.hot.num}</a>`,`<a class="btn d s" id="${pre}call" href="${telHref1204()}" style="height:30px;padding:0 12px;flex:none;width:auto;display:inline-flex;align-items:center">Call</a>`)
+ +row('chat','help','Live chat','Chat with our support team',btn('chatgo','Live chat','A.chat1204()'))
+ +row('mail','list','Email',`<a id="${pre}mailto" href="mailto:${CH1204.mail}" style="color:var(--cy)">${CH1204.mail}</a>`,'')
+ +row('form','pencil','Support request','Send us the details and we will reply by email or SMS',btn('formgo','Support request',"A.supReq1204()"))
+ +row('msg','mega','Messaging',`${CH1204.msg.name} (Demo data)`,'')};
+const contactCard1204=()=>`<div class="card mt" id="contact1204"><div class="row sp"><h3>Contact Us</h3><span class="badge b-gr" id="c24_1204">24/7</span></div><div class="xs mu" id="clang1204" style="margin-top:2px">Available 24 hours a day, 7 days a week, in Filipino and English.</div><div class="list mt3">${contactRows1204('c1204_')}</div><div class="xs mt3" id="crec1204" style="line-height:1.6;color:var(--mu)">${MSG_REC1204}</div></div>`;
+const fixedLine1204=id=>`<div class="xs mu" id="${id}" style="text-align:center;line-height:1.7;margin:14px 4px 0">Hotline <a href="${telHref1204()}" style="color:var(--cy);font-weight:700">${CH1204.hot.num}</a> \u00b7 <a href="mailto:${CH1204.mail}" style="color:var(--cy)">${CH1204.mail}</a> \u00b7 <a style="color:var(--cy);cursor:pointer;font-weight:700" onclick="A.supReq1204()">Support request</a></div>`;
+
+{const _hp=SC.help.html;SC.help.html=function(){const h=_hp.apply(this,arguments);const tp=document.createElement('template');tp.innerHTML=h;const c=tp.content;
+ /* retire the 1.3.7 service-hours block and the older two-button Contact support card */
+ ['#contact138','#hot_off138'].forEach(s=>{const e=c.querySelector(s);if(e)e.remove()});
+ [...c.querySelectorAll('.card')].forEach(x=>{const h3=x.querySelector('h3');if(h3&&h3.textContent.trim()==='Contact support')x.remove()});
+ const ho=c.querySelector('#hot_old138');if(ho){ho.removeAttribute('aria-disabled');ho.style.opacity='';ho.removeAttribute('id')}
+ return tp.innerHTML+contactCard1204()}}
+{const _l=SC.login.html;SC.login.html=function(){return _l.apply(this,arguments)+fixedLine1204('sup_login1204')}}
+{const _a=SC.account.html;SC.account.html=function(){const h=_a.apply(this,arguments);const box=`<div class="card mt" id="sup_acc1204"><h3>Contact Us</h3><div class="list mt3">${contactRows1204('a1204_').replace(/<div id="a1204_row_msg"[^]*$/,'')}</div><div class="xs mu mt3">${MSG_REC1204}</div></div>`;
+ const i=h.lastIndexOf('</div></div>');return i>=0?h.slice(0,i)+box+h.slice(i):h+box}}
+/* Check Unsuccessful > Contact support lists the same channels */
+A.v13Support=()=>modal(()=>`<h3>Contact support</h3><div class="list mt" id="sup_modal1204">${contactRows1204('m1204_').replace(/<div id="m1204_row_msg"[^]*$/,'')}</div><div class="xs mu mt3">${MSG_REC1204}</div><button class="btn c mt2" onclick="A.close()">OK</button>`,true);
+
+/* ---------- 1a Live chat widget (support platform, illustrative) ---------- */
+const BOT1204="Hi! I'm the I-Lotto virtual assistant. I can help with games, draw times and how to play. For anything about your account, tap Talk to an agent.";
+const ACCT_RE1204=/account|login|log in|sign in|password|wallet|balance|deposit|withdraw|cash|ticket|bet|prize|claim|won|win|complain|exclu|limit|playsafe|cool|fraud|scam|hack|privacy|kyc|verify/i;
+const chatNew1204=()=>{const c={msgs:[],mode:'bot',miss:0,lang:'English',open:true,tok:S.logged?{at:S.clock,exp:S.clock+10*60000}:null,step:null};
+ c.msgs.push({w:'sys',x:MSG_CHATREC1204});c.msgs.push({w:'bot',x:BOT1204});return c};
+const chatC1204=()=>P1204().chat;
+const chatPush1204=(w,x)=>{const c=chatC1204();if(c)c.msgs.push({w,x})};
+const AGENT1204='Ana (I-Lotto Player Support)';
+const handover1204=why=>{const c=chatC1204();if(!c||c.mode!=='bot')return;c.mode='wait';chatPush1204('sys','Connecting you to an agent\u2026');v13Audit('support-chat-handover-'+why);chatDraw1204();
+ setTimeout(()=>{const d=chatC1204();if(!d||d.mode!=='wait')return;d.mode='agent';chatPush1204('agent',d.lang==='Filipino'?'Magandang araw! Ako si Ana ng I-Lotto Player Support. Paano kita matutulungan?':"Hi, this is Ana from I-Lotto Player Support. How can I help you today?");chatDraw1204()},700)};
+const botReply1204=x=>{const c=chatC1204();
+ if(ACCT_RE1204.test(x)){chatPush1204('bot','This needs one of our agents. I will connect you now.');return handover1204('account-topic')}
+ if(/draw|result|time|schedule|when/i.test(x)){c.miss=0;return chatPush1204('bot','Each game page shows the next draw time and the cut-off. Results are on the Results page after PCSO publishes them.')}
+ if(/how|play|buy|pick|number/i.test(x)){c.miss=0;return chatPush1204('bot','Choose a game, pick your numbers or use Quick Pick, select draws and quantity, then confirm.')}
+ c.miss++;if(c.miss>=2){chatPush1204('bot','Sorry, I still could not answer that. I will connect you to an agent.');return handover1204('two-misses')}
+ chatPush1204('bot',"Sorry, I didn't get that. Could you say it another way?")};
+A.chat1204=()=>{const p=P1204();if(!p.chat)p.chat=chatNew1204();p.chat.open=true;if(S.logged&&!p.chat.tok)p.chat.tok={at:S.clock,exp:S.clock+10*60000};if(S.modal)A.close();v13Audit('support-chat-opened');chatDraw1204()};
+A.chatClose1204=()=>{const c=chatC1204();if(c)c.open=false;chatDraw1204()};
+A.chatEnd1204=()=>{P1204().chat=null;chatDraw1204()};
+A.chatSend1204=v=>{const c=chatC1204();if(!c)return;const i=document.getElementById('ch_in1204');const x=(v!=null?v:(i?i.value:'')).trim();if(!x)return;chatPush1204('me',x);if(i)i.value='';
+ if(c.mode==='bot')botReply1204(x);else if(c.mode==='agent')chatPush1204('agent',c.lang==='Filipino'?'Salamat, titingnan ko ito para sa iyo.':'Thanks, let me check that for you.');chatDraw1204()};
+A.chatAgent1204=()=>{const c=chatC1204();if(!c)return;chatPush1204('me','Talk to an agent');handover1204('player-asked')};
+A.chatLang1204=l=>{const c=chatC1204();if(!c||c.lang===l)return;c.lang=l;chatPush1204('sys','Language: '+l);if(l==='Filipino'&&c.mode==='bot')handover1204('filipino');chatDraw1204()};
+/* 6B.15.4 step-up check: the code is entered by the player in the player end, the agent only sees Passed / Failed */
+A.chatStep1204=()=>{if(!S.logged)return toast('Sign in first: the step-up check is for a signed-in chat.');const p=P1204();if(!p.chat)p.chat=chatNew1204();const c=p.chat;c.open=true;if(c.mode==='bot'){c.mode='agent';chatPush1204('agent',"Hi, this is Ana from I-Lotto Player Support. How can I help you today?")}
+ c.step={left:3,done:0};chatPush1204('agent','Before I submit this for you, I need one more check. We sent a 4-digit code to your registered mobile number. Please enter it below.');v13Audit('support-step-up-otp-sent');chatDraw1204()};
+A.chatCode1204=()=>{const c=chatC1204();if(!c||!c.step||c.step.done)return;const i=document.getElementById('ch_code1204');const v=i?i.value.trim():'';
+ if(v.length!==4){const e=document.getElementById('ch_cerr1204');if(e)e.textContent='Enter the 4-digit code';return}
+ if(v==='1234'){c.step.done=1;chatPush1204('sys','Code verified.');chatPush1204('agent','Thank you, your identity is verified.');v13Audit('support-step-up-passed')}
+ else{c.step.left--;if(c.step.left<=0){c.step.done=2;chatPush1204('sys','Incorrect code. 0 attempts left.');v13Audit('support-step-up-failed')}else chatPush1204('sys',`Incorrect code. ${c.step.left} attempts left.`)}
+ chatDraw1204()};
+function chatDraw1204(){const sc=document.getElementById('screen');if(!sc)return;let w=document.getElementById('chatw1204');const c=chatC1204();
+ if(!c||!c.open){if(w)w.remove();launcher1204();return}
+ if(!w){w=document.createElement('div');w.id='chatw1204';sc.appendChild(w)}
+ const who={bot:'I-Lotto Assistant (bot)',agent:AGENT1204};
+ const step=c.step&&!c.step.done?`<div class="m agent" id="ch_step1204" style="max-width:92%"><div class="who">${AGENT1204}</div><div class="row g8" style="margin-top:4px"><input id="ch_code1204" inputmode="numeric" maxlength="4" placeholder="4-digit code" style="width:110px;border:1px solid #d6dcea;border-radius:10px;padding:6px 8px"><button class="btn c s" id="ch_codego1204" style="height:32px;width:auto;padding:0 12px" onclick="A.chatCode1204()">Submit</button></div><div class="xs" id="ch_cerr1204" style="color:var(--rd);margin-top:4px"></div><div class="xs mu" style="margin-top:4px">Demo code: 1234</div></div>`:'';
+ w.innerHTML=`<div class="ch-h"><div style="flex:1"><div class="b" style="font-size:15px">Live chat</div><div style="font-size:11px;opacity:.8">I-Lotto Player Support \u00b7 24/7 <span class="demo">Support platform \u00b7 illustrative</span></div></div>
+<select id="ch_lang1204" onchange="A.chatLang1204(this.value)" style="border-radius:8px;padding:3px 4px;font-size:12px;color:#0a1148;background:#fff;border:0">${['English','Filipino'].map(l=>`<option ${c.lang===l?'selected':''}>${l}</option>`).join('')}</select>
+<button id="ch_min1204" title="Minimise" onclick="A.chatClose1204()" style="color:#fff;font-size:18px;padding:0 4px">\u2013</button><button id="ch_x1204" title="End chat" onclick="A.chatEnd1204()" style="color:#fff;font-size:18px;padding:0 4px">\u00d7</button></div>
+${c.tok?`<div class="xs" id="ch_tok1204" style="background:#eef4ff;color:#0a1148;padding:5px 12px">Demo: signed player token passed to the chat (valid 10 minutes) \u2014 the agent sees the player as verified.</div>`:''}
+<div class="ch-b" id="ch_body1204">${c.msgs.map(m=>`<div class="m ${m.w}">${who[m.w]?`<div class="who">${who[m.w]}</div>`:''}${esc1204(m.x)}</div>`).join('')}${step}</div>
+${c.mode==='bot'?`<div class="qr" id="ch_qr1204"><button onclick="A.chatSend1204('Draw times')">Draw times</button><button onclick="A.chatSend1204('How to play')">How to play</button><button id="ch_agent1204" onclick="A.chatAgent1204()" style="background:#004bc9;color:#fff">Talk to an agent</button></div>`:''}
+<div class="ch-f"><input id="ch_in1204" placeholder="Type a message" onkeydown="if(event.key==='Enter')A.chatSend1204()"><button class="btn c s" id="ch_send1204" style="height:34px;width:auto;padding:0 14px" onclick="A.chatSend1204()">Send</button></div>`;
+ const b=document.getElementById('ch_body1204');if(b)b.scrollTop=b.scrollHeight;launcher1204()}
+function launcher1204(){const sc=document.getElementById('screen');if(!sc)return;let l=document.getElementById('chatl1204');const c=chatC1204();
+ const hide=S.screen==='splash'||(c&&c.open);if(hide){if(l)l.remove();return}
+ if(!l){l=document.createElement('button');l.id='chatl1204';l.title='Live chat';l.setAttribute('aria-label','Live chat');l.onclick=()=>A.chat1204();sc.appendChild(l)}
+ l.innerHTML=I('help',24);const tab=!!document.querySelector('#view .tabbar');l.classList.toggle('nt',!tab)}
+
+/* ---------- 1b Support request form (support platform form, embedded) ---------- */
+const SR1204=()=>P1204().sr||(P1204().sr={files:[],err:{},done:null,topic:'',desc:'',ref:'',lang:'English',name:'',mob:'',em:'',human:false});
+const srPrefill1204=()=>({name:fullName(),mob:S.reg&&S.reg.phone?S.reg.phone:'+63 917 123 4567',em:S.reg&&S.reg.email?S.reg.email:'juan.delacruz@example.com'});
+A.supReq1204=()=>{const s=SR1204();s.files=[];s.err={};s.done=null;s.topic='';s.desc='';s.ref='';s.lang='English';const p=S.logged?srPrefill1204():{name:'',mob:'',em:''};s.name=p.name;s.mob=p.mob;s.em=p.em;s.human=false;if(S.modal)A.close();
+ const c=chatC1204();if(c&&c.open)c.open=false;chatDraw1204();A.go('supreq1204')};
+const refOpts1204=()=>{if(!S.logged)return [];const tk=S.tickets.slice(0,5).map(k=>['Ticket '+k.id,k.id]);const tx=S.tx.slice(0,5).map(x=>['Transaction '+x.id,x.id]);return tk.concat(tx)};
+const srErr1204=k=>{const m=SR1204().err[k];return m?`<div class="ferr" id="sr_err_${k}" style="color:var(--rd);font-size:12px;margin-top:4px">${m}</div>`:''};
+SC.supreq1204={auth:true,back:true,title:()=>'Submit a support request',html:()=>{const s=SR1204();
+ if(s.done)return `<div class="fade"><div class="card" id="sr_done1204" style="text-align:center;padding:28px 18px"><div style="width:90px;height:90px;margin:0 auto">${illo('shield')}</div><div class="b mt3" id="sr_msg1204" style="font-size:16px;line-height:1.5">${MSG_DONE1204(s.done)}</div><div class="xs mu mt3" style="line-height:1.6">Demo: the support platform sends the confirmation to ${esc1204(s.doneTo)} within 1 hour and tells you in writing when the case is closed.</div><button class="btn c mt2" id="sr_back1204" onclick="A.back()">Done</button></div></div>`;
+ const inp=(id,v,ph,type)=>`<input class="inp" id="${id}" ${type?`type="${type}"`:''} value="${esc1204(v)}" placeholder="${ph||''}">`;
+ const lbl=(t,req)=>`<label class="lb" style="display:block;margin-top:14px">${t}${req?' *':' (optional)'}</label>`;
+ const R=refOpts1204();
+ return `<div class="fade" id="sr_form1204"><div class="xs mu" style="margin-bottom:6px"><span class="badge b-gy">Support platform form \u00b7 illustrative</span></div>
+${s.topic==='PlaySafe and self-exclusion'?`<div class="card c2" id="sr_pshint1204" style="font-size:12.5px;line-height:1.6;margin-bottom:8px">${MSG_PSHINT1204} <a style="color:var(--cy);cursor:pointer;font-weight:700" onclick="A.go('playsafe')">PlaySafe</a></div>`:''}
+<div class="card">${lbl('Topic',1)}<select class="inp" id="sr_topic" onchange="A.srSet1204('topic',this.value,1)"><option value="">Select a topic</option>${TOPICS1204.map(x=>`<option ${s.topic===x?'selected':''}>${x}</option>`).join('')}</select>${srErr1204('topic')}
+${lbl('Description',1)}<textarea class="inp" id="sr_desc" rows="5" maxlength="2000" placeholder="Tell us what happened" oninput="A.srSet1204('desc',this.value);const c=document.getElementById('sr_cnt1204');if(c)c.textContent=this.value.length+' / 2000'" style="height:auto;min-height:110px;padding:10px 12px;resize:vertical">${esc1204(s.desc)}</textarea><div class="xs mu" id="sr_cnt1204" style="text-align:right">${s.desc.length} / 2000</div>${srErr1204('desc')}
+${lbl('Reference',0)}${inp('sr_ref',s.ref,'Ticket, draw or transaction number (optional)')}${R.length?`<select class="inp" id="sr_refpick" style="margin-top:6px" onchange="if(this.value){A.srSet1204('ref',this.value);document.getElementById('sr_ref').value=this.value}"><option value="">Choose from My Tickets or Transactions</option>${R.map(o=>`<option value="${o[1]}">${o[0]}</option>`).join('')}</select>`:''}
+${lbl('Attachments',0)}<div class="xs mu">Up to 3 files, 5 MB each \u00b7 JPG, PNG or PDF</div><div id="sr_files1204">${s.files.map((f,i)=>`<div class="row sp xs" style="padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc1204(f.name)} \u00b7 ${(f.size/1048576).toFixed(1)} MB</span><button style="color:var(--rd)" onclick="A.srRm1204(${i})">Remove</button></div>`).join('')}</div>
+<div class="row g8 mt3" style="flex-wrap:wrap;gap:6px"><label class="btn d s" style="width:auto;padding:0 12px;height:32px;display:inline-flex;align-items:center;cursor:pointer">Add files<input type="file" id="sr_file" multiple accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" style="display:none" onchange="A.srFiles1204(this.files)"></label><button class="btn d s" id="sr_demo_ok1204" style="width:auto;padding:0 10px;height:32px;font-size:11.5px" onclick="A.srDemoFile1204(1.2)">Demo: add receipt.jpg (1.2 MB)</button><button class="btn d s" id="sr_demo_big1204" style="width:auto;padding:0 10px;height:32px;font-size:11.5px" onclick="A.srDemoFile1204(6)">Demo: 6 MB file</button></div>${srErr1204('files')}</div>
+<h3 style="margin-top:18px">Your contact details</h3><div class="card mt">${S.logged?'<div class="xs mu">Filled in from your I-Lotto account. You can change the mobile number and email.</div>':''}
+${lbl('Name',!S.logged)}${inp('sr_name',s.name,'')}${srErr1204('name')}
+${lbl('Mobile Number',!S.logged)}${inp('sr_mob',s.mob,'+63 917 123 4567','tel')}${srErr1204('mob')}
+${lbl('Email',!S.logged)}${inp('sr_em',s.em,'juan.delacruz@example.com','email')}${srErr1204('em')}
+${lbl('Preferred Language',1)}<div class="row g12" id="sr_lang1204" style="margin-top:6px">${['English','Filipino'].map(l=>`<label class="row g8 sm"><input type="radio" name="sr_lang" value="${l}" ${s.lang===l?'checked':''} onchange="A.srSet1204('lang','${l}')"> ${l}</label>`).join('')}</div>
+${S.logged?'':`<label class="row g8 sm mt2" id="sr_human1204"><input type="checkbox" id="sr_hc" ${s.human?'checked':''} onchange="A.srSet1204('human',this.checked)"> Demo: platform human check passed</label>${srErr1204('human')}`}</div>
+<div class="xs mt2" id="sr_noshare1204" style="color:var(--am);line-height:1.6">${MSG_NOSHARE1204}</div>
+<button class="btn c mt2" id="sr_submit1204" onclick="A.srSubmit1204()">Submit request</button></div>`}};
+A.srSet1204=(k,v,re)=>{const s=SR1204(),ch=s[k]!==v;s[k]=v;if(re&&ch){srSync1204();renderKeep()}};
+const srSync1204=()=>{const s=SR1204(),g=id=>{const e=document.getElementById(id);return e?e.value:null};[['desc','sr_desc'],['ref','sr_ref'],['name','sr_name'],['mob','sr_mob'],['em','sr_em']].forEach(([k,id])=>{const v=g(id);if(v!=null)s[k]=v})};
+A.srFiles1204=list=>{srSync1204();const s=SR1204();const fs=[...(list||[])];s.err.files='';
+ if(fs.some(f=>!/\.(jpe?g|png|pdf)$/i.test(f.name))){s.err.files='Only JPG, PNG or PDF files.';return renderKeep()}
+ if(s.files.length+fs.length>3||fs.some(f=>f.size>5*1048576)){s.err.files=MSG_FILES1204;return renderKeep()}
+ fs.forEach(f=>s.files.push({name:f.name,size:f.size}));renderKeep()};
+A.srDemoFile1204=mb=>A.srFiles1204([{name:mb>5?'video-recording.pdf':'receipt.jpg',size:Math.round(mb*1048576)}]);
+A.srRm1204=i=>{srSync1204();const s=SR1204();s.files.splice(i,1);s.err.files='';renderKeep()};
+A.srSubmit1204=()=>{srSync1204();const s=SR1204(),e={};const req=!S.logged;const ph=String(s.mob||'').replace(/[\s-]/g,'');
+ if(!s.topic)e.topic='Select a topic.';
+ const d=String(s.desc||'').trim();if(d.length<10)e.desc='Please describe your issue in at least 10 characters.';
+ if(req&&!String(s.name||'').trim())e.name='Enter your name.';
+ if(req&&!ph)e.mob='Enter your mobile number';else if(ph&&!PH_RE.test(ph)&&!(S.logged&&s.mob===srPrefill1204().mob))e.mob='Enter a valid PH mobile number, e.g. +63 917 123 4567';
+ if(req&&!String(s.em||'').trim())e.em='Enter your email address';else if(s.em&&!EM_RE.test(String(s.em).trim()))e.em='Enter a valid email address';
+ if(req&&!s.human)e.human='Complete the human check.';
+ if(s.err.files)e.files=s.err.files;
+ s.err=e;if(Object.keys(e).length){renderKeep();const f=document.querySelector('#sc .ferr');if(f)f.scrollIntoView({block:'center'});return}
+ const p=P1204();const key=[s.topic,d].join('|');const last=p.sent.find(x=>x.key===key&&Date.now()-x.at<60000&&x.who===(S.logged?'p':'g'));
+ if(last){toast(MSG_DUP1204);return}
+ p.cases=(p.cases||0)+1;const no=String(12345+p.cases).padStart(8,'0');p.sent.push({key,at:Date.now(),who:S.logged?'p':'g',no,topic:s.topic,files:s.files.length,lang:s.lang,logged:!!S.logged});
+ s.done=no;s.doneTo=String(s.em||'').trim()||s.mob;v13Audit('support-request-submitted-'+no);toast(MSG_DONE1204(no));render()};
+
+/* ---------- 2 Prize Payment Hold / Release (6B.4.2 rule 7) ---------- */
+const phHolds1204=()=>P1204().holds||[];
+const phDraw1204=k=>!!k&&phHolds1204().some(h=>h.g===k.g&&h.draw===k.draw);
+const phTk1204=k=>!!k&&phDraw1204(k)&&(k.st==='winPending'||(k.st==='claimed'&&k.paid==='auto'));
+const netOf1204=k=>k.res&&k.res.net!=null?k.res.net:r2(k.prize-taxOf(k.prize));
+const phFrzRaw1204=()=>r2(S.tickets.filter(k=>k.phFrz1204&&phTk1204(k)).reduce((a,k)=>a+k.phFrz1204,0));
+/* the freeze cannot exceed what is left in the prize balance (part of the credit may already have been withdrawn) */
+const phFrz1204=()=>r2(Math.min(phFrzRaw1204(),Math.max(0,S.bal.prize)));
+const phApply1204=(g,draw,dtime,why)=>{if(phHolds1204().some(h=>h.g===g&&h.draw===draw))return 0;const p=P1204();const h={g,draw,dtime:dtime||null,caseNo:'CASE-20270122-0042',ver:1,at:S.clock};p.holds.push(h);
+ const tks=S.tickets.filter(k=>k.g===g&&k.draw===draw);tks.forEach(k=>{if(k.st==='claimed'&&k.paid==='auto')k.phFrz1204=netOf1204(k)});
+ const won=tks.filter(k=>phTk1204(k));if(won.length&&!h.msg){h.msg=1;const gg=gm(g);nfV13('trophy',MSG_PUR_T1204,MSG_PUR1204(gname(gg),dno(gg,draw,dtime||won[0].dtime)),'MSG_PRIZE_UNDER_REVIEW','tickets')}
+ v13Audit('core-prize-payment-hold-executed-'+g+'-'+draw+(why?'-'+why:''));return won.length};
+const phRelease1204=()=>{const p=P1204();const hs=phHolds1204().slice();if(!hs.length)return 0;let n=0;
+ hs.forEach(h=>{S.tickets.filter(k=>k.g===h.g&&k.draw===h.draw).forEach(k=>{if(k.phFrz1204){delete k.phFrz1204}
+  if(k.phPend1204&&k.st==='winPending'){const g=gm(k.g),net=netOf1204(k);k.phPend1204=0;k.st='claimed';k.paid='auto';S.bal.prize=r2(S.bal.prize+net);addTx('prize',net,'auto',gname(g));
+   const m=`${gname(g)} ${k.tier||'Prize'}: ${fm0(net)} credited to your prize balance.`;addNotif('trophy','You won! Prize credited','You won! Prize credited',m,m);S.notifs[0].tpl='MSG_PRIZE_CREDITED';n++}});
+  v13Audit('core-prize-payment-release-executed-'+h.g+'-'+h.draw)});p.holds=[];return n};
+/* demo: two draws of 2026-10-06 with winning tickets (Demo data): a big prize (Start claim) and a credited prize (frozen) */
+const PH_DEMO1204=[['lotto','2026-10-06'],['super','2026-10-06']];
+A.ph1204=()=>{if(!S.logged)seedDemo();if(phHolds1204().length){const n=phRelease1204();toast('Core: Prize Payment Release'+(n?` \u00b7 ${n} held prize${n>1?'s':''} credited`:' \u00b7 frozen prizes released'));return render()}
+ let n=0;PH_DEMO1204.forEach(([g,d])=>{n+=phApply1204(g,d,null,'demo')});toast('Core: Prize Payment Hold on '+PH_DEMO1204.map(([g,d])=>gname(gm(g))+' '+d).join(' and ')+` \u00b7 ${n} winning ticket${n===1?'':'s'} under review`);render()};
+A.phNext1204=()=>{P1204().next=P1204().next?0:1;toast(P1204().next?'Next simulated result: Core sends a Prize Payment Hold for that draw before the prize is credited':'Next simulated result: no hold');render()};
+/* not yet credited: a result settled while the draw is on hold stays Unclaimed */
+{const _s=A.sim;A.sim=function(){const p=P1204();const before=new Set(S.tickets.filter(x=>x.st==='await').map(x=>x.id));const n0=S.notifs.length,t0=S.tx.length,pb=S.bal.prize;
+ const r=_s.apply(this,arguments);const won=S.tickets.filter(x=>before.has(x.id)&&x.st==='claimed'&&x.paid==='auto');
+ const hit=won.filter(k=>p.next||phDraw1204(k));if(!hit.length)return r;
+ if(p.next){p.next=0;hit.forEach(k=>{if(!phDraw1204(k))phApply1204(k.g,k.draw,k.dtime,'sim')})}
+ let back=0;hit.forEach(k=>{back+=netOf1204(k);k.st='winPending';k.paid='';k.phPend1204=1;delete k.phFrz1204});S.bal.prize=r2(Math.max(pb,S.bal.prize-back));
+ const nt=S.tx.length-t0;for(let i=nt-1;i>=0;i--){if(S.tx[i].type==='prize')S.tx.splice(i,1)}
+ for(let i=S.notifs.length-n0-1;i>=0;i--){if(S.notifs[i].tpl==='MSG_PRIZE_CREDITED'||S.notifs[i].en==='You won! Prize credited')S.notifs.splice(i,1)}
+ /* MSG_PRIZE_UNDER_REVIEW once per draw: a draw first held now gets it; an earlier hold already sent it */
+ hit.forEach(k=>{const h=phHolds1204().find(x=>x.g===k.g&&x.draw===k.draw);if(h&&!h.msg){h.msg=1;const g=gm(k.g);nfV13('trophy',MSG_PUR_T1204,MSG_PUR1204(gname(g),dno(g,k.draw,k.dtime)),'MSG_PRIZE_UNDER_REVIEW','tickets')}});
+ toast('Prize Payment Hold: the prize is not credited until PCSO releases it');render();return r}}
+{const _sc=A.startClaim;A.startClaim=function(id){const k=S.tickets.find(x=>x.id===id);if(phTk1204(k))return toast(MSG_REVIEW1204);return _sc.apply(this,arguments)}}
+{const _rg=A.regen;A.regen=function(id){const k=S.tickets.find(x=>x.id===id);if(phTk1204(k))return toast(MSG_REVIEW1204);return _rg.apply(this,arguments)}}
+/* no Expired while on hold: the deadline is handled after the release (Core sends the deadline) */
+{const _ce=claimExp;claimExp=function(d){const v=_ce.apply(this,arguments);const dd=String(d||'').slice(0,10);return phHolds1204().some(h=>h.draw===dd)&&v<fdt(S.clock)?fdt(S.clock):v}}
+/* frozen amount cannot be used for bets */
+{const _bc=betCheck;betCheck=function(){const f=phFrz1204();if(!f)return _bc.apply(this,arguments);const keep=S.bal.prize;S.bal.prize=r2(Math.max(0,keep-f));try{return _bc.apply(this,arguments)}finally{S.bal.prize=keep}}}
+/* frozen amount cannot be withdrawn */
+{const _w=A.wd1;A.wd1=function(){const f=phFrz1204();if(f>0&&S.logged){const am=tr2(+V('w_amt'));if(am&&am>r2(S.bal.prize-f)&&am<=S.bal.prize){fCheck([['w_amt',MSG_WDREV1204(f)]]);return}}return _w.apply(this,arguments)}}
+const subTag1204=id=>`<span class="badge ph1204" data-ph1204="${id}">Under review</span>`;
+function phList1204(){$$('#sc [id^="TKT"],#sc [data-tk]').forEach(el=>{const k=S.tickets.find(x=>x.id===(el.dataset.tk||el.id));if(!phTk1204(k)||el.querySelector('[data-ph1204]'))return;
+ const bs=el.querySelectorAll('.badge');const b=[...bs].find(x=>/Won|claim/i.test(x.textContent))||bs[bs.length-1];if(b)b.insertAdjacentHTML('afterend',' '+subTag1204(k.id));
+ const hint=[...el.querySelectorAll('.mu')].find(x=>/Tap to view details and start your claim|credited when|Claim deadline passed/.test(x.textContent));
+ const note=`<div class="xs" data-phn1204="${k.id}" style="margin-top:4px;line-height:1.5;color:#92400e">${MSG_REVIEW1204}</div>`;
+ if(hint)hint.outerHTML=`<span class="mu" data-phn1204="${k.id}" style="color:#92400e">${MSG_REVIEW1204}</span>`;else el.insertAdjacentHTML('beforeend',note)})}
+function phDetail1204(){const k=S.tickets.find(x=>x.id===(S.p&&S.p.id));if(!phTk1204(k)||document.getElementById('ph_note1204'))return;const sc=$('#sc');if(!sc)return;
+ const head=sc.querySelector('.fade > .card');const b=head&&[...head.querySelectorAll('.badge')].find(x=>!/I-Lotto/.test(x.textContent));if(b)b.insertAdjacentHTML('afterend',' '+subTag1204(k.id));
+ const scb=document.getElementById('startclaim');if(scb)scb.remove();sc.querySelectorAll(`button[onclick*="A.regen('${k.id}')"]`).forEach(x=>x.remove());
+ const s=[...sc.querySelectorAll('.sm')].find(x=>x.textContent.indexOf('Tap Start claim to generate your claim code.')>=0||x.id==='held1310');
+ if(s){s.id='ph_note1204';s.style.color='#92400e';s.textContent=MSG_REVIEW1204;return}
+ const bd=[...sc.querySelectorAll('h3')].find(x=>x.textContent.trim()==='Bet details');const n=`<div class="c131" id="ph_note1204" style="color:#92400e">${MSG_REVIEW1204}</div>`;if(bd)bd.insertAdjacentHTML('beforebegin',n);else sc.insertAdjacentHTML('beforeend',n)}
+function phWd1204(){const f=phFrz1204();if(!f||!document.getElementById('w_amt'))return;const sc=$('#sc');
+ const row=[...sc.querySelectorAll('.row.sp')].find(r=>/Withdrawable/.test(r.textContent));if(row){const b=row.querySelector('b');if(b){b.textContent=fm2(Math.max(0,r2(S.bal.prize-f)));b.id='wd_avail1204'}}
+ const all=[...sc.querySelectorAll('button')].find(x=>/^Withdraw all$/.test(x.textContent.trim()));if(all)all.setAttribute('onclick',`document.getElementById('w_amt').value=${Math.floor(Math.max(0,S.bal.prize-f))}`);
+ if(document.getElementById('wd_rev1204'))return;const box=document.getElementById('wd_info1202');const n=`<div id="wd_rev1204" style="margin-top:6px;color:#92400e">${MSG_WDREV1204(f)}</div>`;
+ if(box)box.insertAdjacentHTML('beforeend',n);else{const a=document.getElementById('w_amt');const c=a&&a.closest('.card');if(c)c.insertAdjacentHTML('afterend',`<div class="card c2 mt" style="font-size:12.5px">${n}</div>`)}}
+
+/* ---------- 3 self-exclusion submitted by Player Support (6B.2.4 item 10) ---------- */
+A.supExcl1204=()=>{if(!S.logged){seedDemo();S.logged=true}A.exclDo('6 months');if(S.excl){S.excl.via='Player Support Facility';S.excl.caseNo='00012345'}
+ v13Audit('self-exclusion-submitted-player-support-00012345');toast('Player Support submitted a 6-month self-exclusion (case 00012345). Same rules as PlaySafe; all sessions signed out.');render()};
+
+/* ---------- render hooks ---------- */
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{const s=S.screen;
+ if(s==='tickets')phList1204();else if(s==='tkDetail')phDetail1204();else if(s==='withdraw')phWd1204();
+ chatDraw1204()}catch(e){console.error('1204',e)}return r}}
+{const _f=fresh;fresh=function(){_f.apply(this,arguments);S.v1204=null;const w=document.getElementById('chatw1204');if(w)w.remove()}}
+{const _sd=seedDemo;seedDemo=function(){_sd.apply(this,arguments);const c=S.v1204&&S.v1204.chat;S.v1204=null;if(c)P1204().chat=c}}
+
+/* ---------- demo panel ---------- */
+function panel1204(){const pb=(l,fn,c,id)=>`<button class="pb ${c?'on':''}" ${id?`id="${id}"`:''} onclick="${fn}">${l}</button>`;const p=P1204();const on=phHolds1204().length>0,f=phFrz1204();
+ return `<h4>Player support (SBB No. 02)</h4><div class="xs" style="color:#666;margin:2px 0 4px">Help > Contact Us: Hotline, Live chat, Email, Support request, all 24/7. Live chat and the form are provided by the third-party support platform (illustrative here). Support requests sent: ${(p.sent||[]).length}.</div>
+<div class="row" style="gap:4px;flex-wrap:wrap">${pb('Open Help','A.go(\'help\')','','v1204_help')}${pb('Open Live chat','A.chat1204()',!!(p.chat&&p.chat.open),'v1204_chat')}${pb('Open Support request','A.supReq1204()','','v1204_form')}${pb('Agent: step-up code in the chat','A.chatStep1204()','','v1204_step')}${pb('Player Support submits a 6-month self-exclusion (case 00012345)','A.supExcl1204()','','v1204_excl')}</div>
+<h4>Prize Payment Hold (Core, SAS discrepancy)</h4><div class="xs" style="color:#666;margin:2px 0 4px">${on?'On hold: '+phHolds1204().map(h=>gname(gm(h.g))+' '+h.draw).join(', ')+(f?' \u00b7 frozen '+fm2(f):''):'No hold.'}</div>
+<div class="row" style="gap:4px;flex-wrap:wrap">${pb(on?'Core: Prize Payment Release':'Core: Prize Payment Hold \u00b7 6/42 and 6/49 draws of 2026-10-06 (Demo data)','A.ph1204()',on,'v1204_ph')}${pb('Hold the next simulated result (not yet credited)','A.phNext1204()',!!p.next,'v1204_phnext')}</div>`}
+{const _pe=panelExtra;panelExtra=function(){_pe.apply(this,arguments);const el=$('#panel');if(!el||S.pmode==='spec')return;
+ ['v138_hot','v138_msg','v138_time'].forEach(id=>{const b=el.querySelector('#'+id);if(b)b.remove()});
+ const old=el.querySelector('[data-v1204]');if(old)old.remove();const v=el.querySelector('[data-v1202]');const html=`<div data-v1204="1">${panel1204()}</div>`;
+ if(v)v.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}}
+render();
 </script>
 </body>
 </html>
