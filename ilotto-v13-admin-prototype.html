@@ -20706,14 +20706,14 @@ function x4WeekCell(w, h) {
 }
 X4.cap = X4.cap || [ /* Demo data: Core Capacity Charge Statements for this channel */
   { m: "2026-09", base: "v1", iv: 214, share: "38.40%", tot: 1250000, due: 480000, fv: "v1", pay: "2026-10-15", paid: 0, st: "Issued" },
-  { m: "2026-08", base: "v1", iv: 96, share: "36.10%", tot: 600000, due: 216600, fv: "v1", pay: "2026-09-15", paid: 216600, st: "Paid" }
+  { m: "2026-08", base: "v1", iv: 96, share: "36.10%", tot: 600000, due: 216600, fv: "v1", pay: "2026-09-15", paid: 216600, st: "Paid", refs: ["RV-CAP-20260912-001"] }
 ];
 function x4CapView() {
   const fin = x4Is("finance") && !v7Pcso();
-  const rows = X4.cap.map((c) => `<tr data-v1204-cap="${c.m}"><td class="mono">${c.m}</td><td class="mono">${c.base}</td><td class="mono">${c.iv}</td><td class="mono">${c.share}</td><td class="mono">${peso2(c.tot)}</td><td class="mono">${peso2(c.due)}</td><td class="mono">${c.fv}</td><td class="mono">${c.pay}</td><td class="mono" data-v1204="cap-paid">${peso2(c.paid)}</td><td data-v1204="cap-st">${tag(c.st === "Paid" ? "ok" : c.st === "Overdue" ? "rose" : "warn", c.st)}</td><td>${c.st !== "Paid" && fin ? x4Btn("v1204-cap-pay", "Register Payment", { id: c.m }) : ""}</td></tr>`);
+  const rows = X4.cap.map((c) => `<tr data-v1204-cap="${c.m}"${c.st === "Overdue" ? ' class="v1206-overdue" style="background:#fdecee"' : ""}><td class="mono">${c.m}</td><td class="mono">${c.base}</td><td class="mono">${c.iv}</td><td class="mono">${c.share}</td><td class="mono">${peso2(c.tot)}</td><td class="mono">${peso2(c.due)}</td><td class="mono">${c.fv}</td><td class="mono">${c.pay}</td><td class="mono" data-v1204="cap-paid">${peso2(c.paid)}</td><td data-v1204="cap-st">${tag(c.st === "Paid" ? "ok" : c.st === "Overdue" ? "rose" : "warn", c.st)}</td><td class="mono" data-v1206="cap-ref">${(c.refs && c.refs.length) ? esc(c.refs.join(", ")) : "-"}</td><td>${c.st !== "Paid" && fin ? x4Btn("v1204-cap-pay", "Register Payment", { id: c.m }) : ""}</td></tr>`);
   return `<div class="card" data-v1204="cap"><div class="page-h" style="margin-bottom:4px"><h4 style="margin:0">Capacity charges ${vfDemo()}</h4>${x4Btn("v1204-cap-exp", "Export")}</div>
     <p class="tiny">Capacity Charge (GCC 6.P; SBB No. 02): demand-driven expansion of the Core platform above the Core Capacity Baseline is shared by the E-Channels by peak traffic share and collected by PCSO under the approved formula; expansion caused by an undersized contractor choice is not charged. PCSO bills it monthly as a separate statement (Core Settlement Statement, payload Capacity Charge Statement): it is not part of the daily Net Due, the remittance statement neither deducts nor adds it. I-Lotto only acknowledges and shows it; the payment is a separate transfer registered like a remittance voucher (payment category Capacity Charge). The amount goes to the profit and loss cost item Capacity Charge. Same permissions as PCSO settlement.</p>
-    <div class="table-wrap">${table(["Billing Month", "Baseline Version", "Intervals Above Baseline", "Peak Traffic Share", "Total Chargeable Capacity Cost", "Amount Due", "Formula Version", "Payment Due", "Paid Amount", "Status", ""], rows)}</div>
+    <div class="table-wrap">${table(["Billing Month", "Baseline Version", "Intervals Above Baseline", "Peak Traffic Share", "Total Chargeable Capacity Cost", "Amount Due", "Formula Version", "Payment Due", "Paid Amount", "Status", "Payment Reference", ""], rows)}</div>
     <p class="tiny">Billing cycle (monthly), share basis and payment due follow the Core statement (provisional, pending PCSO). The Capacity And Demand Forecast that Core asks for is submitted under System \u203a Data Submissions.</p></div>`;
 }
 /* profit and loss: three cost items (6B.11.8) */
@@ -20904,7 +20904,7 @@ if (VF_INST.indexOf("Contact Center Provider") < 0) VF_INST.splice(VF_INST.index
   const base = S.intReg.find((r) => r.id === "INT-0004");
   S.intReg.push(Object.assign({}, base, { id: "INT-0008", name: "Contact-center platform (agent sidebar, SSO, ticket write-back, signed webhooks)", src: "Contact-center platform", dst: "I-Lotto", dir: "In / Out", meth: "REST API + SAML 2.0 SSO + signed webhooks", els: "Ticket context, verification results, write-back fields, internal notes, platform events", freq: "Event-triggered", ep: "https://platform.example/***", st: "Not enabled", vf: 1 }),
     Object.assign({}, base, { id: "INT-0009", name: "Contact center outsourcing (BPO)", src: "BPO contact center", dst: "I-Lotto", dir: "In", meth: "Platform agent desktop (no direct link)", els: "Agents use the platform and the I-Lotto sidebar only", freq: "-", ep: "-", st: "Enabled", vf: 1 }));
-  S.v13f.bsp["INT-0008"] = { inst: "Contact Center Provider", lic: "", ltype: "", exp: "", ver: "2026-10-01", term: "2026-10-01 ~ 2029-09-30", pm: "-", code: "", ref: "PA-ILT-20261001-0011", loc: "Singapore", consent: "", mon: "pcso.ro01, pcso.ro02 (read-only) \u00b7 pcso.live01 (live listening)" };
+  S.v13f.bsp["INT-0008"] = { inst: "Contact Center Provider", lic: "", ltype: "", exp: "", ver: "2026-10-01", term: "2026-10-01 ~ 2029-09-30", pm: "-", code: "", ref: "PA-ILT-20261001-0011", loc: "Singapore", consent: "", mon: [{ acc: "pcso.ro01", type: "Read-only", holder: "(Demo data)" }, { acc: "pcso.ro02", type: "Read-only", holder: "(Demo data)" }, { acc: "pcso.live01", type: "Live Listening", holder: "(Demo data)" }] };
   S.v13f.bsp["INT-0009"] = { inst: "Contact Center Provider", lic: "", ltype: "", exp: "", ver: "2026-10-01", term: "2026-10-01 ~ 2029-09-30", pm: "-", code: "", ref: "PA-ILT-20261001-0012", loc: "Pasig City, Philippines", consent: "" };
   Object.keys(S.v13f.bsp).forEach((k) => { const b = S.v13f.bsp[k]; if (VF_PAYTYPES.indexOf(b.inst) >= 0 && b.agr == null) b.agr = k === "INT-0007" ? "" : k.toLowerCase() + "-agreement-2026.pdf"; });
 })();
@@ -20921,7 +20921,7 @@ function x4IregPost(app) {
     const loc = ccp ? esc(b.loc || "-") : "-";
     const con = ccp ? (x4Abroad(b.loc) ? (b.consent ? `<span class="mono">${esc(b.consent)}</span>` : tag("rose", "Required") + `<div class="tiny" data-v1204="ir-cannot">Cannot be enabled</div>`) : "Not required") : "-";
     [agr, loc, con].forEach((v, n) => lc.insertAdjacentHTML("beforebegin", `<td data-v1204="ir-${["agr", "loc", "con"][n]}">${v}</td>`));
-    if (ccp && b.mon) lc.insertAdjacentHTML("beforeend", `<div class="tiny" data-v1204="ir-mon">PCSO accounts: ${esc(b.mon)}</div>`);
+    if (ccp && b.mon && b.mon.length) lc.insertAdjacentHTML("beforeend", `<div class="tiny" data-v1204="ir-mon">PCSO accounts</div><table class="tiny" data-v1206="ir-mon-tbl"><thead><tr><th>Account</th><th>Account Type</th><th>Holder</th></tr></thead><tbody>${b.mon.map((r) => `<tr><td class="mono">${esc(r.acc)}</td><td>${esc(r.type)}</td><td>${esc(r.holder)}</td></tr>`).join("")}</tbody></table>`);
   });
   const note = app.querySelector("[data-v13f=ir-note]") || tb;
   note.insertAdjacentHTML("afterend", `<p class="tiny" data-v1204="ir-note">SBB No. 02: Contact Center Provider registers the contact-center platform and the contact center outsourcing company (BPO), one entry each; the platform entry also lists the PCSO read-only and live-listening accounts. Service Location is required for them (BPO: where the agents sit; platform: the data storage region). A service location outside the Philippines needs PCSO's written consent uploaded before the entry can be submitted for approval or enabled. Payment entries need the signed Agreement Copy (PDF up to 20 MB): without it they cannot be submitted for approval or enabled; renewal or change needs a new upload; it is reported to Core with the payment institution registration. Commercial operation readiness: before commercial operation every enabled payment entry must have its agreement copy uploaded and approved by PCSO; Core checks "all payment agreements submitted" (6A.2.3).</p>`);
@@ -21165,7 +21165,7 @@ function x4Click(e) {
     const c = X4.cap.find((x) => x.m === id), a = String(f.amt || "").trim();
     if (!/^\d+(\.\d{1,2})?$/.test(a) || Number(a) <= 0) return fail("Enter an amount above 0 with up to two decimals.");
     if (!String(f.ref || "").trim()) return fail("Enter the voucher reference.");
-    c.paid = Math.round((c.paid + Number(a)) * 100) / 100; if (c.paid >= c.due) c.st = "Paid";
+    c.paid = Math.round((c.paid + Number(a)) * 100) / 100; if (c.paid >= c.due) c.st = "Paid"; (c.refs = c.refs || []).push(String(f.ref).trim());
     x4Aud("PCSO settlement", "Register Capacity Charge payment", c.m, "-", peso2(Number(a)) + " \u00b7 " + f.ref, "Transaction");
     S.modal = null; X4.f = {}; X4.err = ""; toast("Payment registered."); render(); return;
   }
