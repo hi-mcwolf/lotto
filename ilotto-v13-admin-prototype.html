@@ -21215,6 +21215,233 @@ document.addEventListener("change", x4Input, true);
 /* the sign-in page was drawn before this block */
 if (!S.authed) render();
 /* ===== V13-1204 END ===== */
+/* ===== V13-1205 block: product answers to SBB-PQ (I-Lotto items) on the I-Lotto Administration Portal (tools/b1205pq/SPEC.md, option (a) everywhere) =====
+   Injected by patch_v1205.py right after the V13-1204 block. Acts start with "v1205-" (one window capture listener at the end). State S.v1205.
+   PQ18 Stop-selling attribution: Contractor / Third Party / Core Or PCSO / Planned Maintenance / Excluded Event (force majeure is an Excluded Event;
+        the excluded category is decided by Core, I-Lotto only estimates).
+   PQ22 Support ticket write-back failed: Resend per item (Operations, audited); player support platform alerts (Platform API Unavailable,
+        Write-back Backlog, Webhook Signature Failure, SSO Failure) in the alert catalog, sent to Operations and the operations on-call list.
+   PQ24 Support transfer returned with More Information Needed: when the agent transfers it back, Result Due is recalculated (2 working days again).
+   PQ26 Integration register Service Location = Country (ISO 3166-1 alpha-2 drop-down) + City Or Region (text); PCSO written consent when country is not PH.
+   PQ27 Contact channel Service Language = multi-select Filipino / English, both selected by default.
+   PQ32 Player profile Complaint Register tab is read-only: earlier (V1.2) records only, no new complaint, no status change.
+   PQ41 Balance write-off cannot be started while part of the prize balance is frozen by a Prize Payment Hold; the deletion pre-check counts it.
+   Demo data throughout; UI text English only. */
+if (!S.v1205) S.v1205 = { f: {}, err: "", pal: [], lang: null, langId: null };
+const X5 = S.v1205;
+const X5_TAG = "(SBB-PQ, 2026-12-05)";
+
+/* ---------------- PQ18 stop-selling attribution ---------------- */
+X4_SSE_ATTR.splice(0, X4_SSE_ATTR.length, "Contractor", "Third Party", "Core Or PCSO", "Planned Maintenance", "Excluded Event");
+X4.sse.forEach((e) => { if (/^Excluded Event/.test(e.attr)) e.attr = "Excluded Event"; });
+const X5_SSE_NOTE = "Attribution values: Contractor, Third Party, Core Or PCSO, Planned Maintenance, Excluded Event. Force majeure and the other exclusions of SCC 4.L.a.viii are recorded as Excluded Event; the excluded category itself is decided by Core (6A.15.7) and I-Lotto only estimates.";
+function x5SsePost(app, mh) {
+  const n = app.querySelector("[data-v1204=sse-note]"); if (n && !n.querySelector("[data-v1205=sse-attr]")) n.insertAdjacentHTML("beforeend", ` <span data-v1205="sse-attr">${X5_SSE_NOTE}</span>`);
+  if (S.modal && S.modal.type === "v1204-sse") { const p = mh.querySelector(".modal p.tiny"); if (p && !mh.querySelector("[data-v1205=sse-m]")) p.insertAdjacentHTML("afterend", `<p class="tiny" data-v1205="sse-m">${X5_SSE_NOTE}</p>`); }
+}
+
+/* ---------------- PQ22 write-back failed: Resend; platform alerts ---------------- */
+function x5WbfPost(mh) {
+  if (!S.modal || S.modal.type !== "v1204-wbf") return;
+  const t = mh.querySelector(".modal table"); if (!t || t.querySelector("[data-v1205=wbf-th]")) return;
+  const hr = t.querySelector("thead tr"); if (hr) hr.insertAdjacentHTML("beforeend", `<th data-v1205="wbf-th"></th>`);
+  const ops = demoAll() || x4Role() === "ops";
+  t.querySelectorAll("tbody tr[data-v1204-wbf]").forEach((tr) => tr.insertAdjacentHTML("beforeend", `<td class="row-actions">${x4Btn("v1205-wbf-resend", "Resend", { cls: "btn-primary", id: tr.dataset.v1204Wbf, dis: ops ? "" : "Only Operations can resend." })}</td>`));
+  const p = mh.querySelector(".modal p.tiny"); if (p) p.insertAdjacentHTML("afterend", `<p class="tiny" data-v1205="wbf-note">Resend writes the result to the support ticket again at once; every resend is written to the audit log (module Player Support Sidebar). If it still fails, the item stays here. ${X5_TAG}</p>`);
+  if (!X4.wbf.length) { const b = mh.querySelector(".modal table"); if (b) b.insertAdjacentHTML("afterend", `<p class="tiny" data-v1205="wbf-empty">Nothing left to resend.</p>`); }
+}
+const X5_PAL = [ /* [alert, trigger, severity, platform source] (product proposed) */
+  ["Platform API Unavailable", "Calls from I-Lotto to the contact-center platform API fail; the sidebar is unavailable and write-backs wait for retry", "P2", "Integration log (contact-center platform)"],
+  ["Write-back Backlog", "Write-backs waiting for retry pile up above the backlog threshold (Demo: 50 tickets or the oldest waiting more than 1 hour)", "P2", "Integration log, write-back retry queue"],
+  ["Webhook Signature Failure", "A platform webhook (ticket or call event) fails the signature check and is rejected", "P2", "Integration log, API security checks"],
+  ["SSO Failure", "Sign-in from the platform to the sidebar fails (SAML assertion invalid, expired or not signed)", "P2", "Security log (Support SSO)"]
+];
+const X5_PAL_TO = "Operations Specialist and the operations on-call list";
+function x5PalCard() {
+  const rows = X5_PAL.map((r, i) => `<tr data-v1205-pal="${esc(r[0])}"><td>${r[0]}</td><td class="tiny">${r[1]}</td><td class="tiny">${r[3]}</td><td>${tag("warn", r[2])}</td><td class="tiny">${X5_PAL_TO}</td><td class="row-actions">${x4Btn("v1205-pal-raise", "Demo: raise", { arg: String(i) })}</td></tr>`);
+  const last = X5.pal.slice(0, 4).map((a) => `<li class="tiny" data-v1205="pal-raised">${esc(a.at)} \u00b7 ${esc(a.name)} \u00b7 sent to ${X5_PAL_TO}</li>`).join("");
+  return `<div class="card" data-v1205="pal" style="margin-top:12px"><h4>Alert Catalog \u00b7 Player support platform</h4>
+    <p class="tiny">The I-Lotto sidebar runs inside the third-party contact-center platform. These platform alerts are part of the I-Lotto alert catalog and go to ${X5_PAL_TO} by e-mail and as a dashboard to-do; they are handled like other operational alerts and written to the Audit log. ${X5_TAG} ${v13Demo()}</p>
+    ${table(["Alert", "Trigger", "Platform Source", "Severity", "Notified", ""], rows)}${last ? `<ul style="margin:6px 0 0 16px;padding:0">${last}</ul>` : ""}</div>`;
+}
+function x5PalPost(app) {
+  if (S.page !== "audit") return;
+  const cat = app.querySelector("[data-p=sec-cat]"); if (!cat || app.querySelector("[data-v1205=pal]")) return;
+  cat.insertAdjacentHTML("afterend", x5PalCard());
+}
+const x5Todos0 = v13Todos;
+v13Todos = function () {
+  const L = x5Todos0.apply(this, arguments);
+  const r = x4MyRole();
+  if (X5.pal.length && (demoAll() || r === "ops")) L.push({ act: "v1205-pal-open", arg: "pal", title: "Player support platform alert", sub: X5.pal.map((a) => a.name + " \u00b7 " + a.at).slice(0, 2).join(", ") + " \u00b7 also sent to the operations on-call list", pri: "P2", v1205: 1 });
+  return L;
+};
+function x5PalModal() {
+  return dialog("Player support platform alerts", `<p class="tiny">Raised alerts, newest first. Sent to ${X5_PAL_TO}. ${v13Demo()}</p>
+    ${table(["Raised At", "Alert", "Trigger"], X5.pal.map((a) => `<tr data-v1205-palrow="${esc(a.name)}"><td class="mono">${esc(a.at)}</td><td>${esc(a.name)}</td><td class="tiny">${esc(a.trig)}</td></tr>`))}`,
+    `${x4Btn("close", "Close")}`);
+}
+
+/* ---------------- PQ24 transfer returned and transferred back: Result Due recalculated ---------------- */
+x4Due = function (t) { return x4AddWorkDays(t.resubAt || t.at, 2); };
+function x5TrPost(mh) {
+  if (!S.modal || S.modal.type !== "v1204-tr") return;
+  mh.querySelectorAll("[data-v1204-tr]").forEach((card) => {
+    const t = X4.tr.find((x) => x.id === card.dataset.v1204Tr); if (!t || card.querySelector("[data-v1205^=tr-]")) return;
+    if (t.st === "More Information Needed") card.insertAdjacentHTML("beforeend", `<div class="banner" data-v1205="tr-back" style="margin-top:6px">Back in the sidebar: the agent adds the information and transfers it back. Result Due is then recalculated (2 working days from the transfer back). <div class="row-actions" style="margin-top:6px">${x4Btn("v1205-tr-resub", "Demo: agent adds the information and transfers it back", { id: t.id })}</div></div>`);
+    if (t.resubAt && t.st === "Open") card.insertAdjacentHTML("beforeend", `<p class="tiny" data-v1205="tr-resub">Returned with More Information Needed${t.prev ? " (" + esc(t.prev.note) + ", " + esc(t.prev.by) + " " + esc(t.prev.at) + ")" : ""}; transferred back at <span class="mono">${esc(t.resubAt)}</span>. Result Due recalculated: <b class="mono" data-v1205="tr-due">${x4Due(t)}</b> (2 working days from the transfer back). ${X5_TAG}</p>`);
+  });
+}
+
+/* ---------------- PQ26 Service Location: country + city or region ---------------- */
+const X5_CC = [ /* ISO 3166-1 alpha-2 (Demo: shortened list; production uses the full list) */
+  ["PH", "Philippines"], ["AU", "Australia"], ["CA", "Canada"], ["CN", "China"], ["HK", "Hong Kong"], ["IN", "India"], ["ID", "Indonesia"], ["IE", "Ireland"],
+  ["JP", "Japan"], ["KR", "Korea, Republic of"], ["MY", "Malaysia"], ["NL", "Netherlands"], ["SG", "Singapore"], ["TW", "Taiwan"], ["TH", "Thailand"],
+  ["AE", "United Arab Emirates"], ["GB", "United Kingdom"], ["US", "United States"], ["VN", "Viet Nam"]
+];
+function x5CcName(cc) { const r = X5_CC.find((x) => x[0] === cc); return r ? r[1] : ""; }
+function x5LocSplit(loc) {
+  const s = String(loc || "").trim(); if (!s) return { cc: "", city: "" };
+  const k = s.lastIndexOf(","), last = (k >= 0 ? s.slice(k + 1) : s).trim(), city = k >= 0 ? s.slice(0, k).trim() : "";
+  const r = X5_CC.find((x) => x[1].toLowerCase() === last.toLowerCase() || x[0] === last.toUpperCase());
+  return r ? { cc: r[0], city: city || (k < 0 ? r[1] : "") } : { cc: "", city: s };
+}
+function x5Loc(cc, city) { const c = String(city || "").trim(); return cc && c ? c + ", " + x5CcName(cc) : ""; }
+x4Abroad = function (loc) { const s = x5LocSplit(loc); return !!s.cc && s.cc !== "PH"; };
+(function x5IregSeed() { const b = S.v13f.bsp["INT-0008"]; if (b && b.loc === "Singapore") b.loc = "Singapore, Singapore"; })();
+function x5IrPost(app, mh) {
+  if (S.page === "sys" && S.tab.sys === "ireg") {
+    app.querySelectorAll("td[data-v1204=ir-loc]").forEach((td) => { if (td.dataset.v1205) return; const tx = td.textContent.trim(); if (tx === "-" || !tx) return; const s = x5LocSplit(tx); td.dataset.v1205 = "1"; td.innerHTML = `${esc(s.city || "-")}<div class="tiny mono" data-v1205="ir-cc">${esc(s.cc || "?")}</div>`; });
+    const n = app.querySelector("[data-v1204=ir-note]"); if (n && !n.querySelector("[data-v1205=ir-note]")) n.insertAdjacentHTML("beforeend", ` <span data-v1205="ir-note">Service Location is entered as Country (drop-down of ISO 3166-1 two-letter codes) plus City Or Region (text); when the country is not PH, PCSO's written consent must be uploaded before the entry can be submitted for approval or enabled. ${X5_TAG}</span>`);
+  }
+  if (!S.modal || S.modal.type !== "v13f-ir") return;
+  const inp = mh.querySelector("input[data-v1204=ir-loc]"); if (!inp) return;
+  const f = S.v13f.f, b = S.v13f.bsp[S.modal.id] || {}, s = x5LocSplit(f.loc != null ? f.loc : b.loc);
+  const cc = f.cc != null ? f.cc : s.cc, city = f.city != null ? f.city : s.city;
+  const lb = inp.previousElementSibling; if (lb && lb.tagName === "LABEL") lb.remove();
+  inp.outerHTML = `<div data-v1205="ir-loc"><label class="f">Service Location \u00b7 Country (Contact Center Provider)</label><select data-v1205ff="cc"><option value="">Select a country</option>${X5_CC.map((x) => `<option value="${x[0]}" ${cc === x[0] ? "selected" : ""}>${x[0]} \u00b7 ${esc(x[1])}</option>`).join("")}</select>
+    <label class="f">Service Location \u00b7 City Or Region</label><input data-v1205ff="city" value="${esc(city)}" maxlength="100" placeholder="Pasig City" />
+    <p class="tiny" data-v1205="ir-loc-hint">BPO: where the agents sit; platform: the data storage region. A country other than PH needs PCSO's written consent.</p></div>`;
+}
+
+/* ---------------- PQ27 contact channel Service Language ---------------- */
+const X5_LANGS = ["Filipino", "English"];
+function x5LangOf(r) { const L = String(r && r.lang || "Filipino, English").split(/\s*,\s*/).filter((x) => X5_LANGS.indexOf(x) >= 0); return L; }
+function x5LangPost(mh) {
+  if (!S.modal || S.modal.type !== "rc_help" || S.modal.csv) return;
+  const it = rcHelpItem(S.modal.id); if (!it || it[0] !== "contact") return;
+  if (X5.langId !== S.modal.id) { X5.langId = S.modal.id; X5.lang = x5LangOf(it[1]); }
+  const p = mh.querySelector("[data-v1204=cc-24]"); if (!p || mh.querySelector("[data-v1205=cc-lang]")) return;
+  p.textContent = "Available 24 hours a day, every day";
+  p.insertAdjacentHTML("afterend", `<label class="f">Service Language</label><div data-v1205="cc-lang">${X5_LANGS.map((l) => `<label style="display:inline-flex;gap:6px;align-items:center;margin-right:14px"><input type="checkbox" data-v1205lang="${l}" ${X5.lang.indexOf(l) >= 0 ? "checked" : ""} style="width:auto;margin:0" />${l}</label>`).join("")}</div><p class="tiny" data-v1205="cc-lang-hint">Multi-select; both are selected by default. ${X5_TAG}</p>`);
+}
+const x5HelpAct0 = rcHelpAct;
+rcHelpAct = function (act, arg, id) {
+  if (act === "rc-help-edit") X5.langId = null;
+  const it = act === "rc-help-ok" && id !== "CSV" ? rcHelpItem(id) : null;
+  if (!it || it[0] !== "contact") return x5HelpAct0.apply(this, arguments);
+  const L = X5.langId === id && X5.lang ? X5_LANGS.filter((l) => X5.lang.indexOf(l) >= 0) : x5LangOf(it[1]);
+  if (!L.length) { S.mf.err = "Select at least one service language."; render(); return true; }
+  const n0 = S.rc.helpReqs.length, r = x5HelpAct0.apply(this, arguments);
+  if (S.rc.helpReqs.length > n0) { const q = S.rc.helpReqs[0]; if (q.nr) { const b = (it[1].lang || "Filipino, English"); q.nr.lang = L.join(", "); q.after = rcHelpSummary("contact", q.nr) + " \u00b7 " + q.nr.lang; if (b !== q.nr.lang) q.before = rcHelpSummary("contact", it[1]) + " \u00b7 " + b; } }
+  X5.langId = null;
+  return r;
+};
+
+/* ---------------- PQ32 Complaint Register read-only ---------------- */
+const x5Cmp0 = raComplaints;
+raComplaints = function (p) {
+  const h = x5Cmp0.apply(this, arguments);
+  return v13Tpl(h, (c) => {
+    const bn = c.querySelector(".banner"); if (bn) { bn.setAttribute("data-v1205", "cmp-ro"); bn.textContent = "Read-only: only complaint records registered before player support moved to the contact-center platform are shown. New complaints are support tickets in the contact-center platform; I-Lotto keeps only the ticket number and link, so no complaint is registered or changed here."; }
+    c.querySelectorAll("[data-act=ra-cmp-open]").forEach((b) => { const row = b.closest(".row-actions"); if (row) row.remove(); else b.remove(); });
+    c.querySelectorAll("[data-act=ra-cmp-next]").forEach((b) => b.remove());
+    if (!c.querySelector("tbody tr[data-cmp]")) { const t = c.querySelector("table"); if (t) t.insertAdjacentHTML("afterend", `<p class="tiny" data-v1205="cmp-none">No earlier complaint records for this player.</p>`); }
+  });
+};
+
+/* ---------------- PQ41 frozen prize blocks the balance write-off ---------------- */
+X5.pfrz = X5.pfrz || { "PL-104266": 1842.10 }; /* Demo data: Enzo Villanueva holds a credited prize of the held draw L649-20261008-2 */
+function x5Frz(pid) { return Object.keys(X4.hold).some((k) => x4Hold(k)) ? Number(X5.pfrz[pid] || 0) : 0; }
+const X5_WO_MSG = (a) => `${peso2(a)} of the prize balance is frozen by a Prize Payment Hold. Balance write-off cannot be started until PCSO releases it.`;
+function x5WoPost(app, mh) {
+  if (S.page === "players" && S.playerId) {
+    const fz = x5Frz(S.playerId), b = app.querySelector("[data-act=wo-open]");
+    if (fz > 0 && b && !app.querySelector("[data-v1205=wo-frz]")) { b.setAttribute("data-act", "v1205-wo-blocked"); b.setAttribute("data-orig", "wo-open"); b.classList.add("is-disabled"); b.style.opacity = ".55"; b.title = X5_WO_MSG(fz); b.insertAdjacentHTML("afterend", `<span class="tiny" data-v1205="wo-frz" style="margin-left:6px">Frozen ${peso2(fz)} (Prize Payment Hold)</span>`); }
+  }
+  if (S.modal && S.modal.type === "pdel" && x5Frz(S.modal.id) > 0 && !mh.querySelector("[data-v1205=pdel-frz]")) {
+    const fz = x5Frz(S.modal.id);
+    const pr = [...mh.querySelectorAll(".modal td")].find((td) => td.textContent.trim() === "Prize balance"); if (pr) pr.parentElement.insertAdjacentHTML("afterend", `<tr data-v1205="pdel-frz-row"><td>Of which frozen (Prize Payment Hold)</td><td class="mono">${peso2(fz)}</td></tr>`);
+    const btn = mh.querySelector("[data-act=pdel-confirm]"); const host = btn ? btn.closest(".modal") : mh.querySelector(".modal");
+    const msg = `<p class="err" data-v1205="pdel-frz">Cannot delete: ${peso2(fz)} of the prize balance is frozen by a Prize Payment Hold. It counts as a wallet balance above \u20b10.00 and cannot be written off until PCSO releases it.</p>`;
+    const anchor = [...mh.querySelectorAll(".modal p, .modal div")].find((x) => /^Cannot delete:/.test(x.textContent.trim()));
+    if (anchor) anchor.insertAdjacentHTML("beforebegin", msg); else if (host) { const t = host.querySelector("table"); if (t) t.insertAdjacentHTML("afterend", msg); }
+    if (btn) { btn.setAttribute("data-orig", btn.dataset.act); btn.setAttribute("data-act", "v1205-pdel-blocked"); }
+  }
+}
+
+/* ---------------- modals, render hook, clicks, inputs ---------------- */
+const x5Modal0 = renderModal;
+renderModal = function () {
+  if (S.modal && S.modal.type === "v1205-pal") return x5PalModal();
+  return x5Modal0.apply(this, arguments);
+};
+const x5Render0 = render;
+render = function () {
+  const r = x5Render0.apply(this, arguments);
+  if (!S.authed) return r;
+  const app = document.getElementById("app"); if (!app) return r;
+  const mh = document.getElementById("modal-host") || document.body;
+  [() => x5SsePost(app, mh), () => x5WbfPost(mh), () => x5PalPost(app), () => x5TrPost(mh), () => x5IrPost(app, mh), () => x5LangPost(mh), () => x5WoPost(app, mh)].forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+  return r;
+};
+function x5Click(e) {
+  const el = e.target.closest && e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act;
+  if ((act === "wo-open" || act === "wo-confirm") && el.dataset.id && x5Frz(el.dataset.id) > 0) { e.stopPropagation(); e.preventDefault(); toast(X5_WO_MSG(x5Frz(el.dataset.id))); return; }
+  if (!act || act.indexOf("v1205-") !== 0) return;
+  e.stopPropagation(); e.preventDefault(); if (el.disabled) return;
+  const id = el.dataset.id, arg = el.dataset.arg;
+  if (act === "v1205-wo-blocked") { toast(X5_WO_MSG(x5Frz(S.playerId || id))); return; }
+  if (act === "v1205-pdel-blocked") { toast("Cannot delete: part of the prize balance is frozen by a Prize Payment Hold."); return; }
+  if (act === "v1205-wbf-resend") {
+    const w = X4.wbf.find((x) => x.ticket === id); if (!w) return;
+    if (!(demoAll() || x4Role() === "ops")) { toast("Only Operations can resend."); return; }
+    X4.wbf = X4.wbf.filter((x) => x !== w);
+    x4Aud(X4_MOD, "Write-back Resent", "Ticket " + w.ticket + " \u00b7 " + w.ref, "Failed", w.action + " written to the ticket (manual resend)");
+    toast("Resent. " + w.action + " written to ticket " + w.ticket + "."); render(); return;
+  }
+  if (act === "v1205-pal-raise") {
+    const r = X5_PAL[+arg]; if (!r) return;
+    X5.pal.unshift({ name: r[0], trig: r[1], at: a2NowFull().slice(0, 16) });
+    x4Aud("Audit log", "Platform alert raised", r[0], "-", "P2 \u00b7 sent to " + X5_PAL_TO, "Security");
+    toast(r[0] + " alert raised and sent to " + X5_PAL_TO + "."); render(); return;
+  }
+  if (act === "v1205-pal-open") { S.modal = { type: "v1205-pal" }; render(); return; }
+  if (act === "v1205-tr-resub") {
+    const t = X4.tr.find((x) => x.id === id); if (!t) return;
+    t.prev = t.res; t.res = null; t.st = "Open"; t.resubAt = a2NowFull().slice(0, 16); X4.done = null;
+    x4Aud(X4_MOD, "Transferred Back", t.id + " \u00b7 ticket " + t.ticket, "More Information Needed", "Open \u00b7 Result Due " + x4Due(t));
+    toast("Transferred back. Result Due " + x4Due(t) + "."); render(); return;
+  }
+}
+window.addEventListener("click", x5Click, true);
+function x5Input(e) {
+  const el = e.target; if (!el || !el.dataset) return;
+  if (el.dataset.v1205ff && S.modal && S.modal.type === "v13f-ir") {
+    const f = S.v13f.f, b = S.v13f.bsp[S.modal.id] || {}, s = x5LocSplit(f.loc != null ? f.loc : b.loc);
+    if (f.cc == null) f.cc = s.cc; if (f.city == null) f.city = s.city;
+    f[el.dataset.v1205ff] = el.value; f.loc = x5Loc(f.cc, f.city);
+    if (e.type === "change") render();
+    return;
+  }
+  if (el.dataset.v1205lang && e.type === "change") { const l = el.dataset.v1205lang; X5.lang = (X5.lang || []).filter((x) => x !== l); if (el.checked) X5.lang.push(l); return; }
+}
+document.addEventListener("input", x5Input, true);
+document.addEventListener("change", x5Input, true);
+/* the sign-in page was drawn before this block */
+if (!S.authed) render();
+/* ===== V13-1205 END ===== */
 </script>
 <!--SKIN:START-->
 <style id="skin-css">

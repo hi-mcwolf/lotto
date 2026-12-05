@@ -73,7 +73,16 @@ table.t{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}table.
    Left: illustrative third-party contact-center agent desktop (not I-Lotto scope). Right: the I-Lotto sidebar embedded in it.
    Every sidebar action writes an internal note back to the left ticket and a row in History; History rows carry the write-back status.
    Batch 1204b: own-account block (6B.15.3), 15-minute idle expiry with a demo fast-forward (6B.15.3), cross-ticket fraud alert after
-   5 failed verifications of one player in 24 hours (6B.15.4 rule 1; History action Fraud Alert Raised). */
+   5 failed verifications of one player in 24 hours (6B.15.4 rule 1; History action Fraud Alert Raised).
+   Batch 1205PQ (product answers to SBB-PQ, option (a)): PQ23 Complaint Resolution Breached auto-escalates with the rule-3 summary; the fraud
+   alert is written only to the ticket of the 5th failure and its payload lists every ticket. PQ25 test-contact flag (Test / PCSO Test Contact)
+   from the platform, not counted in Monthly Counts (DEV toggle). PQ30 a CCC manual escalation stops the queued upstream report. PQ31 Escalate
+   to PCSO and Record Manual Escalation work before verification (no unique player ID sent); Submit Self-Exclusion and Transfer need Passed.
+   PQ34 no ID number in the summary; payment accounts only as last 4 in transaction rows. PQ35 a Passed result is valid at most 4 hours (expiry
+   shown); the knowledge check uses successful transactions only and is unavailable (not counted) when a factor is missing; a number confirmed
+   reassigned gets no code but the same message. PQ36 code and knowledge-check failures count together per ticket; an unregistered number is
+   counted on the ticket only and never locks a player. PQ37 the player enters the code on the I-Lotto page Verify for Player Support opened
+   from the SMS link (or the IVR on calls), never in the chat; the sidebar shows Code sent by SMS link. */
 const NOW0 = Date.parse("2027-01-22T10:04:00+08:00");
 let clockOff = 0;
 function nowMs() { return NOW0 + clockOff; }
@@ -84,7 +93,7 @@ const SENS = /(?<![A-Za-z0-9+-])\d(?:[\s-]?\d){11,18}(?![A-Za-z0-9])/; /* a full
 const PLAYER = { /* Demo data: the registered player behind +63 917 123 4567 and the chat token */
   pid: "PL-104482", upid: "UP-000104482", name: "Juan Dela Cruz", kyc: "Verified", acct: "Active", restr: "-", bet: 1250.00, prize: 8600.00, frozen: 600.00,
   idLast4: "1234", pay: "GCash \u2022\u2022\u2022\u2022 5678", dob: "1990-05-14", lastAmt: "500.00", lastDate: "2027-01-20", excl: "None", mobile: "+63 917 123 4567",
-  txns: [["2027-01-21 20:12", "Bet", "ILT-TKT2027012120120044", "\u20b150.00", "Grand Lotto 6/55 \u00b7 Awaiting Draw"], ["2027-01-20 18:02", "Top-up", "DEP-20270120-0912", "\u20b1500.00", "GCash \u00b7 Credited"], ["2027-01-19 21:40", "Prize", "ILT-TKT2027011718021100231", "\u20b1600.00", "Under review"], ["2027-01-18 09:15", "Withdrawal", "WDR-20270118-0031", "\u20b12,000.00", "Paid"], ["2027-01-16 19:30", "Bet", "ILT-TKT2027011619300012", "\u20b1100.00", "Lotto 6/42 \u00b7 Not won"], ["2027-01-15 08:05", "Top-up", "DEP-20270115-0400", "\u20b1300.00", "Maya \u00b7 Credited"]]
+  txns: [["2027-01-21 20:12", "Top-up", "DEP-20270121-0950", "\u20b11,000.00", "GCash \u2022\u2022\u2022\u2022 5678 \u00b7 Failed"], ["2027-01-20 18:02", "Top-up", "DEP-20270120-0912", "\u20b1500.00", "GCash \u2022\u2022\u2022\u2022 5678 \u00b7 Credited"], ["2027-01-19 21:40", "Prize", "ILT-TKT2027011718021100231", "\u20b1600.00", "Under review"], ["2027-01-18 09:15", "Withdrawal", "WDR-20270118-0031", "\u20b12,000.00", "GCash \u2022\u2022\u2022\u2022 5678 \u00b7 Paid"], ["2027-01-16 19:30", "Bet", "ILT-TKT2027011619300012", "\u20b1100.00", "Lotto 6/42 \u00b7 Not won"], ["2027-01-15 08:05", "Top-up", "DEP-20270115-0400", "\u20b1300.00", "Maya \u2022\u2022\u2022\u2022 9012 \u00b7 Credited"]]
 };
 const SCN = {
   chat: { label: "Logged-in chat", ticket: "00012345", contact: "CHT-5512090", channel: "Live Chat", lang: "English", received: "2027-01-22 10:02:14", category: "Wallet", type: "Inquiry", caller: "", token: true, flag: false, sugg: "" },
@@ -98,18 +107,21 @@ const TEAMS = ["Operations Specialist", "Finance Reviewer", "Identity Reviewer",
 const RTYPES = ["Release ID Number", "Register New Contact", "Payment Query", "KYC Query", "Responsible Gaming Query", "Other"];
 const LOCK_N = 3; /* Verification Lockout Attempts (6B.13.4 default) */
 const IDLE_MS = 15 * 60000; /* the sidebar session follows the platform session and expires after 15 minutes idle (6B.15.3) */
+const VALID_MS = 4 * 3600000; /* a Passed result is valid for this contact and at most 4 hours (PQ35) */
 const FRAUD_N = 5; /* 5 failed verifications of one player across tickets within 24 hours raise a fraud monitoring alert (6B.15.4 rule 1) */
 const SSO = { agent: { acct: "agent_santos", email: "ria.santos@cc-bpo.example.ph" }, sup: { acct: "sup_dizon", email: "mark.dizon@cc-bpo.example.ph" } }; /* Demo data: platform SSO assertion */
 /* Demo data: failed support verifications of the demo player on other tickets in the last 24 hours (kept across scenarios = tickets) */
 const PFAIL = [{ at: Date.parse("2027-01-21T16:40:00+08:00"), ticket: "00012290" }, { at: Date.parse("2027-01-21T21:05:00+08:00"), ticket: "00012301" }];
 let fraudRaised = null, realLast = Date.now();
+let PLOCK = 0; /* player-level lock after a registered player's failures (PQ36); an unregistered number locks only its ticket */
+const TESTF = ["", "Test", "PCSO Test Contact"]; /* platform test labels passed in the ticket context (PQ25) */
 let S;
 function fresh(scn) {
   const c = SCN[scn];
   S = { scn, c, role: "agent", core: true, api: true, tab: "verify", f: { method: c.token ? "Session" : "OTP", mobile: c.caller }, err: "", ok: "",
     ver: "Not Verified", vmethod: "", stepup: false, otpSent: false, otpAt: 0, otpFailedSend: false, kbaOpen: false, fails: 0, lockUntil: 0,
     form: null, confirm: null, hist: [], notes: [], wb: { res: "Not Verified", method: "", pref: "", se: "", core: "", esc: "", tr: "" },
-    se: null, esc: null, trs: [], verAt: 0, sumViewed: false, seWarned: false, closed: false, noTicket: false, own: false, ownBlocked: false, expired: false, lastAct: nowMs() };
+    se: null, esc: null, trs: [], verAt: 0, test: "", noIdNo: false, ported: false, kbaNa: false, sumViewed: false, seWarned: false, closed: false, noTicket: false, own: false, ownBlocked: false, expired: false, lastAct: nowMs() };
   S.notes.push({ at: c.received, by: "Platform", text: "Ticket created \u00b7 channel " + c.channel + (c.flag ? " \u00b7 Escalation Required (suggested: " + c.sugg + ")" : "") });
 }
 fresh("chat");
@@ -143,7 +155,7 @@ function viewDesk() {
       <div class="msg p">Player: My GCash top-up yesterday is not in my balance. Also I want to stop playing for a while.</div></div>
       <div class="row" style="margin-top:8px"><input disabled placeholder="Type a reply (illustrative)" /><button class="gbtn" disabled>Send</button></div></div>`
     : `<div class="box"><h3>Call</h3><div class="call" data-desk="call"><div class="big">${esc(c.caller)}</div><div>Inbound \u00b7 ${esc(c.lang)} \u00b7 00:02:14 \u00b7 recording on</div><div class="tiny">IVR played: calls are recorded. We will never ask for your password, PIN or one-time password.</div><div class="row"><button class="gbtn" disabled>Hold</button><button class="gbtn" disabled>Mute</button><button class="gbtn" disabled>Transfer</button><button class="gbtn" disabled>End call</button></div></div></div>`;
-  const tf = [["Ticket No.", c.ticket], ["Contact ID", c.contact], ["Channel", c.channel], ["Received At", c.received], ["Category", c.category], ["Case Type", c.type], ["Language", c.lang], ["Caller Number / Sender Email", c.caller || "-"], ["Escalation Required", c.flag ? "Yes \u00b7 " + c.sugg : "No"], ["Status", S.closed ? "Solved" : "Open"]];
+  const tf = [["Ticket No.", c.ticket], ["Contact ID", c.contact], ["Channel", c.channel], ["Received At", c.received], ["Category", c.category], ["Case Type", c.type], ["Language", c.lang], ["Caller Number / Sender Email", c.caller || "-"], ["Escalation Required", c.flag ? "Yes \u00b7 " + c.sugg : "No"], ["Status", S.closed ? "Solved" : "Open"], ["Test Contact", S.test || "-"]];
   const wb = [["Verification Result", S.wb.res], ["Verification Method", S.wb.method || "-"], ["Player Reference", S.wb.pref || "-"], ["Self-Exclusion", S.wb.se || "-"], ["Core Case ID", S.wb.core || "-"], ["Escalation Status", S.wb.esc || "-"], ["Transfer Status", S.wb.tr || "-"]];
   return `<section class="desk" data-desk="root"><h2>Third-party contact-center agent desktop</h2><div class="note">Illustrative wireframe, not I-Lotto scope: the contact-center platform (ticketing, telephony, chat, recording) is a third-party product. Only the panel on the right is I-Lotto.</div>
     <div class="grid"><div>${comm}
@@ -170,36 +182,42 @@ function viewSidebar() {
   return `<aside class="sb" data-sb="root"><div class="sb-head"><div class="ti" data-sb="title">I-Lotto \u00b7 Ticket ${esc(c.ticket)} \u00b7 ${esc(c.channel)} \u00b7 ${esc(c.lang)}</div><div class="tiny" style="color:#c9d6f2">${sup ? "sup_dizon \u00b7 Player Support Supervisor" : "agent_santos \u00b7 Player Support Agent"} \u00b7 <span data-sb="sso">${esc(SSO[sup ? "sup" : "agent"].email)}</span> \u00b7 verification procedure v1</div></div>
     <div class="sb-warn" data-sb="never">Never ask the player for a password, PIN or one-time password.</div>
     <div class="tabs">${tabBtn("verify", "Verify")}${tabBtn("player", "Player")}${tabBtn("actions", "Actions")}${tabBtn("history", "History")}${sup ? tabBtn("counts", "Monthly Counts") : ""}</div>
+    ${S.test ? `<div class="banner" data-sb="testc" style="margin:8px 12px 0">Test contact (${esc(S.test)}): not counted in Monthly Counts.</div>` : ""}
     ${S.wbMsg ? `<div class="banner amber" data-sb="wbmsg" style="margin:8px 12px 0">${esc(S.wbMsg)}</div>` : ""}
     ${S.seWarnShow ? `<div class="banner amber" data-sb="sewarn" style="margin:8px 12px 0">Identity verified more than 15 minutes ago and no self-exclusion submitted yet. Submit it in this contact (the supervisor is notified).</div>` : ""}
     <div class="pane" data-sb="pane">${body}</div></aside>`;
 }
+function validUntil() { return S.verAt ? fmt(S.verAt + VALID_MS).slice(0, 16) : ""; }
+function verExpire() { if (S.ver === "Passed" && S.verAt && nowMs() - S.verAt >= VALID_MS) { S.ver = "Not Verified"; S.vmethod = ""; S.stepup = false; S.stepSent = false; S.otpSent = false; act("Verification", "Expired \u00b7 4 hours after Passed", "-", { res: "Expired", method: "" }); S.verAt = 0; return true; } return false; }
+function plocked() { return PLOCK > nowMs(); }
 function vStatus() {
   if (locked()) return `<span class="tag rose" data-sb="vstatus">Locked</span>`;
-  return `<span class="tag ${S.ver === "Passed" ? "ok" : S.ver === "Failed" ? "rose" : "warn"}" data-sb="vstatus">${S.ver}</span>${S.vmethod ? ` <span class="tiny">\u00b7 ${esc(S.vmethod)}${S.stepup ? " + step-up OTP" : ""}</span>` : ""}`;
+  return `<span class="tag ${S.ver === "Passed" ? "ok" : S.ver === "Failed" ? "rose" : "warn"}" data-sb="vstatus">${S.ver}</span>${S.vmethod ? ` <span class="tiny">\u00b7 ${esc(S.vmethod)}${S.stepup ? " + step-up OTP" : ""}</span>` : ""}${S.ver === "Passed" && S.verAt ? ` <span class="tiny" data-sb="vuntil">\u00b7 valid until ${validUntil().slice(11)}</span>` : ""}`;
 }
 function viewVerify() {
-  const f = S.f, c = S.c, methods = [["Session", c.token, "only with a valid player token"], ["OTP", true, ""], ["Knowledge Check", S.kbaOpen, "after the code could not be sent or the player cannot receive it"]];
+  const f = S.f, c = S.c, methods = [["Session", c.token, "only with a valid player token"], ["OTP", true, ""], ["Knowledge Check", S.kbaOpen && !S.noIdNo, S.noIdNo ? "unavailable for this player: ID number not on file" : "after the code could not be sent or the player cannot receive it"]];
   let h = `<div class="row" style="justify-content:space-between"><b>Verification</b>${vStatus()}</div>
-    <p class="tiny">Verify before disclosing account details or acting on the account; general questions (game rules, draw times) need no verification. The result counts only for this contact (${esc(c.contact)}). The code is entered only by the player (player app, SMS link or the platform IVR); you only see the result.</p>`;
+    <p class="tiny">Verify before disclosing account details or acting on the account; general questions (game rules, draw times) need no verification. The result counts only for this contact (${esc(c.contact)}) and for at most 4 hours. The code is entered only by the player: on the I-Lotto page Verify for Player Support opened from the SMS link, or on the phone keypad (platform IVR) for calls; never in the chat. You only see the result. Code and knowledge-check failures count together on this ticket.</p>`;
   if (S.ownBlocked) return h + `<div class="banner rose" data-sb="own">You cannot handle your own account.</div><p class="tiny">The registered e-mail of this player is your SSO e-mail. Hand the ticket to another agent in the platform.</p>`;
+  if (S.kbaNa) h += `<div class="banner amber" data-sb="kba-na">Knowledge check unavailable for this player (ID number not on file). Use the code. This is not counted as a failed attempt.</div>`;
   if (locked()) return h + `<div class="banner rose" data-sb="locked">Support verification of this player is locked for 30 minutes after ${LOCK_N} failed attempts (until ${fmt(S.lockUntil).slice(11, 16)}).</div>`;
   if (passed() && !S.f.reverify) {
-    h += `<div class="banner ok" data-sb="vpassed">Identity verified. ${S.vmethod === "Session" && !S.stepup ? "Submit Self-Exclusion and transfers for Release ID Number or Register New Contact need a step-up check first." : ""}</div>`;
+    h += `<div class="banner ok" data-sb="vpassed">Identity verified. <span data-sb="vexp">Valid for this contact until ${validUntil()} (at most 4 hours).</span> ${S.vmethod === "Session" && !S.stepup ? "Submit Self-Exclusion and transfers for Release ID Number or Register New Contact need a step-up check first." : ""}</div>`;
     if (S.vmethod === "Session" && !S.stepup) h += viewStepUp();
     return h;
   }
   h += `<label class="f">Verification Method</label><div data-sb="methods">${methods.map(([m, on, why]) => `<label style="display:flex;gap:6px;align-items:center;margin:3px 0;${on ? "" : "opacity:.5"}"><input type="radio" name="vm" data-f="method" value="${m}" ${f.method === m ? "checked" : ""} ${on ? "" : "disabled"} style="width:auto" />${m}${!on && why ? ` <span class="tiny">(${why})</span>` : ""}</label>`).join("")}</div>`;
   if (f.method === "Session") {
+    if (plocked()) h += `<p class="tiny" data-sb="plock-sess">The code and the knowledge check of this player are locked until ${fmt(PLOCK).slice(11, 16)} after failed attempts on another ticket; Session verification is not blocked.</p>`;
     h += `<p class="tiny">The platform passed the I-Lotto player token of the signed-in player (valid 10 minutes, signature checked by I-Lotto).</p><div class="row" style="margin-top:8px"><button class="btn p" data-a="verify">Verify</button></div>`;
   } else if (f.method === "OTP") {
     const wait = S.otpSent ? Math.max(0, 60 - Math.floor((nowMs() - S.otpAt) / 1000)) : 0;
     h += `<label class="f">Registered Mobile</label><div class="row"><input data-f="mobile" value="${esc(f.mobile || "")}" placeholder="Mobile number the player gives" /><button class="btn" data-a="send-otp" ${wait ? "disabled" : ""}>Send OTP${wait ? " (" + wait + " s)" : ""}</button></div>`;
-    if (S.otpSent) h += `<p class="okm" data-sb="otp-sent">If this number is registered, a code has been sent.</p><div class="row" style="justify-content:space-between"><span class="tiny" data-sb="otp-wait">Status: Waiting for the player to enter the code</span><button class="btn" data-a="use-kba">Use knowledge check</button></div>
-      <div class="banner" style="margin-top:8px"><b>DEV</b> \u00b7 stands in for the player: ${c.channel === "Hotline" ? "IVR Code Entered event from the platform" : "the player opens the SMS link"}<div class="row" style="margin-top:6px"><button class="btn" data-a="dev-code" data-ok="1">Demo: player enters the right code</button><button class="btn" data-a="dev-code" data-ok="0">Demo: wrong code</button></div></div>`;
+    if (S.otpSent) h += `<p class="okm" data-sb="otp-sent">If this number is registered, a code has been sent.</p><div class="row" style="justify-content:space-between"><span class="tiny" data-sb="otp-wait">Status: ${c.channel === "Hotline" ? "Code sent by SMS \u00b7 the player enters it on the phone keypad (IVR)" : "Code sent by SMS link"} \u00b7 Waiting for the player to enter the code</span><button class="btn" data-a="use-kba">Use knowledge check</button></div>
+      <div class="banner" style="margin-top:8px"><b>DEV</b> \u00b7 stands in for the player: ${c.channel === "Hotline" ? "IVR Code Entered event from the platform" : "the player opens the SMS link and enters the code on the Verify for Player Support page"}${S.otpPorted ? `<div class="tiny" data-sb="dev-ported">No SMS was sent: Core confirmed this number reassigned. The agent sees the same message and switches to the knowledge check.</div>` : `<div class="row" style="margin-top:6px"><button class="btn" data-a="dev-code" data-ok="1">Demo: player enters the right code</button><button class="btn" data-a="dev-code" data-ok="0">Demo: wrong code</button></div>`}</div>`;
     else h += `<p class="tiny">Hotline defaults to the caller number; it can be changed. The number only finds the account; an unregistered number gets the same message and no code.</p><div class="row"><button class="btn" data-a="dev-nosend">Demo: the player cannot receive SMS</button></div>`;
   } else {
-    h += `<p class="tiny">Enter what the player answers; I-Lotto compares it. You never see the stored values. All three must be correct.</p>
+    h += `<p class="tiny">Enter what the player answers; I-Lotto compares it. You never see the stored values. All three must be correct. The latest transaction is the latest successful top-up (credited), withdrawal (accepted and not failed) or bet (ticket issued); failed ones are skipped.</p>
       <label class="f">Registered Mobile</label><input data-f="mobile" value="${esc(f.mobile || "")}" placeholder="Mobile number the player gives" />
       <label class="f">ID Last 4</label><input data-f="id4" value="${esc(f.id4 || "")}" maxlength="4" />
       <label class="f">Date Of Birth</label><input type="date" data-f="dob" value="${esc(f.dob || "")}" />
@@ -210,27 +228,30 @@ function viewVerify() {
   return h + (S.err ? `<div class="err" data-sb="err">${esc(S.err)}</div>` : "") + (S.ok ? `<div class="okm" data-sb="ok">${esc(S.ok)}</div>` : "");
 }
 function viewStepUp() {
-  return `<div class="banner amber" data-sb="stepup"><b>Step-up check</b>: a 4-digit code is sent to the registered mobile number; the player enters it in the player app.
-    <div class="row" style="margin-top:6px">${S.stepSent ? `<span class="tiny" data-sb="step-sent">If this number is registered, a code has been sent.</span><button class="btn" data-a="dev-step">Demo: player enters the code in the app</button>` : `<button class="btn" data-a="step-send">Send step-up code</button>`}</div></div>`;
+  if (plocked()) return `<div class="banner rose" data-sb="stepup"><b>Step-up check</b>: locked until ${fmt(PLOCK).slice(11, 16)} after failed attempts of this player.</div>`;
+  return `<div class="banner amber" data-sb="stepup"><b>Step-up check</b>: a 4-digit code is sent by SMS to the registered mobile number; the player opens the SMS link and enters it on the I-Lotto page Verify for Player Support (not in the chat).
+    <div class="row" style="margin-top:6px">${S.stepSent ? `<span class="tiny" data-sb="step-sent">If this number is registered, a code has been sent. Code sent by SMS link.</span><button class="btn" data-a="dev-step">Demo: player enters the code on the SMS link page</button>` : `<button class="btn" data-a="step-send">Send step-up code</button>`}</div></div>`;
 }
 function viewPlayer() {
   if (S.ownBlocked) return `<div class="banner rose" data-sb="own">You cannot handle your own account.</div>`;
   if (!passed()) return `<div class="banner" data-sb="pl-locked">Verify the player's identity to view account details.</div>`;
   const p = PLAYER;
   if (!S.sumViewed) { S.sumViewed = true; act("Player Summary Viewed", "Sensitive View", p.pid, {}); }
-  return `<p class="tiny">Masked summary (Sensitive View, audited). No full ID number or payment account, no KYC images, no full contact details, no date of birth. No account or wallet changes here: use Transfer to Back Office.</p>
-    <table class="kv" data-sb="summary"><tr><th>Local Player ID</th><td>${p.pid}</td></tr><tr><th>Unique Player ID</th><td>${p.upid}</td></tr><tr><th>Name</th><td>${esc(p.name)}</td></tr><tr><th>KYC Status</th><td>${p.kyc}</td></tr><tr><th>Account Status</th><td>${S.se ? "Restricted (self-exclusion)" : p.acct}</td></tr><tr><th>ID Number</th><td>\u2022\u2022\u2022\u2022 ${p.idLast4}</td></tr><tr><th>Payment Account</th><td>${p.pay}</td></tr><tr><th>Betting Balance</th><td>${peso(p.bet)}</td></tr><tr><th>Prize Balance</th><td>${peso(p.prize)} <span class="tiny">(of which frozen ${peso(p.frozen)})</span></td></tr><tr><th>Exclusion</th><td>${S.se ? esc(S.se.period) + " \u00b7 " + esc(S.se.no) : p.excl}</td></tr></table>
+  return `<p class="tiny">Masked summary (Sensitive View, audited). No ID number; payment accounts appear only as the last 4 digits in transaction rows. No KYC images, no full contact details, no date of birth. No account or wallet changes here: use Transfer to Back Office.</p>
+    <table class="kv" data-sb="summary"><tr><th>Local Player ID</th><td>${p.pid}</td></tr><tr><th>Unique Player ID</th><td>${p.upid}</td></tr><tr><th>Name</th><td>${esc(p.name)}</td></tr><tr><th>KYC Status</th><td>${p.kyc}</td></tr><tr><th>Account Status</th><td>${S.se ? "Restricted (self-exclusion)" : p.acct}</td></tr><tr><th>Betting Balance</th><td>${peso(p.bet)}</td></tr><tr><th>Prize Balance</th><td>${peso(p.prize)} <span class="tiny">(of which frozen ${peso(p.frozen)})</span></td></tr><tr><th>Exclusion</th><td>${S.se ? esc(S.se.period) + " \u00b7 " + esc(S.se.no) : p.excl}</td></tr></table>
     <b style="display:block;margin-top:10px">Latest transactions and tickets</b><table class="t" data-sb="txns"><tr><th>Time</th><th>Type</th><th>Reference</th><th>Amount</th><th>Status</th></tr>${p.txns.map((r) => `<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td class="mono">${r[2]}</td><td class="mono">${r[3]}</td><td>${r[4]}</td></tr>`).join("")}</table><p class="tiny">Up to the latest 20; Demo data.</p>`;
 }
 function viewActions() {
   if (S.ownBlocked) return `<div class="banner rose" data-sb="own">You cannot handle your own account.</div>`;
-  if (!passed()) return `<div class="banner" data-sb="act-locked">Actions are available after the identity is verified (Passed) in this contact.</div>` + (S.role === "sup" ? supManual() : "");
+  const pv = passed();
+  if (!pv && (S.form === "se" || S.form === "tr")) S.form = null;
   const fm = S.form;
   if (fm === "se") return formSE();
   if (fm === "esc") return formEsc();
   if (fm === "tr") return formTr();
   if (fm === "man") return formManual();
-  return `<div class="acts" data-sb="acts"><button class="btn p" data-a="open" data-k="se">Submit Self-Exclusion</button><button class="btn p" data-a="open" data-k="esc">Escalate to PCSO</button><button class="btn p" data-a="open" data-k="tr">Transfer to Back Office</button>${S.role === "sup" ? `<button class="btn" data-a="open" data-k="man">Record Manual Escalation</button>` : ""}</div>
+  const need = pv ? "" : ` disabled title="Needs identity verification (Passed) in this contact"`;
+  return `${pv ? "" : `<div class="banner" data-sb="act-locked">Identity not verified yet. Escalate to PCSO${S.role === "sup" ? " and Record Manual Escalation are" : " is"} available; the unique player ID is not sent. Submit Self-Exclusion and Transfer to Back Office need Passed in this contact.</div>`}<div class="acts" data-sb="acts"><button class="btn p" data-a="open" data-k="se"${need}>Submit Self-Exclusion</button><button class="btn p" data-a="open" data-k="esc">Escalate to PCSO</button><button class="btn p" data-a="open" data-k="tr"${need}>Transfer to Back Office</button>${S.role === "sup" ? `<button class="btn" data-a="open" data-k="man">Record Manual Escalation</button>` : ""}</div>
     ${S.se ? `<div class="banner ok" data-sb="se-state">Self-exclusion: ${esc(S.se.period)} \u00b7 ${esc(S.se.no)}</div>` : ""}
     ${S.esc ? `<div class="banner" data-sb="esc-state">Escalation: ${esc(S.esc.case || "Queued")} \u00b7 ${esc(S.esc.st)}${S.esc.queued ? ` <span class="tiny">(queued at ${esc(S.esc.at)})</span>` : ""}</div>` : ""}
     ${S.trs.length ? `<div class="banner" data-sb="tr-state">Transfers: ${S.trs.map((t) => esc(t.id + " " + t.st)).join(", ")}</div>` : ""}
@@ -252,7 +273,7 @@ function formSE() {
 function formEsc() {
   const f = S.f;
   if (f.cat == null) f.cat = S.c.sugg || "";
-  return `<b>Escalate to PCSO</b>${S.esc ? `<p class="tiny" data-sb="supp">This ticket is already escalated (${esc(S.esc.case || "Queued")}): this goes as a Supplement to the same Core case.</p>` : ""}
+  return `<b>Escalate to PCSO</b>${passed() ? "" : `<p class="tiny" data-sb="esc-nover">Identity not verified: the escalation is sent without the unique player ID.</p>`}${S.esc ? `<p class="tiny" data-sb="supp">This ticket is already escalated (${esc(S.esc.case || "Queued")}): this goes as a Supplement to the same Core case.</p>` : ""}
     <label class="f">Escalation Category</label><select data-f="cat"><option value="">Choose\u2026</option>${CATS.map((x) => `<option ${f.cat === x ? "selected" : ""}>${x}</option>`).join("")}</select>
     <label class="f">Complaint Summary</label><textarea data-f="sum" rows="3" placeholder="What the player is complaining about">${esc(f.sum || "")}</textarea>
     <label class="f">Related Transactions / Draw ID</label><input data-f="rel" value="${esc(f.rel || "")}" placeholder="ILT-TKT2026100918021100231" />
@@ -272,7 +293,7 @@ function formTr() {
 }
 function formManual() {
   const f = S.f;
-  return `<b>Record Manual Escalation</b><p class="tiny">Use when Core sent no receipt within 1 hour of the upstream escalation and fewer than 4 hours are left before the 24-hour deadline: report the case to the CCC by hotline or e-mail; the CCC records it in Core. Then record the Core case ID here. A late upstream report is de-duplicated by Core on the channel case number.</p>
+  return `<b>Record Manual Escalation</b><p class="tiny">Use when Core sent no receipt within 1 hour of the upstream escalation and fewer than 4 hours are left before the 24-hour deadline: report the case to the CCC by hotline or e-mail; the CCC records it in Core. Then record the Core case ID here. Recording it stops the queued upstream report of this ticket (it is not sent any more); a report already on its way is de-duplicated by Core on the channel case number.</p>
     <label class="f">Core Case ID</label><input data-f="mcase" value="${esc(f.mcase || "")}" placeholder="CASE-20270122-0042" />
     <label class="f">Recorded At (by the CCC)</label><input data-f="mat" value="${esc(f.mat || "")}" placeholder="2027-01-22 13:40" />
     ${S.err ? `<div class="err" data-sb="err">${esc(S.err)}</div>` : ""}<div class="row" style="margin-top:10px"><button class="btn" data-a="cancel">Cancel</button><button class="btn p" data-a="man-sub">Record</button></div>`;
@@ -282,10 +303,11 @@ function viewHistory() {
 }
 function viewCounts() {
   const m = S.f.month || "2027-01";
-  const sub = 18 + (S.se && !S.se.queued ? 1 : 0), q = S.se && S.se.queued ? 1 : 0, esc_ = 12 + (S.esc ? 1 : 0);
-  return `<p class="tiny">I-Lotto only provides these counts; the monthly report itself comes from the contact-center platform and is delivered by the supervisor. Test contacts are not counted. Demo data.</p>
+  const cnt = !S.test; /* test contacts (Test / PCSO Test Contact) are not counted (PQ25) */
+  const sub = 18 + (cnt && S.se && !S.se.queued ? 1 : 0), q = cnt && S.se && S.se.queued ? 1 : 0, esc_ = 12 + (cnt && S.esc ? 1 : 0);
+  return `<p class="tiny">I-Lotto only provides these counts; the monthly report itself comes from the contact-center platform and is delivered by the supervisor. Tickets the platform marks as Test or PCSO Test Contact (Test Contact field) are not counted. Demo data.</p>${S.test ? `<p class="tiny" data-sb="counts-test">This ticket (${esc(S.c.ticket)}) is a test contact (${esc(S.test)}): its self-exclusion and escalation are not counted.</p>` : ""}
     <label class="f">Month</label><select data-f="month">${["2027-01", "2026-12"].map((x) => `<option ${m === x ? "selected" : ""}>${x}</option>`).join("")}</select>
-    <table class="kv" data-sb="counts" style="margin-top:8px"><tr><th>Month</th><td>${m}</td></tr><tr><th>Self-Exclusions Submitted To Core</th><td>${sub}</td></tr><tr><th>Self-Exclusions Queued</th><td>${q}</td></tr><tr><th>PCSO Escalations</th><td>${esc_} \u00b7 (a) 8 \u00b7 (b) 2 \u00b7 (c) ${2 + (S.esc ? 1 : 0)}</td></tr><tr><th>Escalated Within 24 Hours</th><td>100.00%</td></tr><tr><th>Auto And Manual Escalations</th><td>Auto-escalated 1 \u00b7 Record Manual Escalation 0</td></tr></table>
+    <table class="kv" data-sb="counts" style="margin-top:8px"><tr><th>Month</th><td>${m}</td></tr><tr><th>Self-Exclusions Submitted To Core</th><td>${sub}</td></tr><tr><th>Self-Exclusions Queued</th><td>${q}</td></tr><tr><th>PCSO Escalations</th><td>${esc_} \u00b7 (a) 8 \u00b7 (b) 2 \u00b7 (c) ${2 + (cnt && S.esc ? 1 : 0)}</td></tr><tr><th>Escalated Within 24 Hours</th><td>100.00%</td></tr><tr><th>Auto And Manual Escalations</th><td>Auto-escalated 1 \u00b7 Record Manual Escalation 0</td></tr></table>
     <div class="row" style="margin-top:10px"><button class="btn p" data-a="export">Export CSV</button></div>`;
 }
 function viewDev() {
@@ -299,6 +321,11 @@ function viewDev() {
     <button data-a="own" class="${S.own ? "on" : ""}">${S.own ? "Demo: player is someone else" : "Demo: player's e-mail = my SSO e-mail"}</button>
     <button data-a="noticket" class="${S.noTicket ? "on" : ""}">Demo: no ticket open</button>
     ${S.c.flag && !S.esc ? `<button data-a="due">Demo: Escalation Due event</button>` : ""}
+    ${!S.esc ? `<button data-a="crb">Demo: Complaint Resolution Breached event</button>` : ""}
+    <button data-a="testc" class="${S.test ? "on" : ""}">Demo: test contact \u00b7 ${S.test || "none"}</button>
+    <button data-a="t4h">Demo: 4 hours pass</button>
+    <button data-a="noid" class="${S.noIdNo ? "on" : ""}">Demo: player has no ID number on file</button>
+    <button data-a="ported" class="${S.ported ? "on" : ""}">Demo: number confirmed reassigned by Core</button>
     ${(S.pendingWb || []).length ? `<button data-a="wbfail">Demo: 24 hours of retries fail</button>` : ""}</div>`;
 }
 function render() {
@@ -307,10 +334,11 @@ function render() {
 
 /* ---------------- logic ---------------- */
 function fail(m) { S.err = m; S.ok = ""; render(); }
+function regNum(method) { return method === "OTP" ? !!S.otpReg : method === "Knowledge Check" ? String(S.f.mobile || "").replace(/\s/g, "") === PLAYER.mobile.replace(/\s/g, "") : false; }
 function countFail(method) {
   const known = method === "OTP" ? !!S.otpReg : String(S.f.mobile || "").replace(/\s/g, "") === PLAYER.mobile.replace(/\s/g, ""); /* failures count per player: only when the number belongs to a registered account */
   if (!known) return;
-  { PFAIL.push({ at: nowMs(), ticket: S.c.ticket }); const n = pfail24(); if (n >= FRAUD_N && !fraudRaised) { fraudRaised = { id: "FRA-20270122-0011", at: fmt(nowMs()) }; const t = [...new Set(PFAIL.filter((x) => nowMs() - x.at < 24 * 3600000).map((x) => x.ticket))]; S.nextOp = "System"; act("Fraud Alert Raised", n + " failed verifications of this player across tickets " + t.join(", ") + " within 24 hours \u00b7 Account Takeover alert sent to fraud monitoring", fraudRaised.id, {}); } }
+  { PFAIL.push({ at: nowMs(), ticket: S.c.ticket }); const n = pfail24(); if (n >= FRAUD_N && !fraudRaised) { fraudRaised = { id: "FRA-20270122-0011", at: fmt(nowMs()) }; const t = [...new Set(PFAIL.filter((x) => nowMs() - x.at < 24 * 3600000).map((x) => x.ticket))]; S.nextOp = "System"; act("Fraud Alert Raised", n + " failed verifications of this player across tickets " + t.join(", ") + " within 24 hours \u00b7 Account Takeover alert sent to fraud monitoring \u00b7 alert payload: tickets " + t.join(", ") + " \u00b7 recorded on this ticket only (5th failure)", fraudRaised.id, {}); fraudRaised.tickets = t; fraudRaised.on = S.c.ticket; } }
 }
 function verifyResult(ok, method) {
   if (ok && ownAcct()) {
@@ -325,7 +353,7 @@ function verifyResult(ok, method) {
   }
   S.fails += 1; S.ver = "Failed"; S.vmethod = method;
   const left = LOCK_N - S.fails;
-  if (left <= 0) { S.lockUntil = nowMs() + 30 * 60000; act("Verification", "Locked \u00b7 " + method, "-", { res: "Locked", method }); countFail(method); S.err = ""; toast("Verification failed. 0 attempts left."); render(); return; }
+  if (left <= 0) { S.lockUntil = nowMs() + 30 * 60000; if (regNum(method)) PLOCK = S.lockUntil; act("Verification", "Locked \u00b7 " + method, "-", { res: "Locked", method }); countFail(method); S.err = ""; toast("Verification failed. 0 attempts left."); render(); return; }
   act("Verification", "Failed \u00b7 " + method, "-", { res: "Failed", method });
   countFail(method);
   fail("Verification failed. " + left + " attempts left.");
@@ -357,14 +385,23 @@ function submitEsc() {
   if (core()) {
     caseSeq += supp ? 0 : 1; const cid = supp && S.esc.case ? S.esc.case : "CASE-20270122-" + String(caseSeq).padStart(4, "0");
     S.esc = { case: cid, st: "Escalated", cat: f.cat, at: fmt(nowMs()), queued: false };
-    act(supp ? "Escalated" : "Escalated", (supp ? "Supplement \u00b7 " : "") + f.cat, cid, { core: cid, esc: "Escalated" });
+    act(supp ? "Escalated" : "Escalated", (supp ? "Supplement \u00b7 " : "") + f.cat + (passed() ? "" : " \u00b7 not verified, sent without the unique player ID"), cid, { core: cid, esc: "Escalated" });
     toast("Escalated to PCSO. Case " + cid + ".");
   } else {
     S.esc = { case: "", st: "Queued", cat: f.cat, at: fmt(nowMs()), queued: true };
-    act("Escalated", f.cat + " \u00b7 queued (Core unreachable)", "-", { esc: "Queued" });
+    act("Escalated", f.cat + " \u00b7 queued (Core unreachable)" + (passed() ? "" : " \u00b7 not verified, sent without the unique player ID"), "-", { esc: "Queued" });
     toast("Escalation queued for PCSO.");
   }
   S.form = null; S.f = { method: S.f.method }; S.err = ""; render();
+}
+/* platform events Escalation Due and Complaint Resolution Breached: both auto-escalate with the same rule-3 summary (PQ23) */
+const AUTO_SUM = "Auto-escalated before the 24-hour deadline. Details will follow.";
+function autoEsc(cat, evt) {
+  const at = fmt(nowMs()); S.nextOp = "System";
+  if (core()) { caseSeq += 1; const cid = "CASE-20270122-" + String(caseSeq).padStart(4, "0"); S.esc = { case: cid, st: "Auto-escalated", cat, at, queued: false, evt }; act("Escalated", "Auto-escalated \u00b7 " + cat + " \u00b7 " + AUTO_SUM, cid, { core: cid, esc: "Auto-escalated" }); }
+  else { S.esc = { case: "", st: "Queued", cat, at, queued: true, evt }; act("Escalated", "Auto-escalated \u00b7 " + cat + " \u00b7 queued (Core unreachable)", "-", { esc: "Queued" }); }
+  S.notes.push({ at, by: "Platform", text: evt + " event \u00b7 I-Lotto auto-escalated (" + cat + ")" });
+  render();
 }
 function idleCheck() { if (!S.expired && S.role !== "none" && nowMs() - S.lastAct >= IDLE_MS) { S.expired = true; S.form = null; S.confirm = null; S.err = ""; return true; } return false; }
 setInterval(() => { if (!S.expired && Date.now() - realLast >= IDLE_MS) { S.expired = true; S.form = null; S.confirm = null; render(); } }, 30000);
@@ -378,10 +415,16 @@ function clickH(e) {
   if (!dev && idleCheck()) { render(); return; }
   if (S.expired && !dev) return;
   if (!dev) { S.lastAct = nowMs(); realLast = Date.now(); }
+  if (verExpire() && a !== "t4h") { toast("Verification expired after 4 hours. Verify again."); if (a !== "tab" && a !== "scn") { S.form = null; render(); return; } }
   if (a === "scn") { fresh(k); render(); return; }
   if (a === "core") { S.core = !S.core; if (S.core && S.esc && S.esc.queued) { caseSeq += 1; S.esc.case = "CASE-20270122-" + String(caseSeq).padStart(4, "0"); S.esc.st = "Escalated"; S.esc.queued = false; act("Escalated", "Queued escalation delivered to Core", S.esc.case, { core: S.esc.case, esc: "Escalated" }); } if (S.core && S.se && S.se.queued) { exSeq += 1; S.se.no = "EXR-20270122-" + String(exSeq).padStart(4, "0"); S.se.queued = false; act("Self-Exclusion Submitted", "Core receipt for the queued submission", S.se.no, { se: S.se.no }); } render(); return; }
   if (a === "api") { S.api = !S.api; if (S.api) retryWb(); render(); return; }
   if (a === "t15") { clockOff += 15 * 60000 + 1000; S.lastAct = nowMs(); if (passed() && !S.se && S.verAt && nowMs() - S.verAt > 15 * 60000) { S.seWarnShow = true; if (!S.seWarned) { S.seWarned = true; act("Self-Exclusion Submission Warning", "Verified more than 15 minutes ago; supervisor notified", "-", {}); } } render(); return; }
+  if (a === "t4h") { clockOff += VALID_MS + 1000; S.lastAct = nowMs(); realLast = Date.now(); if (verExpire()) toast("Verification expired after 4 hours. Verify again."); S.form = null; render(); return; }
+  if (a === "testc") { S.test = TESTF[(TESTF.indexOf(S.test) + 1) % TESTF.length]; render(); return; }
+  if (a === "noid") { S.noIdNo = !S.noIdNo; if (!S.noIdNo) S.kbaNa = false; if (S.noIdNo && S.f.method === "Knowledge Check") S.f.method = "OTP"; render(); return; }
+  if (a === "ported") { S.ported = !S.ported; render(); return; }
+  if (a === "crb") { autoEsc("Unresolved Complaint", "Complaint Resolution Breached"); return; }
   if (a === "noticket") { S.noTicket = !S.noTicket; render(); return; }
   if (a === "desk-solve") { S.closed = true; S.notes.push({ at: fmt(nowMs()), by: "agent_santos", text: "Ticket solved; player told by e-mail or SMS from the platform." }); render(); return; }
   if (a === "tab") { S.tab = k; S.err = ""; S.ok = ""; render(); return; }
@@ -389,14 +432,18 @@ function clickH(e) {
     if (!okMobile(f.mobile)) return fail("Enter a valid mobile number.");
     S.otpSent = true; S.otpAt = nowMs(); S.err = ""; S.ok = "";
     S.otpReg = String(f.mobile).replace(/\s/g, "") === PLAYER.mobile.replace(/\s/g, "");
+    S.otpPorted = S.otpReg && S.ported; if (S.otpPorted) S.otpReg = false; /* confirmed reassigned: no code is sent, same message (PQ35) */
+    if (S.otpReg && plocked()) { S.lockUntil = PLOCK; S.otpSent = false; render(); return; }
     act("Verification", "OTP sent (SUPPORT_VERIFY)", "-", {}); render(); return;
   }
+  if ((a === "dev-nosend" || a === "use-kba") && S.noIdNo) { S.kbaNa = true; S.err = ""; act("Verification", "Knowledge check unavailable \u00b7 not counted", "-", {}); render(); return; }
   if (a === "dev-nosend") { S.kbaOpen = true; S.f.method = "Knowledge Check"; render(); return; }
   if (a === "use-kba") { S.kbaOpen = true; S.f.method = "Knowledge Check"; S.err = ""; render(); return; }
   if (a === "dev-code") { verifyResult(el.dataset.ok === "1" && S.otpReg, "OTP"); return; }
   if (a === "verify") { doVerify(); return; }
-  if (a === "step-send") { S.stepSent = true; render(); return; }
+  if (a === "step-send") { if (plocked()) { render(); return; } S.stepSent = true; act("Verification", "Step-up OTP sent by SMS link", "-", {}); render(); return; }
   if (a === "dev-step") { S.stepup = true; S.stepSent = false; act("Verification", "Step-up OTP Passed", PLAYER.upid, { method: "Session + step-up OTP" }); toast("Identity verified."); render(); return; }
+  if (a === "open" && (k === "se" || k === "tr") && !passed()) { toast("Verify the player's identity first."); return; }
   if (a === "open") { S.form = k; S.f = { method: S.f.method }; S.err = ""; render(); return; }
   if (a === "cancel") { S.form = null; S.err = ""; render(); return; }
   if (a === "se-sub") {
@@ -414,6 +461,7 @@ function clickH(e) {
     S.confirm = { title: "Escalate to PCSO", text: f.cat + " \u00b7 ticket " + S.c.ticket + ". The case goes to the PCSO case system through Core.", go: submitEsc }; render(); return;
   }
   if (a === "tr-sub") {
+    if (!passed()) return fail("Verify the player's identity first.");
     if (!f.team) return fail("Select a team.");
     if (!f.rtype) return fail("Select a request type.");
     const strict = f.rtype === "Release ID Number" || f.rtype === "Register New Contact";
@@ -430,7 +478,8 @@ function clickH(e) {
   if (a === "man-sub") {
     if (!/^CASE-\d{8}-\d{4}$/.test(String(f.mcase || "").trim())) return fail("Enter the Core case ID.");
     if (!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(String(f.mat || "").trim())) return fail("Enter the recorded time as YYYY-MM-DD HH:MM.");
-    S.esc = { case: f.mcase.trim(), st: "Escalated", at: f.mat.trim(), queued: false };
+    if (S.esc && S.esc.queued) act("Queued Escalation Stopped", "Manual escalation recorded by the CCC; the queued upstream report of this ticket is not sent", "-", {});
+    S.esc = { case: f.mcase.trim(), st: "Escalated", at: f.mat.trim(), queued: false, manual: true };
     act("Manual Escalation Recorded", "Recorded by the CCC at " + f.mat.trim(), f.mcase.trim(), { core: f.mcase.trim(), esc: "Escalated" });
     toast("Manual escalation recorded."); S.form = null; S.f = { method: S.f.method }; S.err = ""; render(); return;
   }
@@ -443,12 +492,7 @@ function clickH(e) {
     const t = S.trs.find((x) => x.st === "Open"); t.st = "Done";
     act("Transfer Result", "Done \u00b7 Top-up found at gateway and credited at 10:31.", t.id, { tr: t.id + " Done" }); render(); return;
   }
-  if (a === "due") {
-    const at = fmt(nowMs()); S.nextOp = "System";
-    if (core()) { caseSeq += 1; const cid = "CASE-20270122-" + String(caseSeq).padStart(4, "0"); S.esc = { case: cid, st: "Auto-escalated", cat: S.c.sugg, at, queued: false }; act("Escalated", "Auto-escalated \u00b7 " + S.c.sugg + " \u00b7 Auto-escalated before the 24-hour deadline. Details will follow.", cid, { core: cid, esc: "Auto-escalated" }); }
-    else { S.esc = { case: "", st: "Queued", cat: S.c.sugg, at, queued: true }; act("Escalated", "Auto-escalated \u00b7 queued (Core unreachable)", "-", { esc: "Queued" }); }
-    render(); return;
-  }
+  if (a === "due") { autoEsc(S.c.sugg, "Escalation Due"); return; }
   if (a === "wbfail") {
     S.hist.forEach((h) => { if (h.wb === "Pending") h.wb = "Failed"; });
     S.hist.unshift({ at: fmt(nowMs()), action: "Write-back Failed", result: "Not written to the ticket after 24 hours of retries; shown to Operations in the I-Lotto Administration Portal", op: "System", ref: "-", wb: "Failed" });

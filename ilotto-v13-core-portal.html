@@ -17413,6 +17413,316 @@ table.dk-list tr.dk-row td{display:flex!important;width:100%;align-items:center;
 
 </script>
 <script>
+/* ===== p8z5_1205pq.js ===== */
+/* p8z5_1205pq.js - batch 1205pq: product answers to developer questions SBB-PQ (Core-side items, option (a); tools/b1205pq/SPEC.md).
+ *  PQ3  SAS alerts: Lagging / Interrupted -> SAS Replication Lag (High, target from 6A.3.8); Verification Failure -> Critical alert + P1 case;
+ *       Duplicate recorded only (no alert).
+ *  PQ7  6A.3.8 SAS Re-send Window: 30-90 days, default 30, changed by a parameter change request.
+ *  PQ8  Import SAS Result: entry on the Draw Desk card (Senior Authorizer, Drawing in Progress, no authorized Core result); the SAS page
+ *       lists the import history only.
+ *  PQ9  Manual prize payment hold: Drawing in Progress or later draws.
+ *  PQ10 SAS stays a top-level menu (verified by the test).
+ *  PQ12 SLA Parameters: DDoS declared values + automatic mitigation time read only, taken from the latest Accepted subscription in its
+ *       validity period; the inconsistency banner / to-do is gone.
+ *  PQ13 DDoS subscription: first version needs the PCSO approval reference; protected object Internet Fallback Entry; renewal reminders
+ *       60 / 30 / 7 days before Valid To.
+ *  PQ16 Capacity charge: a negative correction goes to a separate Capacity Charge Credit that only offsets later capacity charge
+ *       statements of the channel (PCSO may pay it out by Credit Payout); interval data retention 5 years.
+ *  PQ17 Penalty events: Same Root Cause As (main event); merged events count once; hours = sum of the segments, rounded up once.
+ *  PQ28 Player Complaint Escalation Status: New / Pending PCSO not pushed (channel keeps In Progress); Cancelled pushed as Closed + reason.
+ *  PQ29 Escalation category names: Bet, Result Or Prize Dispute / Unresolved Complaint / Suspected Fraud, Account Takeover Or Tampering.
+ *  No CJK in this file (source check); every rule string is English.
+ */
+'use strict';
+const E8 = en => ({ zh: en, en });
+const D8 = () => '<span class="tiny muted" data-demo1205="1">Demo data</span>';
+const PQ8 = {
+  M: {
+    imp: 'Only a Senior Authorizer can import a SAS result.', impSt: 'Import is only possible while the draw is Drawing in Progress and Core has not authorized a result.',
+    file: 'Upload the SAS signed winners report.', ref: 'Enter the PCSO written authorization reference.',
+    sig: 'The signature, Draw ID or closure record hash does not match. The report was rejected.',
+    rsw: 'Enter a value from 30 to 90.', ddRef: 'Enter the PCSO approval reference.',
+    crAmt: 'Enter a valid amount.', crOver: 'The payout cannot exceed the credit balance.', crRef: 'Enter the PCSO approval reference.', crNo: 'Enter the voucher number.',
+    cancel: 'Enter the cancellation reason.',
+  },
+};
+
+/* =====================================================================
+ * PQ3. SAS alert levels (6A.1.5 / 6A.15.5)
+ * ===================================================================== */
+(function sasAlert1205() {
+  const r0 = ACT.z4Repl;
+  ACT.z4Repl = k => {
+    if (k === 'vf') {
+      const s = SEED.sas1204; const a0 = s.seq - 90; s.vf++; const r = `${fmtN(a0)}\u2013${fmtN(a0)}`; s.events.unshift({ at: nowS(true), type: 'Verification Failure', range: r, res: '-' });
+      const a = M4.raiseAlert({ cat: 'SAS Verification Failure', sev: 'Critical', channel: '-', event: `SAS verification failed for sequence ${r}`, src: 'SAS-VF-' + a0 });
+      const c = M4.autoCase({ source: a.id, channel: 'Network', event: `SAS Verification Failure \u00b7 ${r}`, severity: 'Critical', priority: 'P1', srcModule: 'Health Monitoring', trigger: 'SAS alert channel', ctype: 'Incident' });
+      if (c && c.id) { c.intake = 'SAS Alert'; a.caseId = c.id; }
+      audit('Change Requests', 'SAS verification failure', 'SAS', r); toast(`Verification failure reported. Critical alert raised and P1 case ${c && c.id ? c.id : '-'} created.`, 'warn'); render(); return;
+    }
+    if (k === 'dup') { const s = SEED.sas1204; s.dup++; s.events.unshift({ at: nowS(true), type: 'Duplicate', range: `${fmtN(s.seq - 12)}\u2013${fmtN(s.seq - 12)}`, res: 'Recorded only (no alert)' }); toast('Duplicate recorded. No alert is raised.'); render(); return; }
+    return r0(k);
+  };
+  const v0 = z4replView;
+  z4replView = function () {
+    let h = v0.apply(this, arguments);
+    h = h.replace(/Re-sends cover records within the SAS Re-send Window \((\d+) days\)\./, (all, n) => `Re-sends cover records within the SAS Re-send Window (${n} days; 6A.3.8, 30\u201390 days).`);
+    return h + `<p class="tiny" id="sasAlertRule1205">Alerts: Lagging (lag above the SAS Replication Lag Target, 6A.3.8) and Interrupted raise SAS Replication Lag (High); a Gap raises SAS Replication Gap (High) and Core re-sends the range; a Verification Failure raises SAS Verification Failure (Critical) and opens a P1 case; a Duplicate is recorded only, counted in the replication status, and raises no alert.</p>`;
+  };
+})();
+
+/* =====================================================================
+ * PQ7. SAS Re-send Window 30-90 days (6A.3.8)
+ * ===================================================================== */
+(function rsw1205() {
+  const p = SEED.opParams.find(x => x.id === 'sasResend'); if (p) { p.used = '6A.1.5 Replication Status \u00b7 range 30\u201390 days'; p.range = [30, 90]; }
+  const e0 = ACT.opEdit;
+  ACT.opEdit = id => {
+    if (id !== 'sasResend') return e0(id);
+    const q = SEED.opParams.find(x => x.id === 'sasResend'); if (!q || !can('Game Registry', 'C')) return;
+    ask({ title: `Edit \u00b7 ${q.en}`, ok: { zh: 'Submit change request', en: 'Submit change request' }, fields: [{ k: 'm_n', zh: 'SAS Re-send Window', en: 'SAS Re-send Window', ctl: 'number', req: true, def: parseInt(q.val, 10), sub: 'days', hint: '30\u201390 days, default 30' }, { k: 'm_note', zh: 'Change Note', en: 'Change Note', ctl: 'textarea', req: true }],
+      validate: v => { const e = {}; const n = Number(v.m_n); if (!Number.isInteger(n) || n < 30 || n > 90) e.m_n = PQ8.M.rsw; else if (`${n} days` === q.val) e.m_n = 'Enter a value in the allowed range.'; const note = String(v.m_note || '').trim(); if (!note) e.m_note = 'This field is required.'; else if (note.length > 200) e.m_note = 'Up to 200 characters.'; return e; },
+      onOk: v => { const cr = submitCR({ domain: 'Operating Parameters', object: q.en, kind: 'opParam', critical: false, urgent: false, noLead: true, noNotice: true, effectiveAt: nowS(), version: '-', note: v.m_note.trim(), fields: [{ f: q.en, cur: q.val, pro: `${+v.m_n} days` }], payload: { id: 'sasResend', val: `${+v.m_n} days` } }); if (!cr) return false; toast(`Change request ${cr.id} submitted. Needs approval by Reference Approver.`); } });
+  };
+})();
+
+/* =====================================================================
+ * PQ8. Import SAS Result on the Draw Desk card; SAS page = import history
+ * ===================================================================== */
+function pq8ImpOk(d) { return !!d && d.status === 'Drawing in Progress' && !(d.rv && d.rv.length); }
+(function sasImp1205() {
+  const x0 = dk4Xtra;
+  dk4Xtra = function (d) {
+    const out = x0.apply(this, arguments);
+    const em = (SEED.sasEm1204 || []).find(x => x.drawId === d.id);
+    if (!em && hasRole('sa') && pq8ImpOk(d) && dk4Past(d)) out.push({ ok: false, h: btn(E8('Import SAS Result'), 'z4EmImp', d.id, { cls: 'dk-imp', id: 'dkImp_' + d.id }) });
+    return out;
+  };
+  const i0 = ACT.z4EmImp;
+  ACT.z4EmImp = id => {
+    const d = z4draw(id); if (!d) return;
+    const ex = (SEED.sasEm1204 || []).find(y => y.drawId === id);
+    if (ex) return i0(id);
+    if (!hasRole('sa')) { toast(PQ8.M.imp, 'err'); return; }
+    if (!pq8ImpOk(d)) { toast(PQ8.M.impSt, 'err'); return; }
+    ask({ title: `Import SAS Result \u00b7 ${id}`, ok: E8('Import SAS Result'), size: 'lg',
+      msg: 'Use only when PCSO determined this draw on the SAS under written authorization because Core was unavailable. The signed SAS winners report and the PCSO written authorization reference are the proof.',
+      fields: [{ k: 'm_file', zh: 'SAS Signed Winners Report', en: 'SAS Signed Winners Report', ctl: 'text', req: true, ph: 'sas-winners-report.pdf' }, { k: 'm_ref', zh: 'PCSO Written Authorization Reference', en: 'PCSO Written Authorization Reference', ctl: 'text', req: true, ph: 'PCSO-WA-2026-0001' },
+        { k: 'm_sig', zh: 'Signature And Closure Hash Check', en: 'Signature And Closure Hash Check', ctl: 'radio', def: 'Valid', opts: ['Valid', 'Invalid'], hint: 'DEV: the demo report signature result' }, { k: 'm_cmp', zh: 'Core Recalculation', en: 'Core Recalculation', ctl: 'radio', def: 'Matches SAS', opts: ['Matches SAS', 'Differs from SAS'], hint: 'DEV: Core recalculates the draw from its own records' }],
+      validate: v => { const e = {}; if (!String(v.m_file || '').trim()) e.m_file = PQ8.M.file; const r = String(v.m_ref || '').trim(); if (!r) e.m_ref = PQ8.M.ref; else if (r.length > 100) e.m_ref = 'Up to 100 characters.'; if (v.m_sig === 'Invalid') e.m_sig = PQ8.M.sig; return e; },
+      onOk: v => {
+        const st = drStruct(d); const rn = rng(hexOf('em' + id, 8).length + id.length); const nums = []; while (nums.length < st.n) { const x = st.lo + Math.floor(rn() * (st.hi - st.lo + 1)); if (!st.distinct || !nums.includes(x)) nums.push(x); }
+        const match = v.m_cmp !== 'Differs from SAS';
+        const x = { drawId: id, auth: v.m_ref.trim(), at: fmtDT(dt(String(d.drawAt).slice(0, 16)) + 20 * 60e3), nums, status: 'Imported', imp: { by: me(), at: nowS(true), file: v.m_file.trim(), ref: v.m_ref.trim(), match }, b1205: true };
+        if (!match) { const c = M4.autoCase({ source: 'SASEM-' + id, channel: 'Network', event: `SAS emergency result differs from the Core recalculation \u00b7 ${id}`, severity: 'High', srcModule: 'Draw Results', trigger: 'SAS result import' }); if (c && c.id) x.imp.caseId = c.id; }
+        SEED.sasEm1204.unshift(x);
+        audit('Draw Results', 'SAS result imported', id, `${x.imp.file} \u00b7 ${x.imp.ref} \u00b7 ${match ? 'matches' : 'differs'}`);
+        toast(match ? 'SAS result imported. Another Senior Authorizer approves it on the Draw Desk.' : 'SAS result imported. The Core recalculation differs; a High case was created. Another Senior Authorizer approves it on the Draw Desk.', match ? 'ok' : 'warn');
+      } });
+  };
+  /* SAS page: import history only, no actions, no simulation */
+  z4emCard = function () {
+    const rows = SEED.sasEm1204;
+    return `<div id="sasImpHist1205">` + card('SAS Result Imports (SAS emergency determination)', table('sasEm1204', [{ h: 'Draw ID', r: x => `<span class="mono">${x.drawId}</span>` }, { h: 'PCSO Written Authorization', r: x => esc(x.auth || '-') }, { h: 'SAS Determined At', r: x => esc(x.at || '-') },
+      { h: 'Imported By / At', r: x => x.imp ? `${esc(x.imp.by)} \u00b7 ${esc(x.imp.at)}<div class="tiny">${esc(x.imp.file)}</div>` : '-' }, { h: 'Core Recalculation', r: x => x.imp ? badge(x.imp.match ? 'Matches SAS' : 'Differs from SAS', x.imp.match ? 'ok' : 'warn') + (x.imp.caseId ? ` <span class="mono tiny">${x.imp.caseId}</span>` : '') : '-' },
+      { h: 'Approved By / At', r: x => x.okBy ? `${esc(x.okBy)} \u00b7 ${esc(x.okAt)}` : '-' }, { h: 'Status', r: x => badge(x.status, x.status === 'Approved' ? 'ok' : 'warn') }],
+      rows, { nopage: true, empty: E8('No SAS result imported.') })
+      + `<p class="tiny">Import history only. A Senior Authorizer imports the signed SAS winners report from the draw card on the Draw Desk (Drawing in Progress, no authorized Core result); whether the draw was determined on the SAS is proven by the signed report and the PCSO written authorization reference. Another Senior Authorizer approves it on the Draw Desk as result version v1 (source SAS Emergency Determination). ${D8()}</p>`) + `</div>`;
+  };
+})();
+
+/* =====================================================================
+ * PQ9. Manual hold from Drawing in Progress onward (6A.1.5 form)
+ * ===================================================================== */
+z4holdDrawOk = function (id) { const d = z4draw(String(id || '').trim()); return d && (['Drawing in Progress', 'Results Encoded', 'Cascading', 'Published'].includes(d.status) || (d.rv && d.rv.length)) ? d : null; };
+ACT.z4HoldApply = pre => {
+  if (!z4canHold()) { toast(Z4.M.onlySa, 'err'); return; }
+  const openCases = () => SEED.cases.filter(c => c.status !== 'Closed' && c.status !== 'Cancelled').map(c => [c.id, `${c.id} \u00b7 ${trunc(c.title || '', 40)}`]);
+  ask({ title: E8('Apply Hold'), ok: E8('Apply Hold'), danger: true, size: 'lg', fields: () => { const d = z4holdDrawOk(fval('m_draw', pre || '')); return [
+    { k: 'm_draw', zh: 'Draw ID', en: 'Draw ID', ctl: 'text', req: true, def: pre || '', chg: true, ph: 'L645-20261009-1', hint: 'Drawing in Progress or later draws, Mock draws included' },
+    { k: 'm_tiers', zh: 'Held Tiers', en: 'Held Tiers', ctl: 'checks', req: true, def: ['All tiers'], opts: ['All tiers'].concat(d ? z4tiers(d) : []) },
+    { k: 'm_case', zh: 'Related Case', en: 'Related Case', ctl: 'select', req: true, opts: [['', '-']].concat(openCases()) }]; },
+    reason: { zh: 'Reason', en: 'Reason', max: 500 },
+    validate: v => { const e = {}; const d = z4holdDrawOk(v.m_draw); if (!d) e.m_draw = Z4.M.sel; if (empty(v.m_tiers)) e.m_tiers = Z4.M.tier; if (!v.m_case) e.m_case = Z4.M.link; return e; },
+    onOk: v => { const id = String(v.m_draw).trim(); const ex = z4hold(id); const tiers = v.m_tiers.includes('All tiers') ? ['All tiers'] : v.m_tiers.slice();
+      const h = z4newHold({ drawId: id, tiers, src: 'Manual', caseId: v.m_case, reason: v.m_reason }); const d = z4draw(id); if (d && d.status === 'Results Encoded' && z4full(h)) d.holdBlocked1204 = true;
+      toast(ex ? `Hold ${h.id} widened to version ${h.ver}. Prize Payment Hold sent.` : `Hold ${h.id} applied. Prize Payment Hold sent to ${z4targets(d).join(', ')}.`); } });
+};
+
+/* =====================================================================
+ * PQ12 / PQ13. DDoS subscription single source, approval reference, Internet Fallback Entry, renewal reminders
+ * ===================================================================== */
+const DD8_REM = [60, 30, 7];
+(function ddos1205() {
+  if (!DDOS_OBJ5.includes('Internet Fallback Entry')) DDOS_OBJ5.push('Internet Fallback Entry');
+  const d = ddosDoc5(); if (d) { if (!d.ddos.objs.includes('Internet Fallback Entry')) d.ddos.objs.push('Internet Fallback Entry'); if (!d.ddos.ref) d.ddos.ref = 'PCSO-DDOS-2026-001'; if (d.status === 'Accepted') { d.everAcc = true; d.accSnap = JSON.parse(JSON.stringify(d.ddos)); d.accVer = d.ver; } }
+})();
+/** the latest Accepted subscription values in their validity period (6A.1.6 rule 1), or null */
+function ddosAcc8() { const d = ddosDoc5(); if (!d) return null; const s = d.status === 'Accepted' ? d.ddos : d.accSnap; if (!s) return null; const td = today137(); return s.from <= td && s.to >= td ? s : null; }
+function ddosRem8(s) { if (!s) return null; const left = Math.round((day137(s.to) - day137(today137())) / 864e5); const due = DD8_REM.filter(n => left <= n); return { left, stage: due.length ? due[due.length - 1] : null, dates: DD8_REM.map(n => ymd137(day137(s.to) - n * 864e5)) }; }
+function ddosSync8() {
+  const s = ddosAcc8(); const rows = (SEED.slaPar && SEED.slaPar.rows) || [];
+  const map = { ddosBw: 'tbps', ddosPr: 'bpps', ddosRr: 'mrps', mitT: 'secs' };
+  rows.forEach(r => { if (!map[r.id]) return; r.ro = true; r.b1205 = true; if (!/latest Accepted DDoS Mitigation Subscription/.test(r.src)) r.src = `${r.src} \u00b7 from the latest Accepted DDoS Mitigation Subscription (6A.1.6)`; r.val = s ? String(s[map[r.id]]) : 'No Accepted subscription in its validity period'; });
+  if (s) SEED.slaDecl1204 = { tbps: s.tbps, bpps: s.bpps, mrps: s.mrps, secs: s.secs };
+}
+ddosSync8();
+(function bootSync1205() { const b0 = boot; boot = function () { b0.apply(this, arguments); ddosSync8(); }; })();
+(function slaPar1205() {
+  const c0 = slaParCard_K;
+  slaParCard_K = function () { ddosSync8(); const s = ddosAcc8(); const map = ['ddosBw', 'ddosPr', 'ddosRr', 'mitT']; const saved = {};
+    if (!s) SEED.slaPar.rows.forEach(r => { if (map.includes(r.id)) { saved[r.id] = r.unit; r.unit = ''; } });
+    let h = c0.apply(this, arguments);
+    if (!s) SEED.slaPar.rows.forEach(r => { if (map.includes(r.id)) r.unit = saved[r.id]; });
+    return h.replace(/(<\/table>)/, `$1<p class="tiny" id="slaDdosRo1205">The three declared mitigation capacities and the Mitigation Activation Time are read only: they come from the latest Accepted DDoS Mitigation Subscription in its validity period (Documentation Register, 6A.1.6); the subscription values follow the contract annex.</p>`);
+  };
+})();
+(function docreg1205() {
+  const m = modById('docreg'); if (!m) return; const v0 = m.view;
+  m.view = () => {
+    let h = v0(); const d = ddosDoc5(); if (!d) return h;
+    h = h.replace(/<div class="banner amber">The declared values differ from the Service Level Parameters[^<]*<\/div>/, '');
+    const s = ddosAcc8(); const R = ddosRem8(s);
+    const add = dl([['Renewal Reminders', R ? `${DD8_REM.join(', ')} days before Valid To (${R.dates.join(' \u00b7 ')})${R.stage ? ` <span class="tag warn" id="ddosRemDue1205">${R.left} days left</span>` : ''}` : 'No Accepted subscription in its validity period'], ['Used By', 'Service Level Parameters (6A.15.7) read the declared values of the latest Accepted version']]);
+    h = h.replace(/(<p class="tiny">Required before commercial operation)/, `<div id="ddosExtra1205">${add}</div>$1`);
+    return h.replace(/A change of provider or tier needs PCSO written approval\./, 'The first version and every change of provider or tier need PCSO written approval (approval reference required). The Internet Fallback Entry is deployed apart from the portal and other public entries and stays in the subscription scope.');
+  };
+  const e0 = ACT.ddos5Edit;
+  ACT.ddos5Edit = () => {
+    const dd = ddosDoc5(); if (!dd) return e0();
+    const ask0 = ask;
+    ask = o => { ask = ask0;
+      (typeof o.fields === 'function' ? [] : o.fields).forEach(f => { if (f.k === 'm_ref') f.hint = 'Required for the first version and whenever the provider or tier changes'; });
+      const va = o.validate; o.validate = v => { const e = va ? (va(v) || {}) : {}; if (!dd.everAcc && !String(v.m_ref || '').trim()) e.m_ref = PQ8.M.ddRef; return e; };
+      const ok = o.onOk; o.onOk = v => { if (dd.status === 'Accepted') { dd.accSnap = JSON.parse(JSON.stringify(dd.ddos)); dd.accVer = dd.ver; } return ok(v); };
+      return ask0(o); };
+    try { e0(); } finally { ask = ask0; }
+  };
+  const a0 = ACT.doc137Acc;
+  ACT.doc137Acc = id => { const r = a0(id); const x = SEED.docs137.find(y => y.id === id); if (x && x.ddos && x.status === 'Accepted') { x.everAcc = true; x.accSnap = JSON.parse(JSON.stringify(x.ddos)); x.accVer = x.ver; ddosSync8(); } return r; };
+})();
+TODO_PROVIDERS.push(u => [{ n: hasRole('nop', u) && (() => { const R = ddosRem8(ddosAcc8()); return R && R.stage; })() ? 1 : 0, zh: 'DDoS mitigation subscription renewal due', en: 'DDoS mitigation subscription renewal due', go: 'docreg' }]);
+
+/* =====================================================================
+ * PQ16. Capacity Charge Credit (6A.13.9 rule 5) + interval data retention
+ * ===================================================================== */
+SEED.ccCr1205 = SEED.ccCr1205 || {};
+const ccCr8 = ch => { const C = SEED.ccCr1205[ch] = SEED.ccCr1205[ch] || { bal: 0, led: [] }; return C; };
+function ccCrAdd8(ch, type, amt, ref, note) { const C = ccCr8(ch); C.bal = r2z(C.bal + (type === 'Credit' ? amt : -amt)); C.led.unshift({ at: nowS(true), type, amt: r2z(amt), ref, note: note || '', by: type === 'Applied' ? 'System' : me(), bal: C.bal }); }
+(function cc1205() {
+  ACT.cc6Corr = id => { const s = cc6S(id); if (!s) return;
+    ask({ title: `Submit Correction \u00b7 ${id}`, ok: E8('Submit'), fields: [{ k: 'm_amt', zh: 'Corrected Amount Due', en: 'Corrected Amount Due', ctl: 'money', req: true, def: String(s.amt), hint: `Already paid ${fmtP(s.paid)}. If the corrected amount is lower, the difference goes to the Capacity Charge Credit of ${s.ch}.` }], reason: { zh: 'Reason', en: 'Reason', max: 500 },
+      validate: v => { const a = String(v.m_amt || '').replace(/[,\u20b1\s]/g, ''); return a !== '' && /^\d+(\.\d{1,2})?$/.test(a) ? {} : { m_amt: PQ8.M.crAmt }; },
+      onOk: v => { const n = SEED.cc1204.stmts.filter(x => x.corrOf === id).length + 1; const c = Object.assign({}, s, { id: `${s.id}-C${n}`, corrOf: id, amt: r2z(+String(v.m_amt).replace(/[,\u20b1\s]/g, '')), status: 'Pending Approval', subBy: me(), subAt: nowS(), issued: '', due: '', paid: s.paid, pay: [], payout: null, reason: v.m_reason, demo: false });
+        SEED.cc1204.stmts.push(c); audit('Settlement', 'Capacity charge correction submitted', c.id, `${fmtP(c.amt)} \u00b7 ${v.m_reason}`); toast(`Correction ${c.id} submitted. Needs approval by Senior Authorizer.`); } }); };
+  const o0 = ACT.cc6Ok;
+  ACT.cc6Ok = id => {
+    const s = cc6S(id); const before = s ? s.status : ''; o0(id); if (!s || before === s.status || s.status !== 'Issued') return;
+    if (s.corrOf && s.paid > s.amt) { const ex = r2z(s.paid - s.amt); s.paid = s.amt; s.status = 'Paid'; ccCrAdd8(s.ch, 'Credit', ex, s.id, `Correction of ${s.corrOf} below the amount paid`); audit('Settlement', 'Capacity charge credit recorded', s.ch, `${fmtP(ex)} \u00b7 ${s.id}`); toast(`${s.id} issued. ${fmtP(ex)} paid above the corrected amount goes to the Capacity Charge Credit of ${s.ch}.`); }
+    const C = ccCr8(s.ch);
+    if (s.status === 'Issued' && C.bal > 0 && s.paid < s.amt) { const ap = r2z(Math.min(C.bal, s.amt - s.paid)); s.paid = r2z(s.paid + ap); s.pay.push({ amount: ap, date: today137(), ref: 'Capacity Charge Credit', by: 'System' }); s.credit = r2z((s.credit || 0) + ap); ccCrAdd8(s.ch, 'Applied', ap, s.id, 'Offset against this capacity charge statement'); if (s.paid >= s.amt) s.status = 'Paid';
+      audit('Settlement', 'Capacity charge credit applied', s.id, fmtP(ap)); toast(`${s.id} issued. Capacity Charge Credit ${fmtP(ap)} applied.`); }
+    render();
+  };
+  const v0 = ccView6;
+  ccView6 = function () {
+    let h = v0.apply(this, arguments); const tab = S.q.cc || 'alloc';
+    if (tab === 'alloc') h += `<p class="tiny" id="ccRet1205">5-minute interval results and the raw request counts are kept for 5 years, and at least until the correction and dispute period of that month's statement has ended.</p>`;
+    if (tab !== 'stmts') return h;
+    const chs = [...new Set(SEED.cc1204.stmts.map(s => s.ch).concat(Object.keys(SEED.ccCr1205)))];
+    const rows = chs.map(ch => ({ id: ch, ch, bal: ccCr8(ch).bal, n: ccCr8(ch).led.length }));
+    const led = [].concat(...chs.map(ch => ccCr8(ch).led.map((x, i) => Object.assign({ id: ch + i, ch }, x))));
+    h += `<div id="ccCr1205">` + card('Capacity Charge Credit', table('ccCr1205', [{ h: 'E-Channel', k: 'ch' }, { h: 'Credit Balance', cls: 'num', r: r => `<span data-cccr="${r.ch}">${fmtP(r.bal)}</span>` },
+      { h: 'Actions', r: r => r.bal > 0 && ccCanC6() ? btn(E8('Credit Payout'), 'cc8CrPay', r.ch, { cls: 'sm', id: 'ccCrPay_' + r.ch }) : '' }], rows, { nopage: true, empty: E8('No capacity charge credit.') })
+      + (led.length ? table('ccCrLed1205', [{ h: 'At', k: 'at' }, { h: 'E-Channel', k: 'ch' }, { h: 'Type', k: 'type' }, { h: 'Amount', cls: 'num', r: x => fmtP(x.amt) }, { h: 'Reference', r: x => `<span class="mono">${esc(x.ref)}</span>` }, { h: 'Note', r: x => esc(x.note || '-') }, { h: 'Balance', cls: 'num', r: x => fmtP(x.bal) }], led, { nopage: true }) : '')
+      + `<p class="tiny">A correction below the amount already paid creates a Capacity Charge Credit for that channel. It is kept apart from the channel credit balance of the daily net due: it only offsets later capacity charge statements of the same channel (applied when they are issued), never daily net due statements or penalties. PCSO may pay it out instead (Credit Payout). ${D8()}</p>`) + `</div>`;
+    return h;
+  };
+  ACT.cc8CrPay = ch => { const C = ccCr8(ch); if (!ccCanC6() || !(C.bal > 0)) return;
+    ask({ title: `Credit Payout \u00b7 ${ch}`, ok: E8('Save'), fields: [{ k: 'm_amt', zh: 'Amount', en: 'Amount', ctl: 'money', req: true, def: String(C.bal) }, { k: 'm_ref', zh: 'PCSO Approval Reference', en: 'PCSO Approval Reference', ctl: 'text', req: true }, { k: 'm_no', zh: 'Voucher No', en: 'Voucher No', ctl: 'text', req: true }],
+      validate: v => { const e = {}; const a = +String(v.m_amt || '').replace(/[,\u20b1\s]/g, ''); if (!(a > 0)) e.m_amt = PQ8.M.crAmt; else if (a > C.bal + 1e-9) e.m_amt = PQ8.M.crOver; if (!String(v.m_ref || '').trim()) e.m_ref = PQ8.M.crRef; if (!String(v.m_no || '').trim()) e.m_no = PQ8.M.crNo; return e; },
+      onOk: v => { const a = r2z(+String(v.m_amt).replace(/[,\u20b1\s]/g, '')); ccCrAdd8(ch, 'Credit Payout', a, v.m_no.trim(), `PCSO ${v.m_ref.trim()}`); audit('Settlement', 'Capacity charge credit paid out', ch, `${fmtP(a)} \u00b7 ${v.m_ref.trim()} \u00b7 ${v.m_no.trim()}`); toast(`Credit payout ${fmtP(a)} recorded for ${ch}.`); } }); };
+  const s0 = slaCap6;
+  slaCap6 = function () { return s0.apply(this, arguments) + `<p class="tiny" id="slaCapRet1205">Interval results and raw counts are kept for 5 years, and at least until the correction and dispute period of that month's capacity charge statement has ended.</p>`; };
+})();
+
+/* =====================================================================
+ * PQ17. Same root cause: main event, counted once, hours = sum of segments
+ * ===================================================================== */
+function pen8Kids(l) { return SEED.pen1204.lines.filter(x => x.main === l.id && x.status !== 'Void'); }
+function pen8Hours(l) { if (!l.from) return 0; if (l.main) return 0; const ms = [l].concat(pen8Kids(l)).reduce((a, x) => a + Math.max(0, dt(x.to) - dt(x.from)), 0); return Math.max(1, Math.ceil(ms / 3600e3)); }
+function pen8Amt(l) { if (l.kind === 'Other') return l.amt; if (l.main) return 0; return COUNTED6.includes(l.attr) ? 1000000 + 250000 * pen8Hours(l) : 0; }
+penCalc6 = function (month) { const L = SEED.pen1204.lines.filter(l => l.month === month && l.status !== 'Void'); const fee = SEED.pen1204.fee.filter(f => f.status === 'Effective' && f.eff <= month).slice(-1)[0] || { amt: 0, v: '-' };
+  const inCap = r2z(L.filter(l => l.capx === 'None').reduce((a, l) => a + pen8Amt(l), 0)); const ex = r2z(L.filter(l => l.capx !== 'None').reduce((a, l) => a + pen8Amt(l), 0)); const cap = r2z(fee.amt * 0.25);
+  return { L, fee, inCap, ex, cap, total: r2z(Math.min(inCap, cap) + ex) }; };
+R134_COLS.pen1204 = cols => {
+  const iH = cols.findIndex(c => c.h === 'Hours'); if (iH >= 0) cols[iH] = { h: 'Hours', cls: 'num', r: l => !l.from ? '-' : l.main ? '<span class="muted">merged</span>' : String(pen8Hours(l)) + (pen8Kids(l).length ? `<div class="tiny">${pen8Kids(l).length + 1} segments</div>` : '') };
+  const iP = cols.findIndex(c => c.h === 'Penalty'); if (iP >= 0) cols[iP] = { h: 'Penalty', cls: 'num', r: l => fmtP(pen8Amt(l)) };
+  const iA = cols.findIndex(c => c.h === 'Attribution');
+  cols.splice(iA >= 0 ? iA + 1 : 3, 0, { h: 'Same Root Cause As', r: l => l.main ? `<span class="mono" data-penmain="${esc(l.id)}">${esc(l.main)}</span> <span class="tiny">counted once</span>` : pen8Kids(l).length ? `<span class="tiny">main event \u00b7 ${pen8Kids(l).map(x => x.id).join(', ')}</span>` : '-' });
+  return cols;
+};
+ACT.pen6Ev = mo => ask({ title: E8('Record Penalty Event'), ok: E8('Save'), fields: () => [{ k: 'm_kind', zh: 'Event Type', en: 'Event Type', ctl: 'select', req: true, opts: ['Complete System Failure', 'Stop-Selling', 'Draw Delay'] }, { k: 'm_from', zh: 'Started At', en: 'Started At', ctl: 'datetime', req: true }, { k: 'm_to', zh: 'Ended At', en: 'Ended At', ctl: 'datetime', req: true }, { k: 'm_attr', zh: 'Attribution', en: 'Attribution', ctl: 'select', req: true, opts: ATTRS6, def: 'Contractor' },
+  { k: 'm_main', zh: 'Same Root Cause As', en: 'Same Root Cause As', ctl: 'select', def: '', opts: [['', '- (new root cause)']].concat(SEED.pen1204.lines.filter(l => l.kind !== 'Other' && !l.main && l.status !== 'Void').map(l => [l.id, `${l.id} \u00b7 ${l.kind} \u00b7 ${l.from}`])), hint: 'Select the main event when this event recurred before the same root cause was fixed: the events are counted once and the hours are the sum of the segments. A Senior Authorizer confirms it.' }],
+  validate: v => { const e = {}; if (!v.m_from) e.m_from = 'This field is required.'; if (!v.m_to || (v.m_from && dt(normDT(v.m_to)) <= dt(normDT(v.m_from)))) e.m_to = 'The end must be later than the start.';
+    if (v.m_main && v.m_from) { const m = SEED.pen1204.lines.find(l => l.id === v.m_main); if (m && dt(normDT(v.m_from)) < dt(m.from)) e.m_main = 'The main event must start before this event.'; } return e; },
+  onOk: v => { const from = normDT(v.m_from); const l = { id: `PEN-${from.slice(0, 7).replace('-', '')}-${pad(SEED.pen1204.lines.length + 1, 4)}`, month: from.slice(0, 7), kind: v.m_kind, from, to: normDT(v.m_to), attr: v.m_attr, capx: 'None', src: '-', clause: v.m_kind === 'Complete System Failure' ? 'Annex C1' : 'Annex C2', status: 'Pending', by: me() };
+    const main = v.m_main ? SEED.pen1204.lines.find(x => x.id === v.m_main) : null;
+    if (main) { l.main = main.id; l.month = main.month; }
+    SEED.pen1204.lines.push(l);
+    if (!main) { const a = M4.raiseAlert({ cat: v.m_kind === 'Complete System Failure' ? 'Complete System Failure' : v.m_kind, sev: 'Critical', channel: '-', event: `${v.m_kind} ${l.from} \u2013 ${l.to}`, src: l.id }); const c = M4.autoCase({ source: a.id, channel: 'Network', event: `${v.m_kind} \u00b7 ${l.from}`, severity: 'Critical', srcModule: 'Health Monitoring', trigger: l.id, ctype: 'Incident' }); if (c && c.id) a.caseId = c.id; }
+    audit('Service Levels', 'Penalty event recorded', l.id, main ? `${l.kind} \u00b7 same root cause as ${main.id} \u00b7 ${main.id} now ${pen8Hours(main)} h` : `${l.kind} \u00b7 ${pen8Hours(l)} h \u00b7 ${fmtP(pen8Amt(l))}`);
+    toast(main ? `${l.id} merged into ${main.id}: counted once, ${pen8Hours(main)} h in total (${fmtP(pen8Amt(main))}). Pending confirmation by Senior Authorizer.` : `${l.id}: ${fmtP(pen8Amt(l))} (${pen8Hours(l)} h). Pending confirmation by Senior Authorizer.`); } });
+(function penOk1205() { const o0 = ACT.pen6Ok; ACT.pen6Ok = id => { const l = SEED.pen1204.lines.find(x => x.id === id); if (l && l.main && hasRole('sa') && l.by !== me()) { l.status = 'Confirmed'; l.appr = me(); audit('Service Levels', 'Penalty confirmed (same root cause)', id, `merged into ${l.main}`); toast(`Confirmed. ${id} is counted once with ${l.main}.`); render(); return; } return o0(id); }; })();
+
+/* =====================================================================
+ * PQ29. Escalation category names (6A.2.6 names everywhere)
+ * ===================================================================== */
+const PQ29_MAP = { 'Bet, Result Or Prize Complaint': 'Bet, Result Or Prize Dispute', 'Suspected Fraud Or Tampering': 'Suspected Fraud, Account Takeover Or Tampering' };
+(function cats1205() {
+  Z4.CATS.splice(0, Z4.CATS.length, 'Bet, Result Or Prize Dispute', 'Unresolved Complaint', 'Suspected Fraud, Account Takeover Or Tampering');
+  (SEED.cases || []).forEach(c => { if (c.pce && PQ29_MAP[c.pce.cat]) c.pce.cat = PQ29_MAP[c.pce.cat]; });
+})();
+
+/* =====================================================================
+ * PQ28. Escalation status push mapping
+ * ===================================================================== */
+function pq28Push(c) {
+  if (!c.pce || c.pce.last === c.status) return;
+  const prev = c.pce.last; c.pce.last = c.status;
+  if (c.channel === 'Network') return;
+  let st = c.status; let note = '';
+  if (st === 'New' || st === 'Pending PCSO') return; /* not pushed: the channel keeps showing In Progress */
+  if (st === 'Cancelled') { st = 'Closed'; note = `Cancelled: ${c.cancelReason || '-'}`; }
+  else if (!['Assigned', 'In Progress', 'Pending Channel', 'Resolved', 'Closed'].includes(st)) return;
+  else if (['Resolved', 'Closed'].includes(st)) note = ((c.tl || []).slice().reverse().find(x => x.act === 'Resolved') || {}).note || '';
+  if (c.pce.pushed === st && st === 'In Progress') return; /* back from Pending PCSO: the channel already shows In Progress */
+  const d = issueDirective({ channel: c.channel, type: 'Player Complaint Escalation Status', summary: `${c.pce.ref} \u00b7 ${c.id} \u00b7 ${st}${note ? ' \u00b7 ' + note : ''}`, reason: `${prev} \u2192 ${c.status}`, by: 'System', ref: c.id });
+  c.pce.pushed = st; c.pce.notices.push(d.id);
+}
+(function tick1205() { const i = TICKS139.indexOf(z4pceTick); const f = () => (SEED.cases || []).forEach(pq28Push); if (i >= 0) TICKS139.splice(i, 1, f); else TICKS139.push(f);
+  (SEED.cases || []).forEach(c => { if (c.pce && !c.pce.pushed) c.pce.pushed = ['New', 'Pending PCSO'].includes(c.status) ? '' : c.status; });
+})();
+(function pceDrawer1205() {
+  const m = modById('cases'); if (!m) return; const A = m.acts; const o0 = A.csOpenRow;
+  A.csOpenRow = id => { o0(id); const c = SEED.cases.find(x => x.id === id); if (!S.drawer || !c || !c.pce || S.drawer.pq28) return; S.drawer.pq28 = true; const f0 = S.drawer.foot;
+    S.drawer.foot = () => { let h = typeof f0 === 'function' ? f0() : (f0 || ''); if (!can('Cases', 'E')) return h; const b = [];
+      if (['Assigned', 'In Progress'].includes(c.status)) b.push(btn(E8('Pending PCSO'), 'pq28Pend', c.id, { cls: 'sm', id: 'pq28Pend_' + c.id }));
+      if (c.status === 'Pending PCSO') b.push(btn(E8('Resume'), 'pq28Res', c.id, { cls: 'sm', id: 'pq28Res_' + c.id }));
+      if (!['Closed', 'Cancelled', 'Resolved'].includes(c.status)) b.push(btn(E8('Cancel Case'), 'pq28Can', c.id, { cls: 'sm danger', id: 'pq28Can_' + c.id }));
+      return h + (b.length ? ' ' + b.join(' ') : ''); };
+    const b0 = S.drawer.body; S.drawer.body = () => { const x = typeof b0 === 'function' ? b0() : (b0 || ''); return x + `<p class="tiny" id="pq28Rule1205">Status notices to the E-Channel: New and Pending PCSO are not sent (the channel keeps showing In Progress); Cancelled is sent as Closed with the cancellation reason in the conclusion summary. Last status sent: ${esc(c.pce.pushed || '-')}.</p>`; };
+    render(); };
+})();
+const pq28Tl = (c, act, note) => { if (Array.isArray(c.tl)) c.tl.push({ at: nowS(true), by: me(), act, note: note || '' }); };
+ACT.pq28Pend = id => { const c = SEED.cases.find(x => x.id === id); if (!c) return; ask({ title: `Pending PCSO \u00b7 ${id}`, ok: E8('Save'), reason: { zh: 'Reason', en: 'Reason', max: 500 }, onOk: v => { c.status = 'Pending PCSO'; pq28Tl(c, 'Pending PCSO', v.m_reason); audit('Cases', 'Case pending PCSO', id, v.m_reason); toast('Pending PCSO. The SLA timer is paused; no status notice is sent to the E-Channel.'); } }); };
+ACT.pq28Res = id => { const c = SEED.cases.find(x => x.id === id); if (!c) return; c.status = 'In Progress'; pq28Tl(c, 'Resumed', 'PCSO input received'); audit('Cases', 'Case resumed', id); toast('Back to In Progress.'); render(); };
+ACT.pq28Can = id => { const c = SEED.cases.find(x => x.id === id); if (!c) return;
+  ask({ title: `Cancel Case \u00b7 ${id}`, ok: E8('Cancel Case'), danger: true, msg: 'Cancel this case created by mistake or as a duplicate? This cannot be undone.', reason: { zh: 'Reason', en: 'Reason', req: true, max: 500, err: PQ8.M.cancel },
+    onOk: v => { c.status = 'Cancelled'; c.cancelReason = String(v.m_reason || '').trim(); c.closedAt = nowS(); pq28Tl(c, 'Cancelled', c.cancelReason); audit('Cases', 'Case cancelled', id, c.cancelReason); toast(c.pce ? 'Case cancelled. Sent to the E-Channel as Closed with the reason.' : 'Case cancelled.'); } }); };
+
+</script>
+<script>
 /* p9_tail: boot */
 boot();
 </script>
