@@ -17723,6 +17723,51 @@ ACT.pq28Can = id => { const c = SEED.cases.find(x => x.id === id); if (!c) retur
 
 </script>
 <script>
+/* ===== p8z6_1207a.js ===== */
+/* =====================================================================
+ * Batch 1207a - 6A.4.6 rule 9: Mock period approval asks for the offshore
+ * player-support declaration only when the period needs it.
+ * Needs it = Pending new request, the channels include an integrated E-Channel,
+ * and one of those integrated channels has never had a Mock period that reached
+ * Scheduled or later (this period excluded). One reference covers all channels.
+ * ===================================================================== */
+const MS_INTEGRATED = ['ILT'];
+function msDeclNeeded(p) {
+  if (!p || p.status !== 'Pending Approval') return false;
+  const ints = p.channels.filter(c => MS_INTEGRATED.includes(c));
+  if (!ints.length) return false;
+  const reached = x => !['Pending Approval', 'Rejected', 'Withdrawn'].includes(x.status);
+  return ints.some(c => !(SEED.mockPeriods || []).some(x => x.id !== p.id && x.channels.includes(c) && reached(x)));
+}
+const MS_DECL_FIELDS = [
+  { k: 'm_off', zh: 'Player Support Data Stored Outside The Philippines', en: 'Player Support Data Stored Outside The Philippines', ctl: 'radio', req: true, chg: true, opts: ['Yes', 'No'] },
+  { k: 'm_offRef', zh: 'PCSO Written Acceptance Reference', en: 'PCSO Written Acceptance Reference', ctl: 'text', req: true, hint: 'Separate multiple references with commas.', show: v => v.m_off === 'Yes' },
+];
+Object.assign(ACT, {
+  'ms.approve': id => { const p = msById(id); if (!p || p.status !== 'Pending Approval') return;
+    if (!msCanA()) { toast('Only a Senior Authorizer can approve this request.', 'err'); return; }
+    if (p.by === me()) { toast('You cannot approve a request you submitted.', 'err'); msAudit('Mock period approval refused', p.id, 'Submitter cannot approve', 'Rejected'); return; }
+    if (dt(p.start) < S.now) { toast('The start time has already passed. Reject this request; a new one can be submitted.', 'err'); return; }
+    const decl = msDeclNeeded(p);
+    ask({ title: `Approve ${p.id}`, ok: 'Approve', msg: `${esc(p.name)} · ${esc(p.channels.join(', '))} · ${esc(p.games.join(', '))} · ${esc(msWindow(p))} · ${esc(p.mode)}`,
+      fields: decl ? MS_DECL_FIELDS : undefined,
+      validate: v => { if (!decl) return {}; const e = {};
+        if (!v.m_off) e.m_off = 'Select whether player support data is stored outside the Philippines.';
+        else if (v.m_off === 'Yes') { const r = String(v.m_offRef || '').trim(); if (!r) e.m_offRef = 'Enter the PCSO written acceptance reference.'; else if (r.length > 64) e.m_offRef = 'Up to 64 characters.'; }
+        return e; },
+      onOk: v => { if (decl) { p.offshore = v.m_off; p.offRef = v.m_off === 'Yes' ? String(v.m_offRef || '').trim() : ''; }
+        p.appr = me(); p.apprAt = nowS(); msHist(p, 'Pending Approval', 'Scheduled', me(), 'Approved'); const gen = p.mode === 'By schedule' ? msGenerate(p, 'System') : [];
+        msAudit('Mock period approved', p.id, `Scheduled · ${gen.length} Mock draws generated` + (decl ? ` · Offshore player support data: ${p.offshore}${p.offRef ? ' · PCSO reference ' + p.offRef : ''}` : ''));
+        toast(`${p.id} approved. ${gen.length} Mock draws generated.`); } }); },
+});
+(function msDeclUi1207() {
+  const bd0 = msBody; msBody = function (p) { let h = bd0.apply(this, arguments); if (S.dtab !== 'info' && S.dtab) return h;
+    if (p.offshore) h += card('Offshore Player Support Declaration <span class="sec">6A.4.6</span>', dl([['Player Support Data Stored Outside The Philippines', esc(p.offshore)], ['PCSO Written Acceptance Reference', p.offRef ? esc(p.offRef) : '-']]));
+    return h; };
+})();
+
+</script>
+<script>
 /* p9_tail: boot */
 boot();
 </script>
