@@ -17768,6 +17768,50 @@ Object.assign(ACT, {
 
 </script>
 <script>
+/* ===== p8z7_1207d.js ===== */
+/* Batch 1207d - 6A.4.6 Mock Selling acceptance:
+ * Record Support Test can be recorded more than once (all kept, newest first, latest counts);
+ * no recording once the acceptance result is recorded; Mark Not Accepted follows the same
+ * preconditions as Accept (Ended, Pending, Senior Authorizer, not the submitter); result is final. */
+(function ms1207d() {
+  const a0 = msActs;
+  msActs = function (p, sm) {
+    let b = a0.apply(this, arguments);
+    if (p.acc !== 'Pending') b = b.filter(x => !/data-act="ms5Sup"/.test(x));
+    const i = b.findIndex(x => /data-act="ms5NotAcc"/.test(x));
+    if (i >= 0 && p.by === me()) b[i] = btn('Mark Not Accepted', 'ms5NotAcc', p.id, { cls: (sm ? 'sm' : ''), id: 'msNotAcc_' + p.id, dis: true, tip: 'You cannot conclude a Mock Selling period you submitted.' });
+    return b;
+  };
+  const bd0 = msBody;
+  msBody = function (p) {
+    let h = bd0.apply(this, arguments);
+    if (S.dtab !== 'info' && S.dtab) return h;
+    const hist = (p.supHist || []).slice().reverse();
+    if (hist.length) h += card('Support Test History <span class="sec">6A.4.6</span>', table('msSupHist1207d', [{ h: 'Recorded At', k: 'at' }, { h: 'Recorded By', k: 'by' }, { h: 'Result', r: r => badge(r.result, r.result === 'Passed' ? 'ok' : 'bad') }, { h: 'Test Report', k: 'report' }, { h: 'Note', r: r => esc(r.note || '-') }], hist.map((x, k) => Object.assign({ id: k }, x)), { nopage: true }) + '<p class="tiny">The latest record counts for the acceptance item.</p>');
+    return h;
+  };
+  const s0 = ACT.ms5Sup;
+  ACT.ms5Sup = id => {
+    const p = msById(id); if (!p) return;
+    if (p.acc !== 'Pending') { toast('The acceptance result is already recorded.', 'err'); return; }
+    return s0(id);
+  };
+  const au0 = audit;
+  audit = function (mod, action, obj) {
+    const r = au0.apply(this, arguments);
+    if (action === 'Mock support test recorded') { const p = msById(obj); if (p && p.sup) { p.supHist = p.supHist || []; p.supHist.push(Object.assign({}, p.sup)); } }
+    return r;
+  };
+  const n0 = ACT.ms5NotAcc;
+  ACT.ms5NotAcc = id => {
+    const p = msById(id); if (!p) return;
+    if (p.by === me()) { toast('You cannot conclude a Mock Selling period you submitted.', 'err'); return; }
+    return n0(id);
+  };
+})();
+
+</script>
+<script>
 /* p9_tail: boot */
 boot();
 </script>
