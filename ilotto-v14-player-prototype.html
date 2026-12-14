@@ -6185,6 +6185,94 @@ A.geo14=()=>{const V14=P14();V14.geo=V14.geo?0:1;toast(V14.geo?'Access from a no
  if(v)v.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html);
  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(n.nodeValue.trim()==='Visayan')n.nodeValue=n.nodeValue.replace('Visayan','Bisaya');else if(/\bi\x4cotto\b/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/\bi\x4cotto\b/g,'I-Lotto')}}}
 render();
+/* ===== I-Lotto player, increment 1214a (tools/b14/SPEC_proto1214a.md, player items P1 / P2) =====
+   Loaded after p7zd_v14.js (build.sh). Wrappers only; earlier part files are not edited. English UI copy only;
+   zh strings of the page-spec drawer are written with \u escapes.
+   P1  6B.1.1 / 6B.0.1 rule 5: Enter I-Lotto while signed out opens Home. Signed out, the bottom navigation shows only
+       Home and Results; Play, Tickets, Account and every other protected entry open Sign in without a message, and
+       after sign-in the player lands on the entry that was tapped.
+   P2  6B.2.4 rule 3: Add hot / cold numbers to bet no longer skips numbers. When the pre-filled whole combination is
+       locked or at its number limit for the draw (6B.4.1 rule 11), the bet page shows its existing number-limit message
+       and the line cannot be added.
+   Demo panel: section [data-v1214a] after [data-v14]. */
+const P1214=()=>S.v1214a||(S.v1214a={after:null,lk:{}});
+{const _f=fresh;fresh=function(){_f.apply(this,arguments);S.v1214a={after:null,lk:{}}}}
+
+/* ---------- P1: signed-out browsing (Home, Results) ---------- */
+const GUEST1214=['home','result'];
+const guestOk1214=s=>GUEST1214.includes(s);
+/* screens a signed-out visitor may open without signing in (account pages and public pages of earlier parts) */
+const openSc1214=s=>{const sc=SC[s];return !!(sc&&sc.auth)};
+{const _en=A.enter;A.enter=function(){if(!S.logged){P1214().after=null;return A.reset('home')}return _en.apply(this,arguments)}}
+function needLogin1214(s,p,kind){P1214().after={s,p:p||{},kind,play:s==='play'&&S.play?JSON.parse(JSON.stringify(S.play)):null,from:guestOk1214(S.screen)||(openSc1214(S.screen)&&S.screen!=='login')?S.screen:'home'};
+ S.modal=null;S.stack=[];S.screen='login';S.p={};render()}
+/* P3 6B.9.1 rule 1: Help (terms, FAQ, game rules, contact) needs sign-in like every other protected entry, from any signed-out page;
+   terms / privacy links on Sign in and Create account (screen terms) and the support request entry (supreq1204) stay open */
+{const _go=A.go;A.go=function(s,p){if(!S.logged&&SC[s]&&!guestOk1214(s)&&!openSc1214(s)&&s!=='live')return needLogin1214(s,p,'go');return _go.apply(this,arguments)}}
+{const _tab=A.tab;A.tab=function(s){if(!S.logged&&SC[s]&&!guestOk1214(s)&&!openSc1214(s))return needLogin1214(s,{},'tab');return _tab.apply(this,arguments)}}
+/* Back on the sign-in page returns to the page the visitor was browsing */
+{const _bk=A.back;A.back=function(){const a=P1214().after;if(!S.logged&&S.screen==='login'&&a){P1214().after=null;return A.reset(a.from||'home')}return _bk.apply(this,arguments)}}
+/* after sign-in: back to the tapped entry (only when sign-in lands on Home; KYC status, address and re-verify flows keep priority;
+   a sign-in pop-up or terms dialog stays open on top of the entry) */
+{const _ld=A.loginDone;A.loginDone=function(){const r=_ld.apply(this,arguments);const a=P1214().after;
+ if(a&&S.logged){P1214().after=null;if(S.screen==='home'&&S.kyc==='approved'&&!S.selfDeact){
+  if(a.play)S.play=a.play;
+  if(a.kind==='tab'||['play','tickets','account','result'].includes(a.s))A.tab(a.s);else{S.stack=[{s:'home',p:{}}];S.screen=a.s;S.p=a.p||{};render()}}}
+ return r}}
+const guestTop1214=()=>`<div class="topbar" id="gtop1214"><div class="logo" onclick="A.tab('home')"><img class="pcso" src="${PCSO_LOGO}" alt="PCSO"><span class="pn">PCSO</span><span class="vd"></span><span class="wm">I-Lotto</span></div><div class="capsule"><button class="btn c s" id="gsignin1214" style="height:32px;width:auto;padding:0 16px" onclick="A.signIn1214()">Sign in</button></div></div>`;
+const guestTab1214=cur=>`<div class="tabbar" id="gtab1214" style="grid-template-columns:repeat(2,1fr)">${TABS.filter(x=>guestOk1214(x[0])).map(x=>`<button class="${x[0]===cur?'on':''}" data-gtab1214="${x[0]}" onclick="A.tab('${x[0]}')">${I(x[1],22)}<span>${t(x[2],x[3])}</span></button>`).join('')}</div>`;
+A.signIn1214=()=>{P1214().after={s:S.screen,p:S.p||{},kind:'tab',play:null,from:S.screen};S.modal=null;S.stack=[];S.screen='login';S.p={};render()};
+function guestChrome1214(){const v=$('#view');if(!v)return;const sc=SC[S.screen]||{};
+ if(!sc.notop&&!$('#gtop1214'))v.insertAdjacentHTML('afterbegin',guestTop1214());
+ if(S.screen==='home'){$$('#sc .balcard').forEach(e=>e.remove());if(!$('#gsignin1214'))(($('#sc .fade')||$('#sc'))||v).insertAdjacentHTML('afterbegin',`<div class="row sp" id="gtop1214" style="margin:4px 0 10px"><span class="b" style="font-size:18px;color:var(--nv)">I-Lotto</span><button class="btn c s" id="gsignin1214" style="height:32px;width:auto;padding:0 16px" onclick="A.signIn1214()">Sign in</button></div>`)}
+ const f=v.querySelector('.gfoot');if(f)f.style.paddingBottom='70px';
+ if(!$('#gtab1214'))v.insertAdjacentHTML('beforeend',guestTab1214(MAINTAB[S.screen]||S.screen));
+ if(typeof U14!=='undefined'&&U14.pc&&!$('#pcbar1214')){const m=[['home','Home'],['result','Results']];v.insertAdjacentHTML('afterbegin',`<div class="pcbar14" id="pcbar1214"><b style="font-size:18px;color:var(--nv);cursor:pointer" onclick="A.tab('home')">I-Lotto</b>${m.map(x=>`<span class="m14 ${MAINTAB[S.screen]===x[0]?'on':''}" data-pc14="${x[0]}" onclick="A.tab('${x[0]}')">${x[1]}</span>`).join('')}<span style="flex:1"></span><button class="btn c s" style="height:32px;width:auto;padding:0 14px" onclick="A.signIn1214()">Sign in</button></div>`)}}
+{const _r=render;render=function(){if(!S.logged&&guestOk1214(S.screen)&&SC[S.screen]){const sc=SC[S.screen],a=sc.auth;sc.auth=true;let r;try{r=_r.apply(this,arguments)}finally{sc.auth=a}
+  try{guestChrome1214()}catch(e){console.error(e)}return r}
+ return _r.apply(this,arguments)}}
+
+/* ---------- P2: Lucky Numbers pre-fills the 6 numbers as listed (no skipping) ---------- */
+SC.lucky._f=function(gid,k){const g=gm(gid);const fr=luckyFr(g).map(x=>({n:x.n,c:x.c}));
+ const L=k==='hot'?[...fr].sort((a,b)=>b.c-a.c||a.n-b.n):[...fr].sort((a,b)=>a.c-b.c||a.n-b.n);return L.slice(0,6).map(x=>x.n).sort((a,b)=>a-b)};
+/* lotto number limit by whole combination (6B.4.1 rule 11): demo locks live in S.v1214a.lk[gameId] = ['01-02-03-04-05-06', ...] */
+const lkKey1214=a=>[...a].sort((x,y)=>x-y).map(n=>String(n).padStart(2,'0')).join('-');
+const combos1214=(a,k)=>{const out=[];const rec=(i,c)=>{if(c.length===k){out.push(c.slice());return}for(let j=i;j<a.length;j++){c.push(a[j]);rec(j+1,c);c.pop()}};rec(0,[]);return out};
+function lkHits1214(g){if(!g||g.t!=='lotto')return [];const L=P1214().lk[g.id]||[];if(!L.length)return [];const P=PL&&PL();if(!P||P.game!==g.id)return [];
+ let p;try{p=curPlay(g)}catch(_){p=null}if(p&&p.c==='QP')return [];const a=(P.picks||[]).slice();if(a.length<g.k||a.length>12)return [];
+ return (a.length===g.k?[a]:combos1214(a.sort((x,y)=>x-y),g.k)).map(lkKey1214).filter(k=>L.includes(k))}
+const lkBlk1214=g=>lkHits1214(g).length>0;
+{const _pd=plDone;plDone=function(g){return _pd.apply(this,arguments)&&!lkBlk1214(g)}}
+function lkMsg1214(){const g=S.play&&gm(S.play.game);const n=document.getElementById('numlock');
+ if(S.screen==='play'&&g&&lkBlk1214(g)){if(!n){const tr=document.getElementById('tray');const h=`<div class="ferr" id="numlock" data-lk1214="1" style="margin-top:8px">${MSG_NA}</div>`;if(tr)tr.insertAdjacentHTML('afterend',h);else{const b=document.querySelector('#sc .board');if(b)b.insertAdjacentHTML('afterend',h)}}
+  const b=$('#bet');if(b)b.disabled=true}
+ else if(n&&n.dataset.lk1214)n.remove()}
+{const _tg=A.tog;A.tog=function(){const r=_tg.apply(this,arguments);const g=S.play&&gm(S.play.game);if(g&&g.t==='lotto'){if(lkBlk1214(g))toast(MSG_NA);lkMsg1214()}return r}}
+{const _la=A.luckyAdd;A.luckyAdd=function(gid){const r=_la.apply(this,arguments);const g=gm(gid);if(S.screen==='play'&&g&&lkBlk1214(g)){toast(MSG_NA);lkMsg1214()}return r}}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{lkMsg1214()}catch(e){console.error(e)}return r}}
+{const _su=sumUp;sumUp=function(){const r=_su.apply(this,arguments);try{lkMsg1214()}catch(e){console.error(e)}return r}}
+/* demo: put the current hot-number combination of a lotto game at its number limit for this draw */
+A.lkDemo1214=gid=>{gid=gid||(S.screen==='lucky'&&S.p&&S.p.g)||'super';const g=gm(gid);if(!g||g.t!=='lotto')return;const k=lkKey1214(SC.lucky._f(gid,'hot'));const L=P1214().lk[gid]||(P1214().lk[gid]=[]);
+ const i=L.indexOf(k);if(i>=0)L.splice(i,1);else L.push(k);toast(i>=0?'Demo data: number limit cleared':'Demo data: '+k+' ('+gname(g)+') has reached its number limit for this draw');render()};
+
+/* ---------- page-spec drawer (zh text in \u escapes) ---------- */
+(function(){if(typeof SPEC_D==='undefined')return;const set=(id,path,zh,en)=>{let o=SPEC_D[id];if(!o)return;for(let i=0;i<path.length-1;i++){o=o[path[i]];if(o==null)return}const k=path[path.length-1];if(o[k]==null)return;if(Array.isArray(o[k])&&o[k].length===2&&typeof o[k][0]==='string')o[k]=[zh,en];else if(typeof o[k]==='string')o[k]=zh||en};
+ set('p_splash',['pos','what'],'\u54c1\u724c\u542f\u52a8\u9875\uff1a\u663e\u793a I-Lotto / PCSO \u76d1\u7ba1\u6807\u8bc6\uff0c\u52a0\u8f7d\u5b8c\u6210\u540e\u8fdb\u5165\u9996\u9875\uff08\u5df2\u767b\u5f55\u4e14\u5b9e\u540d\u672a\u901a\u8fc7\u7684\u8fdb\u5b9e\u540d\u72b6\u6001\u9875\uff09\uff1b\u672a\u767b\u5f55\u4e5f\u8fdb\u9996\u9875\uff0c\u53ea\u53ef\u770b Home\u3001Results\u3002','Brand start page showing the I-Lotto and Regulated-by-PCSO identity; once loaded it opens Home (signed-in players without verified identity go to the KYC status page). Signed-out visitors also land on Home and can see only Home and Results.');
+ set('p_splash',['blocks',3,'fn',0],'\u8fdb\u5ea6\u6761\u8d70\u6ee1\u540e\u53ef\u70b9\uff1a\u5df2\u767b\u5f55\u4e14\u5b9e\u540d\u901a\u8fc7\u8fdb\u9996\u9875\uff1b\u5df2\u767b\u5f55\u4f46\u5b9e\u540d\u672a\u901a\u8fc7\u8fdb\u5b9e\u540d\u72b6\u6001\u9875\uff1b\u672a\u767b\u5f55\u4e5f\u8fdb\u9996\u9875\uff0c\u5e95\u90e8\u5bfc\u822a\u53ea\u663e\u793a Home\u3001Results\uff0c\u70b9 Play\u3001Tickets\u3001Account \u7b49\u5176\u4ed6\u5165\u53e3\u8fdb\u767b\u5f55\u9875\uff08\u4e0d\u5f39\u63d0\u793a\uff09\uff0c\u767b\u5f55\u540e\u56de\u5230\u539f\u5165\u53e3\u3002','Enabled once the bar is full: signed-in and verified players go to Home, signed-in but unverified players to the KYC status page; signed-out visitors also go to Home, where the bottom navigation shows only Home and Results. Play, Tickets, Account and every other entry open Sign in without a message, and after sign-in the player returns to the entry that was tapped.');
+ set('p_splash',['blocks',3,'prd',0,'n'],'\u9875\u9762\u6d41\u7a0b\uff1a\u5df2\u767b\u5f55\u8fdb\u9996\u9875 / \u672a\u767b\u5f55\u4e5f\u8fdb\u9996\u9875\uff08\u53ea\u53ef\u770b Home\u3001Results\uff09');
+ set('p_home',['pos','who'],'\u5df2\u767b\u5f55\u73a9\u5bb6\u4e0e\u672a\u767b\u5f55\u8bbf\u5ba2\u3002\u672a\u767b\u5f55\u65f6\u4e0d\u663e\u793a\u94b1\u5305\u4f59\u989d\uff0c\u5e95\u90e8\u5bfc\u822a\u53ea\u6709 Home\u3001Results\uff0c\u70b9\u5176\u4ed6\u5165\u53e3\u8fdb\u767b\u5f55\u9875\uff0c\u767b\u5f55\u540e\u56de\u5230\u539f\u5165\u53e3\uff1b\u5b9e\u540d\u672a\u901a\u8fc7\u7684\u5df2\u767b\u5f55\u73a9\u5bb6\u6309\u5b9e\u540d\u72b6\u6001\u89c4\u5219\u6d4f\u89c8\uff1b\u5df2\u9650\u5236\u6295\u6ce8\u65f6\u9876\u90e8\u663e\u793a\u9650\u5236\u6a2a\u5e45\u3002','Signed-in players and signed-out visitors. Signed out, the wallet balance is hidden and the bottom navigation shows only Home and Results; any other entry opens Sign in and returns to that entry after sign-in. Signed-in players without verified identity browse under the KYC status rules; under a bet restriction a banner shows.');
+ set('p_home',['page_rules',0,'fn',0],'\u672a\u767b\u5f55\u53ef\u770b\u9996\u9875\u4e0e\u5f00\u5956\u7ed3\u679c\uff0c\u5176\u4ed6\u5165\u53e3\u8fdb\u767b\u5f55\u9875\uff0c\u767b\u5f55\u540e\u56de\u5230\u539f\u5165\u53e3\uff1b\u5b9e\u540d\u672a\u901a\u8fc7\u7684\u6309\u5b9e\u540d\u72b6\u6001\u89c4\u5219\u653e\u884c\u3002','Signed-out visitors can see Home and Results; other entries open Sign in and come back to the entry after sign-in. Players without verified identity follow the KYC status rules.');
+ set('p_lucky',['blocks',2,'fn',2],'\u6309\u94ae Add hot numbers to bet\uff1a\u63d0\u793a “Added to your bet”\uff0c\u8df3\u5230 Play \u5e76\u9884\u586b\u8fd9 6 \u4e2a\u53f7\u7801\uff08\u4e0d\u8df3\u8fc7\u53f7\u7801\uff09\uff1b\u6574\u6ce8\u7ec4\u5408\u5f53\u671f\u5df2\u88ab\u53f7\u7801\u9650\u989d\u9501\u5b9a\u6216\u5df2\u8fbe\u9650\u989d\u65f6\uff0c\u6295\u6ce8\u9875\u663e\u793a “This number is no longer available for this draw”\uff0c\u4e0d\u80fd\u52a0\u5165\u6295\u6ce8\u5355\u3002','Add hot numbers to bet: toast "Added to your bet" and Play opens with these 6 numbers pre-filled (no number is skipped); when the whole combination is locked or at its number limit for the draw, the bet page shows "This number is no longer available for this draw" and the line cannot be added.');
+ set('p_lucky',['blocks',2,'prd',1,'n'],'\u53f7\u7801\u9650\u989d\u6309\u6574\u6ce8\u7ec4\u5408\u8ba1\uff086B.4.1 \u7b2c 11 \u6761\uff09');
+ set('p_lucky',['blocks',3,'fn',1],'\u6309\u94ae Add cold numbers to bet\uff1a\u540c\u4e0a\uff0c\u9884\u586b\u51b7\u53f7 6 \u4e2a\u53f7\u7801\uff0c\u4e0d\u8df3\u8fc7\u53f7\u7801\uff1b\u7ec4\u5408\u5df2\u8fbe\u53f7\u7801\u9650\u989d\u65f6\u6309\u6295\u6ce8\u9875\u73b0\u6709\u63d0\u793a\u5904\u7406\u3002','Add cold numbers to bet: same as above with the 6 cold numbers, no number skipped; a combination at its number limit gets the bet page\'s existing number-limit message.');
+ set('p_lucky',['blocks',3,'prd',1,'n'],'\u53f7\u7801\u9650\u989d\u6309\u6574\u6ce8\u7ec4\u5408\u8ba1\uff086B.4.1 \u7b2c 11 \u6761\uff09')})();
+
+/* ---------- demo panel ---------- */
+{const _pe=panelExtra;panelExtra=function(){_pe.apply(this,arguments);const el=$('#panel');if(!el||S.pmode==='spec')return;const old=el.querySelector('[data-v1214a]');if(old)old.remove();
+ const gid=(S.screen==='lucky'&&S.p&&S.p.g)||'super';const on=(P1214().lk[gid]||[]).length>0;
+ const html=`<div data-v1214a="1"><h4>Lucky Numbers number limit (6B.2.4)</h4><div class="row" style="gap:4px;flex-wrap:wrap"><button class="pb ${on?'on':''}" id="v1214_lk" onclick="A.lkDemo1214()">Hot-number combination at its limit</button></div></div>`;
+ const v=el.querySelector('[data-v14]');if(v)v.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}}
+render();
 </script>
 </body>
 </html>

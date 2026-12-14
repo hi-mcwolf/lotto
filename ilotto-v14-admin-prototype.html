@@ -22397,6 +22397,67 @@ const v14fRender0 = render;
 render = function () { const r = v14fRender0.apply(this, arguments); try { v14fWdNote(); } catch (e) { console.error(e); } return r; };
 if (!S.authed) render();
 /* ===== V14F END ===== */
+/* ===== V14G block: increment 1214a (tools/b14/SPEC_proto1214a.md, admin items A1 / A2) =====
+   Injected by patch_v14g.py right after the V14F block. UI text English only.
+   A1 6C.6.7 Mark As Test Account: only a player with a ₱0.00 balance, no open tickets, no transaction in progress and no
+      ticket from a live draw whose claim deadline (draw date + 1 year + 1 day) has not passed (won or not) can be marked.
+      Otherwise the button is greyed with the 6C.6.7 message; a forced click or submit is refused with the same message.
+      Demo data: PL-104951 (₱0.00 balance) gets one Not won ticket of a live draw inside its claim deadline.
+   A2 6C.0.1 Privacy notice: opens an in-page dialog (title Privacy notice, placeholder text, Close) until PCSO provides
+      the web address; the earlier inline text under the legal notice is retired. */
+const V14G = {
+  testMsg: "Only accounts with a \u20b10.00 balance, no open tickets or transactions, and no unexpired tickets from live draws can be marked as test accounts.",
+  privTitle: "Privacy notice",
+  privBody: "Placeholder: PCSO has not provided the web address of its privacy notice yet, so the notice is shown in this window. Once the address is set, this link opens the PCSO privacy notice in a new tab.",
+};
+if (!S.tickets.some((x) => x.no === "TKT20261001010330")) {
+  S.tickets.push({ no: "TKT20261001010330", order: "BO2026100100000000330", player: "PL-104951", game: "l642", issue: "L642-20261007-2", buy: "2026-10-01 20:30", btype: "Standard", region: "NCR", draw: "2026-10-07 21:00", st: "lost", price: 25, amt: 25, prize: null, paid: null, claim: "Not Applicable", nums: "02 15 27 33 38 41", win: "01 08 19 24 33 42" });
+}
+/* claim deadline of a live-draw ticket: draw date + 1 year + 1 day */
+function v14gDeadline(draw) {
+  const d = String(draw || "").slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return "";
+  const t = new Date(d + "T00:00:00Z"); t.setUTCFullYear(t.getUTCFullYear() + 1); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10);
+}
+function v14gToday() { try { return NOWSTR().slice(0, 10); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+/* the reasons a player cannot be marked (empty list = eligible) */
+function v14gTestBlock(p) {
+  if (!p) return ["missing"];
+  const r = [], today = v14gToday(), mine = S.tickets.filter((x) => x.player === p.id);
+  if (woBal(p) > 0) r.push("balance");
+  if (mine.some((x) => x.st === "issued")) r.push("open tickets");
+  const ds = delSummary(p); if ((ds.wds || 0) + (ds.deps || 0) > 0) r.push("transactions in progress");
+  if (mine.some((x) => x.st !== "void" && v14gDeadline(x.draw) >= today)) r.push("unexpired live-draw tickets");
+  return r;
+}
+function v14gTestPost() {
+  if (!S.authed || S.page !== "players" || !S.playerId) return;
+  const p = S.players.find((x) => x.id === S.playerId); if (!p || S.v137.test[p.id]) return;
+  const b = document.querySelector("[data-v137=pl-137] [data-act=v137-test]"); if (!b || b.textContent.trim() !== "Mark As Test Account") return;
+  if (!v7Is("ops")) return; /* other roles keep "Only Operations can do this." */
+  const blk = v14gTestBlock(p).length > 0;
+  b.disabled = blk; b.title = blk ? V14G.testMsg : ""; if (blk) b.setAttribute("data-v14g", "test-blocked"); else b.removeAttribute("data-v14g");
+}
+/* a forced click (v7Click opens the request dialog before any later listener) or an already open dialog is refused at render:
+   the Mark request dialog never shows for a player who does not qualify, so it cannot be submitted */
+function v14gTestGuard() {
+  const m = S.modal; if (!m || m.type !== "v137-test" || !m.id || S.v137.test[m.id]) return;
+  const p = S.players.find((x) => x.id === m.id); if (!p || !v14gTestBlock(p).length) return;
+  S.modal = null; toast(V14G.testMsg);
+}
+/* A2: Privacy notice dialog on the sign-in page */
+V14_MODALS["v14-priv1214"] = () => dialog(V14G.privTitle, `<p data-v14g="priv-body" style="line-height:1.6">${esc(V14G.privBody)}</p>`, `<button type="button" class="btn" data-act="close" data-v14g="priv-close">Close</button>`);
+window.addEventListener("click", (e) => {
+  const a = e.target && e.target.closest ? e.target.closest("[data-m12man=privacy-link]") : null; if (!a) return;
+  e.preventDefault(); e.stopImmediatePropagation(); M12MAN.priv = false; S.modal = { type: "v14-priv1214" }; render();
+}, true);
+const v14gLogin0 = viewLogin;
+viewLogin = function () {
+  return String(v14gLogin0.apply(this, arguments)).replace(/(data-m12man="privacy-link"[^>]*>)Privacy Notice</, "$1Privacy notice<");
+};
+const v14gRender0 = render;
+render = function () { try { v14gTestGuard(); } catch (e) { console.error(e); } const r = v14gRender0.apply(this, arguments); try { v14gTestPost(); } catch (e) { console.error(e); } return r; };
+if (!S.authed) render();
+/* ===== V14G END ===== */
 
 /* 6C.3.4 prize payment hold: Payout block "Prize payment hold" detail (Hold ID / Version, Core Case ID, Affected Tiers, Not Credited, Frozen, For Claiming, Status) */
 function v14HoldDetail() {
