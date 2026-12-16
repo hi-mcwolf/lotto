@@ -18548,6 +18548,131 @@ Object.assign(ACT, {
 
 </script>
 <script>
+/* ===== p8z9_coa.js ===== */
+/* =====================================================================
+ * p8z9_coa.js  V1.4 PRD 6A.9.15 COA Transaction Archive (loaded last)
+ *  - Audit & reports > Data Extraction > COA Transaction Archive (tab after Data Dictionary)
+ *  - daily archive list, View Summary (printable), Download, Verify File (DEV match / mismatch), Record Handover
+ *  - dashboard to-do `COA archive not handed over` from next-day 12:00 (Data Extraction X holders)
+ *  - Core parameter `COA Archive Cut-off` (6A.3.9, default 20:30 PST)
+ * ===================================================================== */
+'use strict';
+const COA = {
+  msgPending: t => `Today's archive will be generated after the ${t} draw closure.`,
+  msgMatch: id => `Checksum matches archive ${id}.`,
+  msgMismatch: 'Checksum does not match. Do not hand over this copy; download the archive again.',
+  msgVerifyFirst: 'Verify the copied package before recording the handover.',
+  msgNoPerm: 'You do not have permission to download archives.',
+  files: [['transactions.csv', 'Bets, voids, refunds, payouts (late and non-conforming with reason code; synthetic flagged)'], ['claims.csv', 'Prize claims and big prize payments'], ['manifest.json', 'File list: name, data domain, rows, SHA-256, data as of, data dictionary version'], ['summary.pdf', 'Printable summary, same as View Summary']],
+};
+/* ---------- Core parameter (6A.3.9 Core Parameters) ---------- */
+if (!SEED.opParams.some(p => p.id === 'coaCut')) SEED.opParams.push({ id: 'coaCut', en: 'COA Archive Cut-off', val: '20:30 (PST)', used: '6A.9.15', ch: false, core14: true });
+function coaCut() { const p = SEED.opParams.find(x => x.id === 'coaCut'); const m = String(p && p.val || '').match(/(\d{1,2}):(\d{2})/); return m ? `${('0' + m[1]).slice(-2)}:${m[2]}` : '20:30'; }
+
+/* ---------- seed: five daily archives ending today ---------- */
+function coaSeedN(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h || 1; }
+function coaHex(str) { const r = rng(coaSeedN(str)); r(); r(); let o = ''; while (o.length < 64) o += Math.floor(r() * 16).toString(16); return o; }
+function coaShort(h) { return h ? `${h.slice(0, 4)}\u2026${h.slice(-4)}` : '-'; }
+function coaBuild(day, prev, o) {
+  const cut = coaCut(); const d0 = fmtDT(dt(day + ' 12:00') - 864e5).slice(0, 10);
+  const r = rng(coaSeedN('coa' + day)); r(); r(); const chs = SEED.channels.filter(c => !['Pending', 'In Certification', 'Decommissioned'].includes(c.status)).map(c => c.code);
+  const games = (SEED.games || []).map(g => g.code);
+  const rows = []; chs.forEach(ch => games.forEach(g => { const k = ch === 'ILT' ? 1 : ch === 'EC2' ? 0.55 : 0.2; const bets = Math.round((1500 + r() * 6500) * k); rows.push({ ch, game: g, bets, voids: Math.round(bets * 0.0023), refunds: Math.round(bets * 0.0009), payouts: Math.round(bets * (0.06 + r() * 0.03)), claims: Math.round(r() * 4 * k), gross: Math.round(bets * (20 + Math.round(r() * 3) * 5)) }); }));
+  rows.push({ ch: 'Synthetic', game: '-', bets: 48, voids: 0, refunds: 0, payouts: 0, claims: 0, gross: 0, syn: true });
+  const tot = rows.reduce((a, x) => { ['bets', 'voids', 'refunds', 'payouts', 'claims', 'gross'].forEach(k => a[k] += x[k]); return a; }, { bets: 0, voids: 0, refunds: 0, payouts: 0, claims: 0, gross: 0 });
+  const txRows = tot.bets + tot.voids + tot.refunds + tot.payouts, clRows = tot.claims;
+  const files = [['transactions.csv', 'Transactions', txRows], ['claims.csv', 'Prize Claims', clRows], ['manifest.json', 'Manifest', 4], ['summary.pdf', 'Summary', 1]].map(f => ({ name: f[0], dom: f[1], rows: f[2], sha: coaHex('coa-file-' + day + f[0]) }));
+  const id = 'COA-' + day.replace(/-/g, '');
+  return Object.assign({ id, day, from: `${d0} ${cut}:00`, to: `${day} ${cut}:00`, genAt: o.genAt || `${day} 21:04:12`, records: files.reduce((a, f) => a + f.rows, 0), rows, tot, files, sha: coaHex('coa-pkg-' + day), prevId: prev ? prev.id : '', prevSha: prev ? prev.sha : '', status: 'Generated', exc: [], dls: [], verifs: [], hand: [], demo: true }, o);
+}
+function coaSeed() {
+  const today = fmtDT(S.now).slice(0, 10); const days = [4, 3, 2, 1, 0].map(n => fmtDT(dt(today + ' 12:00') - n * 864e5).slice(0, 10));
+  const out = []; days.forEach((d, i) => { out.push(coaBuild(d, out[i - 1], {})); });
+  const [a4, a3, a2, a1, a0] = out;
+  [a4, a3].forEach((a, i) => { a.status = 'Handed Over'; a.dls.push({ by: 'fin.a', at: `${a.day} 21:12` }); a.verifs.push({ by: 'fin.a', at: `${a.day} 21:20`, file: 'Archive package', res: 'Match' }); a.hand.push({ dev: `USB-COA-01${38 + i}`, by: 'fin.a', to: 'J. Santos (COA)', at: `${a.day} 21:30`, ver: 'Match', note: i ? '' : 'Sealed envelope no. 86', rec: `${a.day} 21:31` }); });
+  a2.status = 'Generated with exceptions'; a2.genAt = fmtDT(dt(a2.day + ' ' + coaCut()) + 61 * 60e3 + 5e3, true);
+  a2.exc = [`6D-${a2.day.replace(/-/g, '')}-1`];
+  a1.status = 'Downloaded'; a1.dls.push({ by: 'comp.a', at: `${a1.day} 21:40` });
+  return out.reverse();
+}
+SEED.coa14 = []; /* S.now is set in boot(): seeded in the boot wrapper below */
+(function coaBoot() { const b0 = boot; boot = function () { const r = b0.apply(this, arguments); SEED.coa14 = coaSeed(); S.coaSim = null; return r; }; })();
+const coaById = id => SEED.coa14.find(a => a.id === id);
+/* to-do from 12:00 the day after the archive date (DEV button can move the check clock to tomorrow 12:00) */
+function coaClock() { return S.coaSim || S.now; }
+function coaDue(a) { return dt(fmtDT(dt(a.day + ' 12:00') + 864e5).slice(0, 10) + ' 12:00'); }
+function coaPendingHand(at = coaClock()) { return SEED.coa14.filter(a => a.status !== 'Handed Over' && !a.hidden && at >= coaDue(a)); }
+function coaVisible() { return SEED.coa14.filter(a => !a.hidden && dt(a.genAt) <= S.now); }
+const coaX = (u = S.user) => can('Data Extraction', 'X', u);
+const coaLastPkg = a => a.verifs.filter(v => v.file === 'Archive package').slice(-1)[0];
+
+function coaView14() {
+  const today = fmtDT(S.now).slice(0, 10); const rows = coaVisible();
+  let h = pageH14(E14('COA Transaction Archive'), '6A.9.15', 'A network-wide transaction archive is generated every day after the evening draw closure, with a summary and checksums, for PCSO to copy to a USB storage device for the Commission on Audit (COA). Archives cannot be changed or deleted and can be downloaded again at any time.', btn(E14('Verify File'), 'coaVerify', '', { cls: 'sm', id: 'btnCoaVerify' }));
+  if (!rows.some(a => a.day === today)) h += `<div class="banner amber" data-coa="pending">${esc(COA.msgPending(coaCut()))}</div>`;
+  h += table('coa14', [{ h: 'Archive ID', r: a => `<span class="mono" style="white-space:nowrap">${a.id}</span>` }, { h: 'Coverage (PST)', r: a => `${esc(a.from.slice(5))} \u2192 ${esc(a.to.slice(5))}` }, { h: 'Records', r: a => fmtN(a.records) }, { h: 'Generated At', k: 'genAt' }, { h: 'Status', r: a => badge(a.status, a.status === 'Handed Over' ? 'ok' : a.status === 'Generated with exceptions' ? 'warn' : a.status === 'Downloaded' ? 'info' : '') + (a.exc.length ? `<div class="tiny" data-coaexc="${a.id}">Draws without closure record: ${a.exc.map(esc).join(', ')}</div>` : '') },
+    { h: 'Actions', r: a => [btn(E14('View Summary'), 'coaSum', a.id, { cls: 'sm', id: 'coaSum_' + a.id }), coaX() ? btn(E14('Download'), 'coaDl', a.id, { cls: 'sm', id: 'coaDl_' + a.id }) : '', coaX() ? btn(E14('Record Handover'), 'coaHand', a.id, { cls: 'sm', id: 'coaHand_' + a.id }) : ''].filter(Boolean).join(' ') }], rows, { nopage: true, empty: E14('No archives.') });
+  const hand = [].concat(...rows.map(a => a.hand.map(x => Object.assign({ aid: a.id, id: a.id + x.at }, x))));
+  h += card('Handover Records', table('coaHand14', [{ h: 'Archive ID', r: x => `<span class="mono">${x.aid}</span>` }, { h: 'Storage Device ID', k: 'dev' }, { h: 'Copied By', k: 'by' }, { h: 'Received By', k: 'to' }, { h: 'Handed Over At', k: 'at' }, { h: 'Copy Verification', r: x => badge(x.ver, 'ok') }, { h: 'Note', r: x => esc(x.note || '-') }], hand, { nopage: true, empty: E14('No handovers recorded.') }));
+  const pend = coaPendingHand();
+  h += card('Rules', `<p class="tiny">Cut-off: Core parameter <b>COA Archive Cut-off</b> = ${esc(coaCut())} (PST), Reference data \u203a Operating Parameters. Generated once every draw with a closure time equal to the cut-off has a closure record; 60 minutes after the cut-off it is generated anyway as <b>Generated with exceptions</b>. Coverage runs from the previous cut-off (exclusive) to this cut-off (inclusive); late transactions go into the next archive with a late flag. Mock transactions are excluded; synthetic monitoring transactions are included and flagged. Not handed over by 12:00 the next day: portal to-do <b>COA archive not handed over</b> for Data Extraction \u00b7 X holders. Generation is retried 3 times; then a High alert <b>COA Archive Generation Failed</b>. Files are checked on this computer and never uploaded.</p>`
+    + `<p class="tiny" data-coa="todo">Not handed over after 12:00 next day: ${pend.length ? pend.map(a => a.id).join(', ') : 'none'}${S.coaSim ? ` (check clock ${fmtDT(S.coaSim)}, demo)` : ''}</p>`
+    + btn(E14('Simulate next day 12:00'), 'coaSimNoon', '', { cls: 'sm', dev: true, id: 'btnCoaNoon' }) + ' ' + btn(E14(S.coaPre ? 'Show today\'s archive' : 'Simulate before today\'s cut-off'), 'coaSimPre', '', { cls: 'sm', dev: true, id: 'btnCoaPre' }) + ' ' + btn(E14('Simulate generation failure'), 'coaSimFail', '', { cls: 'sm', dev: true, id: 'btnCoaFail' }));
+  return `<div data-v14="1" data-coa="page">${h + D14()}</div>`;
+}
+function coaSumHtml(a) {
+  const n = x => fmtN(x); const peso = x => '\u20b1' + Number(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const rowH = x => `<tr data-row="${esc(x.ch + '|' + x.game)}"><td>${esc(x.ch)}</td><td>${esc(x.game)}</td><td>${n(x.bets)}</td><td>${n(x.voids)}</td><td>${n(x.refunds)}</td><td>${n(x.payouts)}</td><td>${n(x.claims)}</td><td>${peso(x.gross)}</td></tr>`;
+  return `<div data-coasum="${a.id}">` + dl([['Archive ID', `<span class="mono">${a.id}</span>`], ['Coverage', `${esc(a.from)} \u2192 ${esc(a.to)} (PST)`], ['Generated at', esc(a.genAt)], ['Status', badge(a.status)], ['Records', n(a.records)], a.exc.length ? ['Draws Without Closure Record', `<span data-coa="exc">${a.exc.map(esc).join(', ')}</span>`] : null])
+    + `<table class="tbl" data-table="coaSumT"><thead><tr><th>E-Channel</th><th>Game</th><th>Bets</th><th>Voids</th><th>Refunds</th><th>Payouts</th><th>Claims</th><th>Gross Receipts</th></tr></thead><tbody>${a.rows.map(rowH).join('')}<tr data-row="total" style="font-weight:600"><td>Total</td><td></td><td>${n(a.tot.bets)}</td><td>${n(a.tot.voids)}</td><td>${n(a.tot.refunds)}</td><td>${n(a.tot.payouts)}</td><td>${n(a.tot.claims)}</td><td>${peso(a.tot.gross)}</td></tr></tbody></table>`
+    + `<p class="tiny">Mock transactions are not counted. Synthetic monitoring transactions are shown in their own row.</p>`
+    + `<table class="tbl" data-table="coaFiles"><thead><tr><th>File</th><th>Data Domain</th><th>Rows</th><th>SHA-256</th></tr></thead><tbody>${a.files.map(f => `<tr data-row="${f.name}"><td class="mono">${f.name}</td><td>${f.dom}</td><td>${n(f.rows)}</td><td class="mono tiny" style="word-break:break-all">${f.sha}</td></tr>`).join('')}</tbody></table>`
+    + dl([['Package SHA-256', `<span class="mono tiny" data-coa="pkg" style="word-break:break-all">${a.sha}</span>`], ['Previous Package SHA-256', a.prevId ? `<span class="mono tiny" data-coa="prev" style="word-break:break-all">${a.prevId} \u00b7 ${a.prevSha}</span>` : '-'], ['Handover Records', a.hand.length ? a.hand.map(x => esc(`${x.dev} \u00b7 ${x.by} \u2192 ${x.to} \u00b7 ${x.at} \u00b7 ${x.ver}`)).join('<br>') : '-']]) + `</div>`;
+}
+Object.assign(ACT, {
+  coaSum: id => { const a = coaById(id); if (!a) return; openModal({ title: `Summary \u00b7 ${a.id}`, size: 'lg', cancel: E14('Close'), ok: E14('Print'), body: () => coaSumHtml(a),
+    onOk: () => { if (S.coaPrintAt && Date.now() - S.coaPrintAt < 800) return false; S.coaPrintAt = Date.now(); S.coaPrinted = a.id; audit('Data Extraction', 'COA archive summary printed', a.id); try { window.print(); } catch (e) { /* demo */ } return false; } }); },
+  coaDl: id => { const a = coaById(id); if (!a) return; if (!coaX()) { toast(COA.msgNoPerm, 'err'); return; }
+    a.dls.push({ by: me(), at: nowS() }); if (a.status === 'Generated' || a.status === 'Generated with exceptions') a.status = 'Downloaded';
+    audit('Data Extraction', 'COA archive downloaded', a.id, `${a.id}.zip \u00b7 package SHA-256 ${coaShort(a.sha)}`); toast(`Download started: ${a.id}.zip. Recorded in the audit trail.`); render(); },
+  coaVerify: pre => { const ids = coaVisible().map(a => a.id); if (!ids.length) return;
+    ask({ title: E14('Verify File'), ok: E14('Verify'), msg: 'Choose the archive package or a single file on the USB storage device. The SHA-256 is calculated on this computer and compared with the archive; the file is not uploaded.',
+      fields: [{ k: 'm_aid', zh: 'Archive', en: 'Archive', ctl: 'select', req: true, def: pre && ids.includes(pre) ? pre : ids[0], opts: ids }, { k: 'm_file', zh: 'File', en: 'File', ctl: 'select', req: true, def: 'Archive package', opts: ['Archive package'].concat(COA.files.map(f => f[0])) }, { k: 'm_pick', zh: 'Selected file', en: 'Selected file', ctl: 'readonly', html: v => `<span class="tiny muted">DEV: no real file in the prototype; choose the result to simulate.</span>` }, { k: 'm_sim', zh: 'Result', en: 'Simulated result', ctl: 'radio', req: true, def: 'Match', opts: ['Match', 'Mismatch'] }],
+      onOk: v => { const a = coaById(v.m_aid); if (!a) return false; const res = v.m_sim === 'Mismatch' ? 'Mismatch' : 'Match';
+        a.verifs.push({ by: me(), at: nowS(), file: v.m_file, res }); audit('Data Extraction', 'COA archive file verified', a.id, `${v.m_file} \u00b7 ${res}`, res === 'Match' ? 'Success' : 'Failure');
+        toast(res === 'Match' ? COA.msgMatch(a.id) : COA.msgMismatch, res === 'Match' ? 'ok' : 'err'); } }); },
+  coaHand: id => { const a = coaById(id); if (!a) return; if (!coaX()) { toast(COA.msgNoPerm, 'err'); return; }
+    const lv = coaLastPkg(a);
+    ask({ title: `Record Handover \u00b7 ${a.id}`, ok: E14('Record Handover'),
+      fields: [{ k: 'm_dev', zh: 'Storage Device ID', en: 'Storage Device ID', ctl: 'text', req: true, ph: 'USB serial or asset tag' }, { k: 'm_by', zh: 'Copied By', en: 'Copied By', ctl: 'readonly', html: () => esc(me()) },
+        { k: 'm_to', zh: 'Received By', en: 'Received By', ctl: 'text', req: true, ph: 'Name of the COA representative' }, { k: 'm_at', zh: 'Handed Over At', en: 'Handed Over At', ctl: 'datetime', req: true, def: nowS().replace(' ', 'T'), hint: 'PST' },
+        { k: 'm_ver', zh: 'Copy Verification', en: 'Copy Verification', ctl: 'readonly', req: true, html: () => lv ? `${badge(lv.res, lv.res === 'Match' ? 'ok' : 'bad')} <span class="tiny">${esc(lv.at)} \u00b7 ${esc(lv.by)}</span>` : '<span class="muted">Not verified</span>' },
+        { k: 'm_note', zh: 'Note', en: 'Note', ctl: 'textarea' }],
+      validate: v => { const e = {}; const dv = String(v.m_dev || '').trim(), to = String(v.m_to || '').trim(); const at = dt(normDT(v.m_at));
+        if (!dv || dv.length > 50) e.m_dev = 'Enter the storage device ID.';
+        if (!to || to.length > 100) e.m_to = 'Enter who received the copy.';
+        if (isNaN(at) || at < dt(a.genAt.slice(0, 16)) || at > S.now) e.m_at = 'Enter a valid handover time.';
+        if (!lv) e.m_ver = COA.msgVerifyFirst; else if (lv.res !== 'Match') e.m_ver = COA.msgMismatch;
+        if (String(v.m_note || '').length > 500) e.m_note = 'Up to 500 characters.';
+        return e; },
+      onOk: v => { const x = { dev: v.m_dev.trim(), by: me(), to: v.m_to.trim(), at: normDT(v.m_at), ver: lv.res, note: String(v.m_note || '').trim(), rec: nowS() }; a.hand.push(x); a.status = 'Handed Over';
+        audit('Data Extraction', 'COA archive handover recorded', a.id, `${x.dev} \u00b7 ${x.by} \u2192 ${x.to} \u00b7 ${x.at} \u00b7 ${x.ver}`); toast('Handover recorded.'); } }); },
+  coaSimNoon: () => { S.coaSim = dt(fmtDT(S.now + 864e5).slice(0, 10) + ' 12:00'); toast(`Demo: to-do check clock set to ${fmtDT(S.coaSim)}.`); render(); },
+  coaSimPre: () => { S.coaPre = !S.coaPre; const today = fmtDT(S.now).slice(0, 10); SEED.coa14.forEach(a => { if (a.day === today) a.hidden = !!S.coaPre; }); render(); },
+  coaSimFail: () => { const a = M4.raiseAlert({ cat: 'COA Archive Generation Failed', sev: 'High', channel: '-', event: `COA-${fmtDT(S.now).slice(0, 10).replace(/-/g, '')} generation failed after 3 retries (demo)`, src: 'COA Archive' }); toast(`High alert ${a.id} raised (demo).`, 'warn'); render(); },
+});
+/* ---------- tab under Data Extraction, after Data Dictionary ---------- */
+(function coaTab14() {
+  const m = modById('dataext'); if (!m) return;
+  if (!m.subs.some(s => s.id === 'coa')) m.subs = m.subs.concat([{ id: 'coa', zh: 'COA Transaction Archive', en: 'COA Transaction Archive' }]);
+  const v0 = m.view; m.view = function () { return S.sub === 'coa' ? subTabs(m) + coaView14() : v0.apply(this, arguments); };
+  PAGE_SEC14['dataext/coa'] = '6A.9.15';
+})();
+/* ---------- dashboard to-do ---------- */
+TODO_PROVIDERS.push(u => [{ n: coaX(u) ? coaPendingHand().length : 0, zh: 'COA archive not handed over', en: 'COA archive not handed over', go: 'dataext/coa' }]);
+
+</script>
+<script>
 /* p9_tail: boot */
 boot();
 </script>
