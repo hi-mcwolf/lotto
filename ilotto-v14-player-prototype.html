@@ -6273,6 +6273,141 @@ A.lkDemo1214=gid=>{gid=gid||(S.screen==='lucky'&&S.p&&S.p.g)||'super';const g=gm
  const html=`<div data-v1214a="1"><h4>Lucky Numbers number limit (6B.2.4)</h4><div class="row" style="gap:4px;flex-wrap:wrap"><button class="pb ${on?'on':''}" id="v1214_lk" onclick="A.lkDemo1214()">Hot-number combination at its limit</button></div></div>`;
  const v=el.querySelector('[data-v14]');if(v)v.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}}
 render();
+/* ===== I-Lotto player, batch sup1221: PRD 1.4.0.50 6B.9.2 Contact Support and Requests / 6B.9.3 Verify for Player Support =====
+   Decisions: tools/b14/support_1218.md items 4, 5, 6, 12, 13. Loaded after p7ze_1214a.js (build.sh). Wrappers only; earlier part
+   files are not edited. English UI copy only; zh strings are written with \u escapes (t(zh,en) for the four request statuses).
+   6B.9.2  One page (screen key msr14, kept for old links and tests) merges the old Contact Us card, the support request form entry
+           and My support requests. Top to bottom: My requests (top-right + Submit a request; signed in: recent requests from every
+           channel; signed out: no lookup, open a request from the SMS / email link), Live chat (primary, fastest, 24/7), Hotline
+           (secondary, urgent: account taken over or suspicious activity), Other ways: email (+ optional messaging), recording notice.
+           After Submit request the player comes back to this page with the new request on top; signed out, the case number is shown
+           to keep. Case number = platform-native ticket number (no CS-yyyymmdd-nnnnn format). Statuses Received / In progress /
+           Awaiting your reply / Resolved. Help shows one row Contact support \u00b7 My requests. The live-chat bubble, the sign-in page
+           footer and the Account page Contact Us box stay (their form entry opens the form directly); the acknowledgement SMS / email
+           link opens the request detail (demo panel). Requests created in the current chat are shown by the platform chat widget
+           (illustrative note inside the chat mock).
+           Live chat passes only the player ID; no signed player token and no "verified because signed in".
+   6B.9.3  One SMS template (code + one-time link) for every channel, the hotline included; no IVR / keypad SMS. Wrong code:
+           Incorrect code. {n} attempts left. The page adds Never share this code with anyone, including our agents.
+   Demo panel: section [data-sup1221] after [data-v1214a]. */
+(function(){const st=document.createElement('style');st.textContent=`
+#sup1221 .supbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:auto;min-height:48px;padding:8px 12px;text-decoration:none;width:100%}
+#sup1221 .supbtn .s1{font-size:11.5px;font-weight:600;opacity:.85}
+#ch_tk1221{padding:8px 12px;background:#fff;border-top:1px solid #eef1f7;font-size:12px}
+#ch_tk1221 .r{display:flex;justify-content:space-between;padding:3px 0}
+#panel [data-sup1221] h4{margin-top:10px}`;document.head.appendChild(st)})();
+
+const SUPP1221=()=>S.sup1221||(S.sup1221={banner:null,down:0});
+{const _f=fresh;fresh=function(){_f.apply(this,arguments);S.sup1221=null}}
+/* ---------- PRD copy (6B.9.2 / 6B.9.3) ---------- */
+const SUP_AVAIL1221='Available 24/7 \u00b7 Filipino and English';
+const SUP_HOTNOTE1221='Account taken over or suspicious activity';
+const MSG_DONE_G1221=n=>`Request submitted. Your case number is ${n}. Use the link in our SMS or email to check its progress.`;
+const MSG_CHATDOWN1221='Live chat is unavailable right now. Please call our hotline or send a support request.';
+const MSG_LOADERR1221='Unable to load your requests. Please try again later.';
+const SV_NOSHARE1221='Never share this code with anyone, including our agents.';
+const SUP_ST1221={'Received':'\u5df2\u53d7\u7406','In progress':'\u5904\u7406\u4e2d','Awaiting your reply':'\u5f85\u60a8\u56de\u590d','Resolved':'\u5df2\u89e3\u51b3'};
+const supSt1221=st=>t(SUP_ST1221[st]||st,st);
+const supBadge1221=st=>badge(st==='Resolved'?'b-gr':st==='Awaiting your reply'?'b-ro':st==='In progress'?'b-am':'b-cy',supSt1221(st));
+const zt1221=x=>S.lang==='zh'&&typeof zhTx==='function'?zhTx(x):x;
+/* Demo data: platform-native case numbers */
+const SUP_SEED1221=[
+ {no:'00012310',topic:'Wallet and payments',ch:'Support request',at:'2026-10-09 14:40',st:'In progress',mob:'+639171234567',em:'juan.delacruz@example.com',up:[['2026-10-09 14:40','Request received'],['2026-10-09 15:05','Agent: We are checking your deposit with the payment service. We will update you within 24 hours.']]},
+ {no:'00012288',topic:'Bets, tickets and results',ch:'Live chat',at:'2026-10-05 19:12',st:'Awaiting your reply',mob:'+639171234567',em:'juan.delacruz@example.com',up:[['2026-10-05 19:12','Request received'],['2026-10-05 19:30','Agent: Please reply with the ticket number so we can check it for you.']]},
+ {no:'00011872',topic:'Account and login',ch:'Hotline',at:'2026-10-01 09:10',st:'Resolved',mob:'+639171234567',em:'juan.delacruz@example.com',up:[['2026-10-01 09:10','Request received'],['2026-10-01 11:30','Agent: Your sign-in issue is fixed. This case is closed.']]}];
+const supOwn1221=()=>((P1204().sent)||[]).slice().reverse().map(x=>({no:x.no,topic:x.topic,ch:x.ch1221||'Support request',at:fts(x.at14||S.clock),st:x.st1221||'Received',mob:x.mob14||'',em:x.em14||'',logged:!!x.logged,up:[[fts(x.at14||S.clock),'Request received']]}));
+/* signed in: own requests of every channel (player ID custom field), newest first; the new one stays on top */
+const supMine1221=()=>supOwn1221().filter(x=>x.logged).concat(SUP_SEED1221.slice().sort((a,b)=>a.at<b.at?1:-1));
+const supAll1221=()=>supOwn1221().concat(SUP_SEED1221);
+
+/* ---------- 6B.9.2 page (screen msr14) ---------- */
+const supDet1221=c=>`<div class="card" id="msr_det14"><div class="row sp"><b>${c.no}</b>${supBadge1221(c.st)}</div><div class="xs mu mt3" id="msr_meta1221">${t(`\u7c7b\u522b ${zt1221(c.topic)} \u00b7 \u6e20\u9053 ${zt1221(c.ch)}`,`Topic ${c.topic} \u00b7 via ${c.ch}`)}</div>${c.up.map(u=>`<div class="row g12 mt3" style="align-items:flex-start"><span class="xs mu" style="flex:none;width:112px">${u[0]}</span><span class="sm" style="line-height:1.5">${u[1]}</span></div>`).join('')}<div class="xs mu mt2" id="msr_add14" style="line-height:1.55">${MSG_MSR14.add}</div></div>`;
+const supRow1221=c=>`<button class="msr14row" data-no="${c.no}" onclick="A.go('msr14',{no:'${c.no}'})"><div class="row sp"><b class="sm">${c.no}</b><span class="xs mu">${c.topic}</span></div><div class="row sp" style="margin-top:4px"><span class="xs mu">Submitted ${c.at}</span>${supBadge1221(c.st)}</div></button>`;
+const supReqBlock1221=()=>{const P=SUPP1221();let body;
+ if(S.logged){if(P.down)body=`<div class="mu sm" id="msr_err1221" style="padding:12px 0">${MSG_LOADERR1221}</div>`;
+  else{const L=supMine1221();body=`<div id="msr_list14">${L.length?L.map(supRow1221).join(''):`<div class="mu" style="padding:16px 0" id="msr_none14">${MSG_MSR14.none}</div>`}</div>`}}
+ else body=`<div class="xs mu" id="msr_so1221" style="margin-top:6px;line-height:1.55">Sign in to see your requests. To check a request without signing in, use the link in our SMS or email.</div>`;
+ return `<div class="card mt" id="sup_req1221" style="padding-bottom:10px"><div class="row sp"><h3>My requests</h3><button class="btn d s" id="sup_new1221" style="height:30px;padding:0 12px;flex:none;width:auto" onclick="A.supReq1204()">+ Submit a request</button></div>${body}</div>`};
+const supPage1221=()=>{const P=SUPP1221();const bn=P.banner;const tel=telHref1204();
+ return `<div class="fade" id="sup1221"><div class="xs mu" id="sup_avail1221">${SUP_AVAIL1221}</div>
+${bn?`<div class="card mt c2" id="sr_done1204"><div class="b sm" id="sr_msg1204" style="line-height:1.5">${bn.g?MSG_DONE_G1221(bn.no):MSG_DONE1204(bn.no)}</div></div>`:''}
+${supReqBlock1221()}
+<button class="btn c mt2 supbtn" id="sup_chat1221" onclick="A.chat1204()"><span>Live chat</span><span class="s1">Fastest, available 24/7</span></button>
+<a class="btn d mt2 supbtn" id="sup_hot1221" href="${tel}" onclick="v13Audit('support-hotline-tapped')"><span>Hotline <span id="sup_tel1221">${CH1204.hot.num}</span> \u00b7 Urgent</span><span class="s1" id="sup_hotnote1221">${SUP_HOTNOTE1221}</span></a>
+<div class="card mt" id="sup_other1221"><div class="b sm">Other ways</div><div class="sm mt3">Email <a id="sup_mail1221" href="mailto:${CH1204.mail}" style="color:var(--cy)">${CH1204.mail}</a></div><div class="sm mt3" id="sup_msg1221">Messaging \u00b7 ${CH1204.msg.name} (Demo data)</div></div>
+<div class="xs mt3" id="crec1221" style="line-height:1.6;color:var(--mu)">${MSG_REC1204}</div></div>`};
+SC.msr14.title=()=>S.p&&S.p.no?'Request details':'Contact support';
+SC.msr14.html=()=>{const p=S.p||{};
+ if(p.no){const c=(S.logged?supMine1221():supAll1221()).find(x=>x.no===p.no);if(c&&(S.logged||P14().msrHit===c.no))return `<div class="fade">${supDet1221(c)}</div>`}
+ return supPage1221()};
+/* 1.4.0.50: no signed-out lookup by case number; signed-out players open a single request only from the SMS / email link (DEV: A.msrLink1221(no)) */
+delete A.msrFind14;A.msrLink1221=no=>{P14().msrHit=no;A.go('msr14',{no})};
+/* the confirmation banner shows once, right after a submit */
+{const _go=A.go;A.go=function(){SUPP1221().banner=null;return _go.apply(this,arguments)}}
+{const _bk=A.back;A.back=function(){SUPP1221().banner=null;return _bk.apply(this,arguments)}}
+
+/* ---------- submit: back to My requests, new request on top, platform-native case number ---------- */
+SC.supreq1204.title=()=>'Submit a request';
+{const _s=A.srSubmit1204;A.srSubmit1204=function(){const p=P1204();const n0=(p.sent||[]).length;const r=_s.apply(this,arguments);const L=p.sent||[];
+ if(L.length>n0){const x=L[L.length-1];const no=String(12400+L.length).padStart(8,'0');x.no=no;x.ch1221='Support request';x.st1221='Received';if(!x.at14)x.at14=S.clock;
+  const g=!S.logged;SR1204().done=null;
+  document.querySelectorAll('.toast').forEach(e=>e.remove());toast(g?MSG_DONE_G1221(no):MSG_DONE1204(no));v13Audit('support-request-case-'+no);
+  const top=S.stack[S.stack.length-1];if(top&&top.s==='msr14')S.stack.pop();
+  S.screen='msr14';S.p={};SUPP1221().banner={no,g};render()}
+ return r}}
+/* form: the never-share note sits under Description (6B.9.2 UI) */
+{const _h=SC.supreq1204.html;SC.supreq1204.html=function(){const h=_h.apply(this,arguments);const tp=document.createElement('template');tp.innerHTML=h;const c=tp.content;
+ const ns=c.querySelector('#sr_noshare1204'),an=c.querySelector('#sr_err_desc')||c.querySelector('#sr_cnt1204');if(ns&&an){ns.style.marginTop='4px';an.after(ns)}
+ return tp.innerHTML}}
+
+/* ---------- Help: one row Contact support \u00b7 My requests ---------- */
+function fixHelp1221(){if(S.screen!=='help')return;['#contact1204','#msr_card14'].forEach(s=>{const e=$(s);if(e)e.remove()});if($('#sup_help1221'))return;
+ const html=`<button class="card mt row sp" id="sup_help1221" style="width:100%" onclick="A.go('msr14')"><div class="row g12"><span style="color:var(--bl)">${I('help',22)}</span><div style="text-align:left"><div class="b" id="sup_helpt1221">Contact support \u00b7 My requests</div><div class="xs mu">Live chat \u00b7 Hotline \u00b7 Email</div></div></div>${I('chev',18)}</button>`;
+ const f=$('#sc .fade')||$('#sc');if(f)f.insertAdjacentHTML('beforeend',html)}
+
+/* ---------- live chat: player ID only, identity check by SMS link for every chat, requests of this chat ---------- */
+{const _c=A.chat1204;A.chat1204=function(){if(SUPP1221().down){v13Audit('support-chat-load-failed');return toast(MSG_CHATDOWN1221)}return _c.apply(this,arguments)}}
+A.chatStep1204=()=>{const p=P1204();if(!p.chat)p.chat=chatNew1204();const c=p.chat;c.open=true;
+ if(c.mode==='bot'){c.mode='agent';chatPush1204('agent',"Hi, this is Ana from I-Lotto Player Support. How can I help you today?")}
+ c.step=null;c.sms1205={done:0,at:S.clock};svNew1205('chat');
+ chatPush1204('agent','Before I can help with your account, I need to verify your identity. We sent an SMS with a 4-digit code and a link to your registered mobile number. Open the link and enter the code there.');
+ v13Audit('support-verify-sms-sent-chat');chatDraw1204()};
+A.chatTk1221=()=>{const c=chatC1204();if(!c)return;const p=P1204();p.sent=p.sent||[];const no=String(12400+p.sent.length+1).padStart(8,'0');
+ p.sent.push({key:'chat|'+no,at:Date.now(),who:S.logged?'p':'g',no,topic:'Wallet and payments',files:0,lang:c.lang||'English',logged:!!S.logged,ch1221:'Live chat',st1221:'Received',at14:S.clock,mob14:'',em14:''});
+ (c.tk1221=c.tk1221||[]).push(no);chatPush1204('sys',`Request ${no} created`);v13Audit('support-chat-request-'+no);chatDraw1204()};
+{const _cd=chatDraw1204;chatDraw1204=function(){_cd.apply(this,arguments);const c=chatC1204();const w=document.getElementById('chatw1204');if(!c||!c.open||!w)return;
+ const tk=document.getElementById('ch_tok1204');if(tk){tk.id='ch_uid1221';tk.textContent='Demo: the chat receives your player ID only, so the agent can find your account. The agent still verifies your identity for account matters.'}
+ if(c.mode!=='agent'&&!(c.tk1221||[]).length)return;const f=w.querySelector('.ch-f');if(!f||document.getElementById('ch_tk1221'))return;
+ f.insertAdjacentHTML('beforebegin',`<div id="ch_tk1221"><div class="row sp"><b>Requests in this chat</b><span class="demo">Chat widget \u00b7 illustrative</span></div>${(c.tk1221||[]).map(n=>`<div class="r" data-tk1221="${n}"><span>${n}</span>${supBadge1221('Received')}</div>`).join('')}${c.mode==='agent'?`<button class="btn d s mt3" id="ch_tknew1221" style="height:28px;width:auto;padding:0 10px;font-size:11.5px" onclick="A.chatTk1221()">Demo: agent creates a request</button>`:''}</div>`)}}
+
+/* ---------- 6B.9.3: one SMS for every channel, PRD wrong-code copy, never-share line ---------- */
+A.sms1205=src=>{const sv=svNew1205(src==='ivr'?'hotline':(src||'chat'));v13Audit('support-verify-sms-sent-link');
+ modal(()=>`<h3>SMS</h3><div class="xs mu" style="margin:2px 0 8px">Demo: the text message the player receives. Every channel, the hotline included, uses this one message.</div>
+<div class="sms1205" id="sms1205">${esc1204(SMS_LINK1205(sv.code,'LINK')).replace('LINK',`<a id="sms_link1205" onclick="A.svOpen1205()">${sv.link}</a>`)}</div>
+<div class="xs mu mt3">From: I-Lotto</div><button class="btn c mt2" onclick="A.close()">Close</button>`,true)};
+const svWrong1221=n=>n===1?'Incorrect code. 1 attempt left.':`Incorrect code. ${n} attempts left.`;
+{const _g=A.svGo1205;A.svGo1205=function(){const r=_g.apply(this,arguments);const sv=P1205().sv;if(sv&&sv.err===SV_BAD1205){sv.err=svWrong1221(Math.max(1,SV_LOCK_N1205-sv.tries));render()}return r}}
+{const _h=SC.supverify1205.html;SC.supverify1205.html=function(){const h=_h.apply(this,arguments);if(h.indexOf('id="sv_go1205"')<0)return h;
+ return h.replace(/(<button class="btn c mt2" id="sv_go1205"[^>]*>[^<]*<\/button>)/,`$1<div class="xs mu mt3" id="sv_noshare1221" style="text-align:center;line-height:1.55">${SV_NOSHARE1221}</div>`)}}
+
+/* ---------- render ---------- */
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{fixHelp1221()}catch(e){console.error('sup1221',e)}return r}}
+
+/* ---------- demo panel ---------- */
+A.supDown1221=()=>{const P=SUPP1221();P.down=P.down?0:1;toast(P.down?'Demo: the support platform is not responding':'Demo: the support platform is back');render()};
+A.supAck1221=()=>{const own=supOwn1221();const no=own.length?own[0].no:SUP_SEED1221[0].no;if(!S.logged||!own.length||!own[0].logged)P14().msrHit=no;
+ if(S.modal)A.close();v13Audit('support-ack-link-opened-'+no);A.go('msr14',{no})};
+{const _pe=panelExtra;panelExtra=function(){_pe.apply(this,arguments);const el=$('#panel');if(!el||S.pmode==='spec')return;
+ /* earlier sections: retire IVR, token and sidebar wording, point to the merged page */
+ const b14=el.querySelector('#v14_msr');if(b14){const row=b14.parentNode,h=row&&row.previousElementSibling;if(h&&h.tagName==='H4')h.remove();if(row)row.remove()}
+ const s4=el.querySelector('[data-v1204]');if(s4){const d=s4.querySelector('.xs');if(d)d.textContent=`Contact support (6B.9.2): My requests, Live chat, Hotline and Email, all 24/7. Live chat and the request form come from the third-party support platform (illustrative here). Support requests sent: ${((P1204().sent)||[]).length}.`;
+  const f=s4.querySelector('#v1204_form');if(f)f.textContent='Submit a request';const st=s4.querySelector('#v1204_step');if(st)st.textContent='Agent: identity check (code by SMS link)'}
+ const s5=el.querySelector('[data-v1205]');if(s5){const iv=s5.querySelector('#v1205_ivr');if(iv)iv.remove();const sm=s5.querySelector('#v1205_sms');if(sm)sm.textContent='SMS: support verification code (every channel)';
+  const h=s5.querySelector('h4');if(h&&/^Verify for Player Support/.test(h.textContent))h.textContent='Verify for Player Support (6B.9.3)';const d=s5.querySelector('.xs');if(d&&/sidebar/.test(d.textContent))d.textContent='The agent sends the code from the admin player details; the player enters it on this I-Lotto page without signing in. The page shows no player data.'}
+ const old=el.querySelector('[data-sup1221]');if(old)old.remove();const pb=(l,fn,c,id)=>`<button class="pb ${c?'on':''}" id="${id}" onclick="${fn}">${l}</button>`;
+ const html=`<div data-sup1221="1"><h4>Contact support and requests (6B.9.2)</h4><div class="row" style="gap:4px;flex-wrap:wrap">${pb('Open Contact support',"A.go('msr14')",S.screen==='msr14','sup1221_open')}${pb('Open the request link in the confirmation SMS or email','A.supAck1221()','','sup1221_ack')}${pb('Support platform not responding','A.supDown1221()',!!SUPP1221().down,'sup1221_down')}</div></div>`;
+ const v=el.querySelector('[data-v1214a]');if(v)v.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}}
+render();
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -8583,7 +8718,43 @@ zhAdd({
 "Please accept the Terms and Privacy Policy to continue": "请同意条款和隐私政策后继续",
 "Exceeds single-bet limit": "超过单注限额",
 "lines": "注",
-"I-Lotto: your account was reactivated. Reason: at your request.": "I-Lotto：您的账户已重新启用。原因：应您的请求。"
+"I-Lotto: your account was reactivated. Reason: at your request.": "I-Lotto：您的账户已重新启用。原因：应您的请求。",
+"Available 24/7 · Filipino and English": "7×24 小时服务 · Filipino 和 English",
+"My requests": "我的工单",
+"+ Submit a request": "+ 提交工单",
+"Submit a request": "提交工单",
+"Fastest, available 24/7": "最快，7×24 小时",
+"Urgent": "紧急",
+"· Urgent": "· 紧急",
+"Account taken over or suspicious activity": "账号被盗或可疑交易",
+"Other ways": "其他方式",
+"Request details": "工单详情",
+"Requests in this chat": "本次会话工单",
+"Chat widget · illustrative": "聊天组件 · 示意",
+"Demo: agent creates a request": "演示：坐席新建工单",
+"Demo: the chat receives your player ID only, so the agent can find your account. The agent still verifies your identity for account matters.": "演示：在线客服只收到您的玩家 ID，坐席据此定位账户；办理账户事项时坐席仍会核验您的身份。",
+"Before I can help with your account, I need to verify your identity. We sent an SMS with a 4-digit code and a link to your registered mobile number. Open the link and enter the code there.": "在处理您的账户事项前，我需要核验您的身份。我们已向您的注册手机号发送含 4 位验证码和链接的短信，请打开链接并在页面中输入验证码。",
+"Live chat is unavailable right now. Please call our hotline or send a support request.": "在线客服暂时无法使用，请拨打热线或提交工单。",
+"Unable to load your requests. Please try again later.": "无法加载您的工单，请稍后再试。",
+"Incorrect code. 1 attempt left.": "验证码错误，剩余 1 次。",
+"Agent: Please reply with the ticket number so we can check it for you.": "坐席：请回复彩票编号，以便我们为您核查。",
+"Demo: the text message the player receives. Every channel, the hotline included, uses this one message.": "演示：玩家收到的短信。所有渠道（含热线）都使用这一条短信。",
+"Contact support · My requests": "联系客服 · 我的工单",
+"Live chat · Hotline · Email": "在线客服 · 热线 · 邮箱",
+"Contact support and requests (6B.9.2)": "联系客服与工单（6B.9.2）",
+"Verify for Player Support (6B.9.3)": "客服验证码页（6B.9.3）",
+"Open Contact support": "打开联系客服",
+"Open the request link in the confirmation SMS or email": "打开受理确认短信或邮件中的工单链接",
+"Support platform not responding": "客服平台无响应",
+"Demo: the support platform is not responding": "演示：客服平台无响应",
+"Demo: the support platform is back": "演示：客服平台已恢复",
+"Contact support (6B.9.2): My requests, Live chat, Hotline and Email, all 24/7.": "联系客服（6B.9.2）：我的工单、在线客服、热线和邮箱，均 7×24 小时。",
+"Live chat and the request form come from the third-party support platform (illustrative here).": "在线客服和工单表单由第三方客服平台提供（此处为示意）。",
+"Support requests sent": "已发送客服请求",
+"Agent: identity check (code by SMS link)": "坐席：身份核验（短信链接验证码）",
+"SMS: support verification code (every channel)": "短信：客服验证码（全部渠道）",
+"The agent sends the code from the admin player details; the player enters it on this I-Lotto page without signing in. The page shows no player data.": "坐席在管理端玩家详情发送验证码；玩家无需登录，在本 I-Lotto 页面输入验证码。页面不显示任何玩家资料。",
+"Sign in to see your requests. To check a request without signing in, use the link in our SMS or email.": "登录后可查看您的工单。未登录时，请通过短信或邮件中的链接查看工单。"
 });
 /* @@ZH_DICT_END */
 
@@ -8642,6 +8813,9 @@ zhRx(/^Core: Mock Data Purge (\S+) · (\d+) tickets, (\d+) Mock results, (\d+) M
 zhRx(/^Ticket sales are suspended by PCSO until (.+?)\.$/,'PCSO 已暂停售票，至 $1。');zhRx(/^Deposits are suspended by PCSO until (.+?)\.$/,'PCSO 已暂停充值，至 $1。');
 zhRx(/^Withdrawal of (₱[\d,.]+) submitted · prize balance (₱[\d,.]+)$/,'已提交提现 $1 · 奖金余额 $2');
 zhRx(/^Core: self-exclusion submitted on another channel, end date (\S+)/,'Core：其他渠道已提交自我排除，结束日期 $1');
+/* batch sup1221: 6B.9.2 submit confirmation and in-chat request line */
+zhRx(/^Request submitted\. Your case number is (\S+?)\.( Use the link in our SMS or email to check its progress\.)?$/,(m,n,k)=>'\u8bf7\u6c42\u5df2\u63d0\u4ea4\u3002\u60a8\u7684\u5de5\u5355\u53f7\u4e3a '+n+'\u3002'+(k?'\u8bf7\u901a\u8fc7\u77ed\u4fe1\u6216\u90ae\u4ef6\u4e2d\u7684\u94fe\u63a5\u67e5\u770b\u5904\u7406\u8fdb\u5ea6\u3002':''));
+zhRx(/^Request (\d+) created$/,'工单 $1 已创建');
 
 {const _l=A.lang;A.lang=function(l){if(l!=='zh')zhOff();const r=_l.apply(this,arguments);if(S.lang==='zh')zhOn();return r}}
 {const _t=toast;toast=function(m){return _t.call(this,S.lang==='zh'?zhTx(String(m==null?'':m)):m)}}
