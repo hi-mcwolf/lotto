@@ -22966,6 +22966,53 @@ render = function () {
 };
 if (S.authed) render();
 /* ===== V14K END ===== */
+/* ===== V14L block: increment 1221b (PRD 1.4.0.48: 6C.7.7 fraud alert detail shows Triggering References, from FraudAlertDetail.hitRefs) ===== */
+if (!S.v14l) S.v14l = {};
+/* Demo data: the records that raised each demo alert (kind decides where a click jumps) */
+const V14L_REFS = {
+  "FRA-20261012-0007": [["Deposit", "DP-909610"], ["Deposit", "DP-909774"], ["Deposit", "DP-910020"], ["Withdrawal", "WD-330912"]],
+  "FRA-20261012-0006": [["Profile change", "Mobile number change 2026-10-12 09:12"], ["Withdrawal", "WD-330919"]],
+  "FRA-20261011-0004": [["Deposit", "DP-910041"], ["Deposit", "DP-909774"]],
+  "FRA-20261009-0002": [["Login", "Login 2026-10-09 11:05"]]
+};
+function v14lRefs(a) { return V14L_REFS[a.id] || (a.refs || []); }
+function v14lRefHtml(a) {
+  const r = v14lRefs(a);
+  if (!r.length) return "-";
+  return r.map(([k, v]) => { const t = v14lTarget(k); const can = typeof v14kOk !== "function" || v14kOk(t[0], t[1]);
+    return (can ? `<button type="button" class="link mono" data-act="v14l-ref-jump" data-kind="${esc(k)}" data-id="${esc(v)}" data-v14l="ref">${esc(v)}</button>` : `<span class="mono" data-v14l="ref-plain" data-kind="${esc(k)}">${esc(v)}</span>`) + ` <span class="tiny muted">${esc(k)}</span>`; }).join(", ");
+}
+function v14lTarget(k) { return k === "Deposit" ? ["txn", "dep"] : k === "Withdrawal" ? ["txn", "wd"] : k === "Bet order" ? ["txn", "order"] : ["audit", "list"]; }
+function v14lDetail(id) {
+  const a = S.v13f.frAlerts().find((x) => x.id === id); if (!a) return;
+  const rows = [["Alert ID", `<span class="mono">${esc(a.id)}</span>`], ["Rule Group", esc(a.grp)], ["Severity", esc(a.sev)], ["Player", `<span class="mono">${esc(a.player)}</span> <span class="tiny mono">${esc(a.up)}</span>`],
+    ["Amount Involved", a.amt == null ? "-" : peso2(a.amt)], ["Detected At", esc(a.at)], ["Hit Count", String(a.hits)], ["Handling Status", esc(a.st)], ["Conclusion", esc(a.concl || "-")],
+    ["Reported To Core", esc(a.rep)], ["Legal Hold", esc(a.hold)], ["Handled By", esc(a.by || "-")], ["Triggering References", `<div data-v14l="refs">${v14lRefHtml(a)}</div>`]];
+  S.modal = { type: "v13a2-view", title: a.id + " · " + a.grp, html: `<div data-v14l="det">${v13KV(rows)}<p class="tiny">Triggering References lists the transactions or records that raised this alert. Click one to open the matching ledger or log (plain text when your role cannot open that page).</p></div>` };
+  render();
+}
+const v14lFrView0 = vfFrView;
+vfFrView = function () {
+  let h = v14lFrView0.apply(this, arguments);
+  S.v13f.frAlerts().forEach((a) => {
+    h = h.split(`<td class="mono">${a.id}</td>`).join(`<td class="mono"><button type="button" class="link mono" data-act="v14l-fr-detail" data-id="${a.id}" data-v14l="fr-id">${a.id}</button></td>`);
+  });
+  return h;
+};
+window.addEventListener("click", (e) => {
+  const el = e.target.closest && e.target.closest("[data-act]"); if (!el) return;
+  const a = el.dataset.act;
+  if (a === "v14l-fr-detail") { e.stopPropagation(); v14lDetail(el.dataset.id); }
+  else if (a === "v14l-ref-jump") {
+    e.stopPropagation();
+    const k = el.dataset.kind; S.modal = null; S.sub = null;
+    const t = v14lTarget(k); S.page = t[0]; S.tab[t[0]] = t[1];
+    S.v14l.jump = el.dataset.id;
+    render();
+  }
+}, true);
+if (S.authed) render();
+/* ===== V14L END ===== */
 
 /* 6C.3.4 prize payment hold: Payout block "Prize payment hold" detail (Hold ID / Version, Core Case ID, Affected Tiers, Not Credited, Frozen, For Claiming, Status) */
 function v14HoldDetail() {
