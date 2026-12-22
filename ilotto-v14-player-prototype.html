@@ -6558,6 +6558,38 @@ function fixPs1222c(){if(S.screen!=='playsafe'||$('#ps_sup1222c'))return;const h
 /* zh pattern for the list row (registered once p7zz_zh.js has loaded; placed first so the generic Submitted pattern does not take it) */
 setTimeout(()=>{if(typeof ZH_RX!=='undefined'&&Array.isArray(ZH_RX))ZH_RX.unshift([/^Submitted (.+?) \u00b7 via (.+)$/,(m,a,b)=>'\u63d0\u4ea4\u4e8e '+a+' \u00b7 \u901a\u8fc7'+(typeof zhOne==='function'?zhOne(b):b)])},0);
 render();
+/* ===== I-Lotto player, batch 1222d: PRD 1.4.0.60 (D76 / C2-183) 6B.0.7 Web Push explainer card, iPhone variant =====
+   Loaded after p7zh_1222c.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   English UI copy only; zh pairs live in zh/d11_1222d.tsv (zh/gen_zh.py).
+   1) iPhone / iPad Safari that has not added I-Lotto to the Home Screen cannot receive Web Push (iOS 16.4+ only after Add to
+      Home Screen). At the same moment as the explainer card (first home visit after sign-in on H5 / PWA) it shows a variant
+      card instead: To get notifications on iPhone, add I-Lotto to your Home Screen: tap Share, then Add to Home Screen.
+      One button Got It; tapping it hides the card on this device for 30 days. No browser permission is asked.
+   2) Added to the Home Screen (iPhone Home Screen app): the normal explainer card and browser permission (p7z3_138 / p7zd_v14).
+   3) Demo panel, group Web Push (H5 / PWA): Device selector Android / Desktop (default, current behaviour) |
+      iPhone Safari (not on Home Screen) | iPhone Home Screen app. */
+const MSG_PUSHIOS1222D='To get notifications on iPhone, add I-Lotto to your Home Screen: tap Share, then Add to Home Screen.';
+const DEV1222D=[['std','Android / Desktop'],['ios','iPhone Safari (not on Home Screen)'],['iosHome','iPhone Home Screen app']];
+const dev1222d=()=>P14().dev1222d||'std';
+const iosShow1222d=()=>{const w=WP14();return !!(S.logged&&S.term!=='app'&&S.screen==='home'&&dev1222d()==='ios'&&w.due&&!(w.iosGot&&S.clock-w.iosGot<30*864e5))};
+const iosCard1222d=()=>`<div class="card c2" id="push_ios1222d" style="margin-bottom:12px"><div style="display:flex;gap:12px;align-items:center"><div style="width:40px;height:40px;flex:none;border-radius:12px;background:var(--bt);display:grid;place-items:center;color:var(--cy)">${I('bell',22)}</div><div class="sm" style="flex:1;line-height:1.5">${MSG_PUSHIOS1222D}</div></div><div style="display:flex;gap:12px;align-items:center;justify-content:flex-end;margin-top:10px"><button class="btn c s" id="push_got1222d" style="height:32px;padding:0 14px;width:auto;flex:none" onclick="A.pushGot1222d()">Got It</button></div></div>`;
+A.pushGot1222d=()=>{const w=WP14();w.iosGot=S.clock;v13Audit('web-push-ios-home-screen-got-it');render()};
+A.dev1222d=k=>{P14().dev1222d=k;const d=DEV1222D.find(x=>x[0]===k);toast('Device: '+(d?d[1]:k));render()};
+{const _pd=A.pushDue138;A.pushDue138=function(){const r=_pd.apply(this,arguments);WP14().iosGot=0;render();return r}}
+function fixPushIos1222d(){const sc=$('#sc');if(!sc)return;
+ if(dev1222d()!=='ios'){const o=$('#push_ios1222d');if(o)o.remove();return}
+ /* Safari outside the Home Screen: no Web Push, so never the normal card or the browser permission */
+ const n=$('#push138');if(n)n.remove();
+ if(!iosShow1222d()){const o=$('#push_ios1222d');if(o)o.remove();return}
+ if($('#push_ios1222d'))return;
+ const bs=sc.querySelectorAll('.rstbar');if(bs.length)bs[bs.length-1].insertAdjacentHTML('afterend',iosCard1222d());else sc.insertAdjacentHTML('afterbegin',iosCard1222d())}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{fixPushIos1222d()}catch(e){console.error('1222d',e)}return r}}
+
+/* ---------- demo panel: Device selector in the Web Push group ---------- */
+{const _pe=panelExtra;panelExtra=function(){const r=_pe.apply(this,arguments);try{const el=$('#panel');if(!el||S.pmode==='spec')return r;
+ const b=el.querySelector('#v14_push')||el.querySelector('#v138_push');const row=b&&b.parentElement;if(!row||el.querySelector('#dev1222d'))return r;
+ row.insertAdjacentHTML('afterend',`<div id="dev1222d"><div class="xs" style="color:#666;margin-top:6px">Device</div><div class="row" style="gap:4px;flex-wrap:wrap">${DEV1222D.map(([k,l])=>`<button class="pb ${dev1222d()===k?'on':''}" id="dev1222d_${k}" onclick="A.dev1222d('${k}')">${l}</button>`).join('')}</div></div>`)}catch(e){console.error('1222d',e)}return r}}
+render();
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7192,6 +7224,15 @@ zhAdd({
 "You can also ask our support team to do this for you. We will verify your identity first.": "您也可以请客服代您办理，我们会先核验您的身份。",
 "Open a request that cannot be found": "打开查不到的工单",
 "Sign in first to try this case.": "请先登录再演示此场景。",
+"To get notifications on iPhone, add I-Lotto to your Home Screen: tap Share, then Add to Home Screen.": "要在 iPhone 上接收通知，请将 I-Lotto 添加到主屏幕：轻点「分享」，再选「添加到主屏幕」。",
+"Got It": "知道了",
+"Device": "设备",
+"Android / Desktop": "Android / 电脑",
+"iPhone Safari (not on Home Screen)": "iPhone Safari（未添加到主屏幕）",
+"iPhone Home Screen app": "iPhone 主屏幕应用",
+"Device: Android / Desktop": "设备：Android / 电脑",
+"Device: iPhone Safari (not on Home Screen)": "设备：iPhone Safari（未添加到主屏幕）",
+"Device: iPhone Home Screen app": "设备：iPhone 主屏幕应用",
 "Hot-number combination at its limit": "热号组合已达上限",
 "Identity check complete (federated)": "身份核对完成（已联邦）",
 "Linking: channel account-name check": "绑定：渠道账户名校验",
@@ -8814,7 +8855,6 @@ zhAdd({
 "Too many wrong codes for sign-in. Locked — try again in about N min.": "登录验证码错误次数过多，已锁定 — 约 N 分钟后重试。",
 "Rambolito is not available when both numbers are the same. Change a number or pick Straight.": "两个号码相同时不能选 Rambolito，请修改号码或选直选。",
 "Times in UTC+8. Only prizes credited to the wallet appear here; prizes above ₱300,000 are paid by cheque offline at PCSO and never touch the wallet.": "时间为 UTC+8。这里只显示计入钱包的奖金；超过 ₱300,000 的奖金在 PCSO 线下以支票支付，不经过钱包。",
-"Device": "设备",
 "App version": "App 版本",
 "Login method": "登录方式",
 "Only play with money you can afford to lose. Need help? Use PlaySafe or call the Play Smart Help hotline.": "只用输得起的钱购彩。需要帮助？请使用 PlaySafe 或拨打 Play Smart 求助热线。",
