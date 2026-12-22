@@ -6626,6 +6626,89 @@ A.smsFail1222f=k=>{P14().smsFail1222f=!!k;if(!k)P14().sf1222f={};toast(k?'Demo: 
  const b=[...el.querySelectorAll('button.pb')].find(x=>/S\.otp=\{day:''/.test(x.getAttribute('onclick')||''));
  if(b)b.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}catch(e){console.error('1222f',e)}return r}}
 render();
+/* ===== I-Lotto player, batch 1222otp: PRD 1.4.0.63 registration OTP per draft (6B.1.2 page 2 rules 1-2, 6B.1.4 page 2 rule 1) =====
+   Loaded after p7zj_1222f.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   English UI copy only; zh pairs live in zh/d13_1222otp.tsv (zh/gen_zh.py).
+   1) Wrong codes on Verify your contact are counted per registration draft, SMS and email codes together
+      (Registration OTP Attempt Limit, default 5). Before the limit: Incorrect code. {n} attempts left.
+      At the limit the draft cannot be used any more: code input, Verify mobile, Verify email & continue, Resend and Change
+      are disabled, no countdown, only the message Too many incorrect attempts. Go back to the form and submit again.
+      Back stays available; submitting the form again creates a new draft with a fresh counter (daily quotas still apply).
+      The phone number and the email are not locked; registration has no lock duration (no 1-hour scenario lock any more).
+   2) Email codes: at most 10 per email per scenario per day (UTC+8); at the limit Resend is disabled for the email step
+      (same Daily limit reached display as the SMS side).
+   3) Demo panel, group OTP rules: Registration draft (Draft attempts = 4 | Email daily limit reached). */
+const REG_ATT1222O=5,EM_DAY1222O=10;
+const MSG_DEAD1222O='Too many incorrect attempts. Go back to the form and submit again.';
+const RD1222O=()=>P14().rd1222o||(P14().rd1222o={seq:0,cur:null,em:{}});
+const rdNew1222o=()=>{const R=RD1222O();R.seq++;R.cur={id:'RD-'+String(R.seq).padStart(3,'0'),phone:S.reg?S.reg.phone:'',email:S.reg?S.reg.email:'',fail:0,dead:false};return R.cur};
+const rdCur1222o=()=>{const R=RD1222O();if(R.pend&&S.screen==='verify'){R.pend=false;S.vAtv={};return rdNew1222o()}return R.cur||rdNew1222o()};
+const rdDead1222o=()=>S.screen==='verify'&&!!S.reg&&rdCur1222o().dead;
+const emKey1222o=()=>fdt(S.clock)+'|reg|'+String(S.reg&&S.reg.email||'').trim().toLowerCase();
+const emSent1222o=()=>RD1222O().em[emKey1222o()]||0;
+const emStep1222o=()=>S.screen==='verify'&&!!S.reg&&(S.p.vs||1)===2;
+/* the form submit creates a new draft (fresh counter) */
+{const _rn=A.regNext;A.regNext=function(){const R=RD1222O();R.pend=true;try{const r=_rn.apply(this,arguments);if(S.screen==='verify')rdCur1222o();return r}finally{R.pend=false}}}
+/* registration has no scenario lock: the old 1-hour reg lock is never set or honoured */
+{const _ol=otpLocked;otpLocked=function(sc){if((sc||'login')==='reg'){const o=otpInit();if(o.lock)delete o.lock.reg;return false}return _ol.apply(this,arguments)}}
+/* email codes: own daily count per email (registration check scenario); SMS keeps the per-number count */
+{const _os=otpSend;otpSend=function(sc){if((sc||'login')==='reg'&&emStep1222o()){
+  if(rdCur1222o().dead)return false;
+  if(emSent1222o()>=EM_DAY1222O){toast(t('\u8be5\u90ae\u7bb1\u300c'+scn('reg')+'\u300d\u4eca\u65e5\u5df2\u53d1\u9001 '+EM_DAY1222O+' \u5c01\u9a8c\u8bc1\u7801\uff0c\u8bf7\u660e\u5929\u518d\u8bd5','This email has reached '+EM_DAY1222O+' registration check codes today. Try again tomorrow.'));return false}
+  RD1222O().em[emKey1222o()]=emSent1222o()+1;return true}
+ return _os.apply(this,arguments)}}
+/* wrong codes: per draft, SMS + email combined */
+{const _vc=A.verifyC;A.verifyC=function(){if(S.screen!=='verify'||!S.reg)return _vc.apply(this,arguments);
+ const d=rdCur1222o();if(d.dead)return toast(MSG_DEAD1222O);
+ const c=V('v_code'),v=S.p.vs||1;
+ if(c.length<4||c==='1234')return _vc.apply(this,arguments);
+ if(S.vAtv&&S.vAtv[v]&&Date.now()-S.vAtv[v]>5*60e3)return _vc.apply(this,arguments); /* expired code: expiry message as before */
+ d.fail++;
+ if(d.fail>=REG_ATT1222O){d.dead=true;S.vErr='';render();return}
+ const n=REG_ATT1222O-d.fail;const w=$('#v_codew');if(w){w.classList.add('shake');setTimeout(()=>w.classList.remove('shake'),400)}
+ const i=document.getElementById('v_code');if(i){i.value='';A.otp('v_code')}
+ toast(t('\u9a8c\u8bc1\u7801\u4e0d\u6b63\u786e\uff0c\u8fd8\u53ef\u5c1d\u8bd5 '+n+' \u6b21','Incorrect code. '+n+' '+(n===1?'attempt':'attempts')+' left.'))}}
+{const _rs=A.resend;A.resend=function(){if(rdDead1222o())return;return _rs.apply(this,arguments)}}
+if(A.vChg1202){const _c=A.vChg1202;A.vChg1202=function(){if(rdDead1222o())return;return _c.apply(this,arguments)}}
+if(A.vChgSend1202){const _c=A.vChgSend1202;A.vChgSend1202=function(){if(rdDead1222o())return;return _c.apply(this,arguments)}}
+/* page: dead draft = everything disabled except Back, one message, no countdown */
+{const _h=SC.verify.html,_m=SC.verify.mount;
+ SC.verify.html=function(){const h=_h.apply(this,arguments);if(!rdDead1222o())return h;S.vEdit1202=null;
+  return h+`<div class="sm mt2" id="vdead1222o" style="color:var(--rd);text-align:center;line-height:1.5">${MSG_DEAD1222O}</div>`};
+ SC.verify.mount=function(){
+  if(rdDead1222o()){
+   ['vnote','verr'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
+   $$('#sc input').forEach(e=>{e.disabled=true});
+   const w=document.getElementById('v_codew');if(w){w.style.opacity='.45';w.style.pointerEvents='none';w.removeAttribute('onclick')}
+   $$('#sc button').forEach(b=>{const o=b.getAttribute('onclick')||'';if(b.id==='rs'||/A\.(verifyC|resend|vChg1202|vChgSend1202)\(/.test(o)){b.disabled=true;b.style.opacity='.45'}});
+   const rs=document.getElementById('rs');if(rs)rs.textContent='Resend';
+   return}
+  const r=_m.apply(this,arguments);
+  if(emStep1222o()&&emSent1222o()>=EM_DAY1222O){const rs=document.getElementById('rs');if(rs){rs.textContent='Daily limit reached';rs.disabled=true;rs.style.opacity='.45'}}
+  return r}}
+/* demo panel */
+A.rdDemo1222o=k=>{if(S.screen!=='verify'||!S.reg)return toast('Open the contact verification step first (Register, then Continue).');
+ if(k==='att4'){const d=rdCur1222o();if(d.dead)return toast(MSG_DEAD1222O);d.fail=REG_ATT1222O-1;toast('Demo: this draft has 4 wrong codes. One more locks the draft.');return}
+ if(k==='emlim'){RD1222O().em[emKey1222o()]=EM_DAY1222O;toast('Demo: this email has reached the daily limit of '+EM_DAY1222O+' codes.');if(emStep1222o())render();return}};
+{const _pe=panelExtra;panelExtra=function(){const r=_pe.apply(this,arguments);try{const el=$('#panel');if(!el||S.pmode==='spec')return r;
+ const old=el.querySelector('#rd1222o');if(old)old.remove();
+ const html=`<div id="rd1222o"><div class="xs" style="color:#666;margin-top:6px">Registration draft</div><div class="row" style="gap:4px;flex-wrap:wrap"><button class="pb" id="rd1222o_att4" onclick="A.rdDemo1222o('att4')">Draft attempts = 4</button><button class="pb" id="rd1222o_emlim" onclick="A.rdDemo1222o('emlim')">Email daily limit reached</button></div></div>`;
+ const a=el.querySelector('#smsf1222f');
+ if(a)a.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}catch(e){console.error('1222otp',e)}return r}}
+render();
+/* ===== I-Lotto player, batch P-1222G (H5 only, C2-181 / PRD 1.4.0.59) =====
+   Loaded after p7zk_1222otp.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   The App-only sentences of the sign-in card, the sign-in code page, the withdrawal MFA note and the sign-in history note
+   ("Biometrics and trusted devices are available on the App only." and "Biometrics are available on the App only.") are
+   removed from the screen markup itself, so they are never rendered (p7zg_1222b.js only hid them after rendering). */
+const TX1222G=[
+ ['SMS verification on every login. Biometrics and trusted devices are available on the App only.','SMS verification on every login.'],
+ ['Every withdrawal requires SMS MFA. Biometrics are available on the App only.','Every withdrawal requires SMS MFA.'],
+ ['History only. Biometrics and trusted devices are available on the App only.','History only.'],
+ ['Biometrics and trusted devices are available on the App only.','']];
+function tx1222g(h){if(typeof h!=='string'||h.indexOf('available on the App only')<0)return h;for(const [a,b] of TX1222G)h=h.split(a).join(b);return h}
+(function(){for(const k of Object.keys(SC)){const sc=SC[k];if(!sc||typeof sc.html!=='function'||sc.html.__g1222)continue;
+ const h0=sc.html;sc.html=function(){return tx1222g(h0.apply(this,arguments))};sc.html.__g1222=1}})();
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7275,6 +7358,17 @@ zhAdd({
 "Send fails": "发送失败",
 "Demo: SMS sending fails": "演示：短信发送失败",
 "Demo: SMS sending works": "演示：短信发送正常",
+"Too many incorrect attempts. Go back to the form and submit again.": "错误次数过多，请返回表单重新提交。",
+"Incorrect code. N attempts left.": "验证码错误，剩余 N 次。",
+"This email has reached 10 registration check codes today. Try again tomorrow.": "该邮箱今天已收到 10 条注册验证验证码，请明天再试。",
+"This email has reached N registration check codes today. Try again tomorrow.": "该邮箱今天已收到 N 条注册验证验证码，请明天再试。",
+"Registration draft": "注册草稿",
+"Draft attempts = 4": "草稿已错 4 次",
+"Email daily limit reached": "邮件已达每日上限",
+"Open the contact verification step first (Register, then Continue).": "请先进入验证联系方式步骤（注册后点继续）。",
+"Demo: this draft has 4 wrong codes. One more locks the draft.": "演示：本草稿已错 4 次，再错 1 次草稿即不可再用。",
+"Demo: this email has reached the daily limit of 10 codes.": "演示：该邮箱已达每日上限 10 条。",
+"Demo: this email has reached the daily limit of N codes.": "演示：该邮箱已达每日上限 N 条。",
 "Hot-number combination at its limit": "热号组合已达上限",
 "Identity check complete (federated)": "身份核对完成（已联邦）",
 "Linking: channel account-name check": "绑定：渠道账户名校验",
@@ -8850,7 +8944,6 @@ zhAdd({
 "Wait for the countdown before resending": "请等倒计时结束后再重发",
 "Verification only proves this contact is yours — it does not…": "验证只证明联系方式属于本人 — 并不……",
 "Review failed — fix the issue below and resubmit.": "审核未通过 — 请修正下方问题后重新提交。",
-"Incorrect code. N attempts left.": "验证码错误，剩余 N 次。",
 "Credited to bet balance": "已计入投注余额",
 "Deposit successful · Credited to bet balance": "充值成功 · 已计入投注余额",
 "Use 8–20 characters with letters and digits": "请使用 8–20 位字母和数字组合",
