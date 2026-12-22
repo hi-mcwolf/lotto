@@ -6590,6 +6590,42 @@ function fixPushIos1222d(){const sc=$('#sc');if(!sc)return;
  const b=el.querySelector('#v14_push')||el.querySelector('#v138_push');const row=b&&b.parentElement;if(!row||el.querySelector('#dev1222d'))return r;
  row.insertAdjacentHTML('afterend',`<div id="dev1222d"><div class="xs" style="color:#666;margin-top:6px">Device</div><div class="row" style="gap:4px;flex-wrap:wrap">${DEV1222D.map(([k,l])=>`<button class="pb ${dev1222d()===k?'on':''}" id="dev1222d_${k}" onclick="A.dev1222d('${k}')">${l}</button>`).join('')}</div></div>`)}catch(e){console.error('1222d',e)}return r}}
 render();
+/* ===== I-Lotto player, batch 1222f: P-1222F prototype clean-up, PRD 1.4.0.61 unchanged (D75 / C2-182, 6B.1 SMS verification) =====
+   Loaded after p7zi_1222d.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   English UI copy only; zh pairs live in zh/d12_1222f.tsv (zh/gen_zh.py).
+   1) SMS uses one channel. When the channel does not accept a verification code, the player sees
+      We could not send the code. Please try again in a moment.
+      Nothing is retried automatically. The failed send does not count toward the 10 codes a day of that scenario
+      (login, registration check, password reset, contact change, transaction check).
+   2) A new code can be requested 60 seconds after the failure: on a code screen the Resend button counts down 60 s;
+      other entry points (forgot password, transaction / contact-change checks) answer an earlier request with
+      Please wait a moment before requesting another code. (copy already used by the password-reset flow).
+   3) Demo panel, group OTP rules: SMS sending Normal (default) | Send fails. */
+const MSG_SMSFAIL1222F='We could not send the code. Please try again in a moment.';
+const MSG_SMSWAIT1222F='Please wait a moment before requesting another code.';
+const SMSF1222F=()=>P14().sf1222f||(P14().sf1222f={});
+const smsFailOn1222f=()=>!!P14().smsFail1222f;
+{const _os=otpSend;otpSend=function(sc){sc=sc||'login';
+ const t0=SMSF1222F()[sc]||0;
+ if(t0&&Date.now()-t0<60000){toast(MSG_SMSWAIT1222F);setTimeout(()=>{const e=document.getElementById('rs');if(e&&!/\(\d+s\)/.test(e.textContent))cd('rs',Math.max(1,Math.ceil((60000-(Date.now()-t0))/1000)))},0);return false}
+ if(!smsFailOn1222f())return _os.apply(this,arguments);
+ const o=otpInit(),d=fdt(S.clock);if(o.day!==d){o.day=d;o.sent={}}
+ if((o.sent[sc]||0)>=OTP_DAY)return _os.apply(this,arguments); /* daily limit message as before */
+ SMSF1222F()[sc]=Date.now(); /* the failed send is not counted: o.sent[sc] unchanged */
+ toast(MSG_SMSFAIL1222F);
+ setTimeout(()=>{const e=document.getElementById('rs');if(e)cd('rs',60)},0);
+ return false}}
+A.smsFail1222f=k=>{P14().smsFail1222f=!!k;if(!k)P14().sf1222f={};toast(k?'Demo: SMS sending fails':'Demo: SMS sending works');
+ const a=document.getElementById('smsf1222f_off'),b=document.getElementById('smsf1222f_on');if(a)a.classList.toggle('on',!k);if(b)b.classList.toggle('on',!!k)};
+
+/* ---------- demo panel: SMS sending switch in the OTP rules group ---------- */
+{const _pe=panelExtra;panelExtra=function(){const r=_pe.apply(this,arguments);try{const el=$('#panel');if(!el||S.pmode==='spec')return r;
+ const old=el.querySelector('#smsf1222f');if(old)old.remove();
+ const on=smsFailOn1222f();
+ const html=`<div id="smsf1222f"><div class="xs" style="color:#666;margin-top:6px">SMS sending</div><div class="row" style="gap:4px;flex-wrap:wrap"><button class="pb ${on?'':'on'}" id="smsf1222f_off" onclick="A.smsFail1222f(0)">Normal</button><button class="pb ${on?'on':''}" id="smsf1222f_on" onclick="A.smsFail1222f(1)">Send fails</button></div></div>`;
+ const b=[...el.querySelectorAll('button.pb')].find(x=>/S\.otp=\{day:''/.test(x.getAttribute('onclick')||''));
+ if(b)b.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}catch(e){console.error('1222f',e)}return r}}
+render();
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7233,6 +7269,12 @@ zhAdd({
 "Device: Android / Desktop": "设备：Android / 电脑",
 "Device: iPhone Safari (not on Home Screen)": "设备：iPhone Safari（未添加到主屏幕）",
 "Device: iPhone Home Screen app": "设备：iPhone 主屏幕应用",
+"We could not send the code. Please try again in a moment.": "验证码发送失败，请稍后再试。",
+"Please wait a moment before requesting another code.": "请稍候再获取新的验证码。",
+"SMS sending": "短信发送",
+"Send fails": "发送失败",
+"Demo: SMS sending fails": "演示：短信发送失败",
+"Demo: SMS sending works": "演示：短信发送正常",
 "Hot-number combination at its limit": "热号组合已达上限",
 "Identity check complete (federated)": "身份核对完成（已联邦）",
 "Linking: channel account-name check": "绑定：渠道账户名校验",
@@ -8597,7 +8639,6 @@ zhAdd({
 "Minimum amount per ticket back to the price per line": "每张票最低金额恢复为单注价格",
 "The voucher part has been returned to your vouchers.": "投注券部分已退回到您的投注券。",
 "After this code you can choose to trust this device.": "验证此验证码后，您可以选择信任此设备。",
-"Please wait a moment before requesting another code.": "请稍候再获取新的验证码。",
 "Access from a non-Philippine IP: Region Blocked page": "从非菲律宾 IP 访问：地区限制页",
 "This link has expired. Please start the reset again.": "链接已过期，请重新开始重置。",
 "Complete identity verification before placing a bet.": "投注前请先完成实名认证。",
