@@ -6709,6 +6709,46 @@ const TX1222G=[
 function tx1222g(h){if(typeof h!=='string'||h.indexOf('available on the App only')<0)return h;for(const [a,b] of TX1222G)h=h.split(a).join(b);return h}
 (function(){for(const k of Object.keys(SC)){const sc=SC[k];if(!sc||typeof sc.html!=='function'||sc.html.__g1222)continue;
  const h0=sc.html;sc.html=function(){return tx1222g(h0.apply(this,arguments))};sc.html.__g1222=1}})();
+/* ===== I-Lotto player, batch 1222k (PRD 1.4.0.68, D81 / C2-196: Bet again rules, 6B.5.1 rule 7) =====
+   Loaded after p7zl_1222g.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   1  A draw of the game stopped on its own (lotto current or next draw): the button stays active and the bet page opens on
+      the next open draw (the play page already skips stopped draws); no extra message.
+   2  Digit games: the bet page opens on the earliest open draw (next session today, else tomorrow) as usual.
+   3  Game on sale but no draw open for betting: the button is greyed; a tap shows `No draw is open for betting now.`
+      Game not on sale: the button is greyed; a tap shows `This game is not on sale now.` (both entries: list row and detail).
+   4  Archived tickets: no button. Voided tickets: the button shows as usual. Mock tickets: no button (unchanged).
+   5  The bet confirm page opens with Use Bet Voucher off and no voucher picked (unchanged A.bet reset).
+   6  A multi-draw original order prefills 1 draw.
+   7  4D Rambol / Roll 1 / Roll 4 (one ticket per line): both entries prefill the whole original selection with the same bet type.
+   DEV: panel button "No draw open for betting (Super Lotto 6/49)". */
+const MSG_NODRAW1222K='No draw is open for betting now.';
+const baOpen1222k=g=>{if(!g)return false;if(S.noDraw1222k===g.id)return false;
+ if(g.t==='lotto')return typeof openN==='function'?openN(g)>0:true;
+ return upDraws(g,12).some(x=>!(typeof dSusp==='function'&&dSusp(g,x.k)))};
+const baState1222k=k=>{if(!k||k.mock)return 'none';if(typeof archived==='function'&&archived(k))return 'none';const g=gm(k.g);if(!g||isOff(g))return 'off';return baOpen1222k(g)?'ok':'nodraw'};
+const baMsg1222k=st=>st==='off'?MSG_NOSALE1202:MSG_NODRAW1222K;
+A.baDis1222k=id=>{const k=S.tickets.find(x=>x.id===id);const st=baState1222k(k);if(st==='off'||st==='nodraw')toast(baMsg1222k(st))};
+const baBtn1222k=(k,cls)=>{const st=baState1222k(k);if(st==='none')return '';if(st==='ok')return baBtn1202(k,cls);
+ return `<button class="${cls||'pillbtn'} ba1202 badis1222k" data-ba="${k.id}" data-st="${st}" aria-disabled="true" style="opacity:.45;cursor:not-allowed" onclick="event.stopPropagation();A.baDis1222k('${k.id}')">Bet Again</button>`};
+A.betAgain1202=id=>{const k=S.tickets.find(x=>x.id===id);const st=baState1222k(k);if(st==='none')return;if(st!=='ok')return toast(baMsg1222k(st));
+ const g=gm(k.g);const roll=g.id==='d4'&&k.roll&&['PERM','R1','R4'].includes(k.roll)?k.roll:'';
+ const pc=roll||k.pt||k.play||'STD';let pi=playsOf(g).findIndex(x=>x.c===pc);let picks;
+ if(g.t==='lotto'){if(pc==='QP'||pi<0){pi=0;picks=[...(linesOf(k)[0]||k.nums)]}else picks=[...(k.sysSel||k.sel||k.nums)]}
+ else if(roll&&pi>=0)picks=[...(k.sysSel||k.nums)];
+ else{if(pi<0)pi=0;picks=[...k.nums]}
+ S.play=newPlay(g.id,{pt:pi,picks,mult:k.mult||1,mode:'manual',draws:1});S.play.ba1202=k.id;S.play.sm1202='MANUAL';S.vuse=false;S.vsel=null;S.vfor=false;S.modal=null;A.tab('play')};
+tkList1202=function(){const M={};S.tickets.forEach(k=>M[k.id]=k);
+ $$('#sc [id^="TKT"]').forEach(el=>{const k=M[el.id];if(!k)return;
+  if(rpDue1202(k)&&!el.querySelector('.rp1202')){const b=[...el.querySelectorAll('.badge')].find(x=>x.textContent.trim()==='Awaiting draw');if(b){const w=document.createElement('span');w.style.cssText='display:inline-flex;flex-direction:column;align-items:flex-end;gap:2px';b.parentNode.insertBefore(w,b);w.appendChild(b);w.insertAdjacentHTML('beforeend',RP_LBL1202)}}
+  if(el.classList.contains('tkc')&&!el.querySelector('.ba1202')){const h=baBtn1222k(k);if(h)el.insertAdjacentHTML('beforeend',`<div class="row" style="justify-content:flex-end;margin-top:10px">${h}</div>`)}});
+ $$('#sc .tkc[id^="BO"]').forEach(el=>{const k=S.tickets.find(x=>x.ord===el.id);if(!k||el.querySelector('.ba1202'))return;const h=baBtn1222k(k);if(!h)return;const head=el.firstElementChild;(head||el).insertAdjacentHTML('beforeend',`<div class="row" style="justify-content:flex-end;margin-top:10px">${h}</div>`)})};
+tkDetail1202=function(){const k=S.tickets.find(x=>x.id===(S.p&&S.p.id));const root=$('#sc .fade');if(!k||!root)return;
+ if(rpDue1202(k)&&!$('#rp_note1202')){const b=[...root.querySelectorAll('.badge')].find(x=>x.textContent.trim()==='Awaiting draw');if(b&&!b.parentNode.querySelector('.rp1202'))b.insertAdjacentHTML('afterend',' '+RP_LBL1202);
+  const c=root.querySelector('.card');const note=`<div class="card c2 mt" id="rp_note1202" style="border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08)"><div class="b sm" style="color:var(--am)">Result pending</div><div class="xs" style="margin-top:6px;line-height:1.6">${MSG_RP1202}</div></div>`;if(c)c.insertAdjacentHTML('afterend',note);else root.insertAdjacentHTML('afterbegin',note)}
+ if(!$('#ba_wrap1202')){const h=baBtn1222k(k,'btn o');if(h)root.insertAdjacentHTML('beforeend',`<div id="ba_wrap1202" class="mt2">${h}</div>`)}};
+A.noDraw1222k=()=>{S.noDraw1222k=S.noDraw1222k?null:'super';toast(S.noDraw1222k?'Super Lotto 6/49: no draw open for betting (Demo)':'Super Lotto 6/49: draws open again');render()};
+{const _p=panel1202;panel1202=function(){const h=_p.apply(this,arguments);
+ return h+`<div class="xs" style="color:#666;margin:6px 0 4px">Bet again (6B.5.1 rule 7): greyed when the game is not on sale or no draw is open for betting.</div><div class="row" style="gap:4px;flex-wrap:wrap"><button class="pb ${S.noDraw1222k?'on':''}" id="v1222k_nodraw" onclick="A.noDraw1222k()">No draw open for betting (Super Lotto 6/49)</button></div>`}}
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7358,6 +7398,11 @@ zhAdd({
 "Send fails": "发送失败",
 "Demo: SMS sending fails": "演示：短信发送失败",
 "Demo: SMS sending works": "演示：短信发送正常",
+"No draw is open for betting now.": "当前没有可投注的期次。",
+"No draw open for betting (Super Lotto 6/49)": "无可投注期次（Super Lotto 6/49）",
+"Bet again (6B.5.1 rule 7): greyed when the game is not on sale or no draw is open for betting.": "再次投注（6B.5.1 规则 7）：游戏不在售或无可投注期次时置灰。",
+"Super Lotto 6/49: no draw open for betting (Demo)": "Super Lotto 6/49：无可投注期次（演示）",
+"Super Lotto 6/49: draws open again": "Super Lotto 6/49：期次恢复开放",
 "Too many incorrect attempts. Go back to the form and submit again.": "错误次数过多，请返回表单重新提交。",
 "Incorrect code. N attempts left.": "验证码错误，剩余 N 次。",
 "This email has reached 10 registration check codes today. Try again tomorrow.": "该邮箱今天已收到 10 条注册验证验证码，请明天再试。",
