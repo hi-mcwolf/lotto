@@ -23918,6 +23918,7 @@ const ZH_DICT = {
 "Remitt\u0061nces":"\u6c47\u6b3e\u8bb0\u5f55",
 "Remitt\u0061nces\u0020Settled":"\u6c47\u7f34\u7ed3\u6e05",
 "Rem\u006fv\u0061l\u0020Rejected":"\u79fb\u9664\u9a73\u56de",
+"Rem\u006fv\u0061l\u0020Rejected\u0020\u2013\u0020N\u006ft\u0020Cl\u0061imed":"\u79fb\u9664\u9a73\u56de\u00b7\u672a\u5151\uff08\u4e0d\u8ba1\u672a\u9886\uff09",
 "Rem\u006fv\u0061l\u0020cl\u006fsed\u0020n\u006ftice\u0020sent":"\u4e2d\u5956\u6295\u6ce8\u79fb\u9664\u7ed3\u675f\u901a\u77e5\u5df2\u53d1\u9001",
 "Rem\u006fve":"\u79fb\u9664",
 "Rem\u006fve\u0020this\u0020E-Ch\u0061nnel\u0020fr\u006fm\u0020the\u0020ch\u0061nnel\u0020\u0061v\u0061il\u0061bility\u0020\u006ff\u0020{0}\u0020first.":"\u8bf7\u5148\u5c06\u6b64\u6e20\u9053\u4ece {0} \u7684\u6e20\u9053\u53ef\u7528\u6027\u4e2d\u79fb\u9664\u3002",
@@ -27847,6 +27848,66 @@ function paidAtMain1223a(a) {
       return;
     }
     return au0(id);
+  };
+})();
+
+</script>
+<script>
+/* ===== p8zl_1223c.js ===== */
+/* =====================================================================
+ * p8zl_1223c.js  PRD 1.4.0.72 (D91(a), C2-207 / C5-147): voided tickets whose Winning Wager Removal was
+ * rejected still count as winning wagers (result v1 judging freeze, same base as the per-bet prize).
+ *  L1  6A.6.9 rule 1: Unclaimed = winners - approved claims - unclaimed removal-rejected wagers; page note updated;
+ *      demo row L655-20261005-1 2nd Prize (5 winners, 3 claimed, 1 removal rejected -> 1 unclaimed) with a line
+ *      under the table naming the removal-rejected wagers.
+ *  L2  6A.9.2 (5) Prize Claim Reports: new column `Removal Rejected - Not Claimed`; demo figures keep the identity
+ *      Winning Wagers = Claimed By Channel + Claimed At PCSO + Unclaimed + Forfeited + Removal Rejected - Not Claimed;
+ *      identity note under the report.
+ * ===================================================================== */
+'use strict';
+const R1223C = { col: "Removal Rejected \u2013 Not Claimed", identEn: "Winning Wagers = Claimed By Channel + Claimed At PCSO + Unclaimed + Forfeited + Removal Rejected \u2013 Not Claimed (same draws, cumulative to the data time). Winning wagers count by the result v1 judging freeze, the same base as the per-bet prize, and include voided tickets whose Winning Wager Removal was rejected; their unclaimed part is not counted as unclaimed and is never forfeited.", identZh: "\u4e2d\u5956 = \u5df2\u9886\uff08\u6e20\u9053\uff09+ \u5df2\u9886\uff08PCSO \u67dc\u53f0\uff09+ \u672a\u9886 + \u5df2\u6ca1\u6536 + \u79fb\u9664\u9a73\u56de\u00b7\u672a\u5151\uff08\u540c\u4e00\u6279\u671f\u6b21\uff0c\u622a\u81f3\u6570\u636e\u65f6\u70b9\u7d2f\u8ba1\uff09\u3002\u4e2d\u5956\u6ce8\u6570\u6309\u7ed3\u679c v1 \u5224\u5956\u51bb\u7ed3\u53e3\u5f84\uff08\u4e0e\u5355\u6ce8\u5956\u91d1\u5206\u6bcd\u4e00\u81f4\uff09\uff0c\u542b\u4e2d\u5956\u6295\u6ce8\u79fb\u9664\u88ab\u9a73\u56de\u7684\u4f5c\u5e9f\u7968\uff1b\u5176\u672a\u5151\u90e8\u5206\u4e0d\u8ba1\u672a\u9886\u3001\u4e0d\u5224\u6ca1\u6536\u3002",
+  noteOldEn: "Unclaimed = E-Channel winners \u2212 approved claim records.", noteNewEn: "Unclaimed = E-Channel winners \u2212 approved claim records \u2212 unclaimed winning wagers whose Winning Wager Removal was rejected.", noteOldZh: "\u672a\u9886\u6570 = E-Channel \u4e2d\u5956\u6570 \u2212 \u5df2\u6279\u51c6\u5151\u5956\u8bb0\u5f55\u6570\uff1b", noteNewZh: "\u672a\u9886\u6570 = E-Channel \u4e2d\u5956\u6570 \u2212 \u5df2\u6279\u51c6\u5151\u5956\u8bb0\u5f55\u6570 \u2212 \u79fb\u9664\u88ab\u9a73\u56de\u7684\u672a\u5151\u6ce8\u6570\uff1b",
+  rrEn: "Winners include {2} winning wager(s) whose Winning Wager Removal was rejected ({3}); not claimed, not counted as unclaimed, never forfeited (Demo data).", rrZh: "\u4e2d\u5956\u6570\u542b {2} \u6ce8\u4e2d\u5956\u6295\u6ce8\u79fb\u9664\u88ab\u9a73\u56de\u7684\u4f5c\u5e9f\u7968\uff08{3}\uff09\uff1b\u672a\u5151\uff0c\u4e0d\u8ba1\u672a\u9886\u3001\u4e0d\u5224\u6ca1\u6536\uff08\u6f14\u793a\u6570\u636e\uff09\u3002" };
+const fmt1223c = (s, a) => String(s).replace(/\{(\d)\}/g, (m, i) => a[+i]);
+/* L2 report column */
+(function rep1223c() {
+  const rep = (typeof REPORTS !== 'undefined') && REPORTS.find(r => r.id === 'prize');
+  if (rep && !rep.cols.some(c => c[0] === 'rrnc')) rep.cols.push(['rrnc', R1223C.col, 'money']);
+  const g0 = repGen;
+  repGen = function (rp, key, q) {
+    const o = g0.apply(this, arguments);
+    if (!rp || rp.id !== 'prize' || !o || o.win == null) return o;
+    const rrnc = /EC2/.test(key) ? 0 : Math.round(o.win * 0.004);
+    const forf = o.forf || 0; const uncl = o.win - o.bych - o.bypcso - forf - rrnc;
+    return Object.assign({}, o, { uncl, exp: Math.round(uncl * 0.2), forf, rrnc });
+  };
+  const v0 = repCatalogView;
+  repCatalogView = function () {
+    const h = v0.apply(this, arguments);
+    if (!(typeof M5R !== 'undefined' && M5R.q && M5R.q.rep === 'prize')) return h;
+    return h + `<p class="tiny" id="repIdent1223c" data-v14="1">${esc(t(R1223C.identZh, R1223C.identEn))}</p>`;
+  };
+})();
+/* L1 unclaimed prizes */
+(function unc1223c() {
+  if (!(SEED.unclaimedDemo || []).some(u => u.drawId === 'L655-20261005-1'))
+    SEED.unclaimedDemo.push({ game: 'L655', drawId: 'L655-20261005-1', drawDate: '2026-10-05', tier: '2nd Prize', winners: 5, claimed: 3, rr: 1, rrAdj: 'ADJ-20261007-0002', unit: 500000, by: { ILT: 5, EC2: 0 }, demo1223c: true });
+  const u0 = c2uncRows;
+  c2uncRows = function () {
+    return u0.apply(this, arguments).map(u => {
+      if (!u.rr || u.rrDone1223c) return u;
+      u.rrDone1223c = true; u.unclaimed = Math.max(0, u.unclaimed - u.rr);
+      return u;
+    }).filter(u => !(u.rr && u.unclaimed <= 0));
+  };
+  const m = modById('claims'); if (!m) return; const v0 = m.view;
+  m.view = function () {
+    let h = v0.apply(this, arguments);
+    if (S.sub !== 'unclaimed') return h;
+    h = h.split(R1223C.noteOldEn).join(R1223C.noteNewEn).split(R1223C.noteOldZh).join(R1223C.noteNewZh);
+    const rr = c2uncRows().filter(u => u.rr);
+    if (rr.length) h += rr.map(u => `<p class="tiny" id="ucRr1223c" data-v14="1" data-draw="${esc(u.drawId)}"><span class="mono">${esc(u.drawId)}</span> \u00b7 <span>${esc(u.tier)}</span>: <span>${esc(fmt1223c(t(R1223C.rrZh, R1223C.rrEn), [u.drawId, u.tier, u.rr, u.rrAdj || '-']))}</span></p>`).join('');
+    return h;
   };
 })();
 
