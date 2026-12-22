@@ -6505,6 +6505,59 @@ const linkBad1222b=()=>{const p=S.p||{};if(S.logged||!p.no||!p.lk)return false;c
 /* zh pattern for the favourite-numbers line without the H5 / App sentence (registered once p7zz_zh.js has loaded) */
 setTimeout(()=>{if(typeof zhRx==='function')zhRx(/^Up to (\d+) sets per account \((\d+\/\d+) used\)\.$/,'\u6bcf\u4e2a\u8d26\u6237\u6700\u591a $1 \u7ec4\uff08\u5df2\u7528 $2\uff09\u3002')},0);
 render();
+/* ===== I-Lotto player, batch 1222c: PRD 1.4.0.56 (C2-177) copy for 6B.9.2 Contact Support and Requests and 6B.7.3 PlaySafe =====
+   Loaded after p7zg_1222b.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   English UI copy only; zh pairs live in zh/d10_1222c.tsv (zh/gen_zh.py); the one zh pattern is written with \u escapes.
+   1) 6B.9.2 part 8, request progress: a status change is one row with the PRD sentence (Received: Request received;
+      In progress: We are working on your request; Awaiting your reply: We need more information from you; Resolved: Your
+      request has been resolved); agent replies stay Agent: {text}. The demo requests carry the status rows (same times as
+      the agent rows that came with the change).
+   2) My requests list row: Submitted {time} \u00b7 via {channel}; the detail subtitle Topic {topic} \u00b7 via {channel} was
+      already there (p7zf_sup1221.js).
+   3) Signed in, a request that is not on the player's account (e.g. a link of another request): We could not find this request.
+      Demo panel (section [data-sup1221]): Open a request that cannot be found.
+   4) 6B.9.2 rule 4: My requests shows at most the latest 100 requests.
+   5) 6B.7.3: under the self-exclusion area of PlaySafe: You can also ask our support team to do this for you. We will verify
+      your identity first. */
+const SUP_STLINE1222C={'Received':'Request received','In progress':'We are working on your request','Awaiting your reply':'We need more information from you','Resolved':'Your request has been resolved'};
+const MSG_NF1222C='We could not find this request.';
+const PS_SUP1222C='You can also ask our support team to do this for you. We will verify your identity first.';
+const SUP_MAX1222C=100;
+
+/* ---------- 1. status rows in the demo requests ---------- */
+(function(){const add=(no,at,st,after)=>{const c=SUP_SEED1221.find(x=>x.no===no);if(!c||c.up.some(u=>u[1]===SUP_STLINE1222C[st]))return;
+  const i=c.up.findIndex(u=>u[0]===at);const row=[at,SUP_STLINE1222C[st]];if(i<0)c.up.push(row);else c.up.splice(after?i+1:i,0,row)};
+ add('00012310','2026-10-09 15:05','In progress',false);
+ add('00012288','2026-10-05 19:30','Awaiting your reply',true);
+ add('00011872','2026-10-01 11:30','Resolved',true)})();
+
+/* ---------- 2-4. page wrapper ---------- */
+const supFind1222c=no=>(S.logged?supMine1221():supAll1221()).find(x=>x.no===no);
+const notFound1222c=()=>{const p=S.p||{};return !!(S.logged&&p.no&&!supMine1221().some(x=>x.no===p.no))};
+{const _h=SC.msr14.html;SC.msr14.html=function(){
+ let h;
+ if(notFound1222c())h=supPage1221().replace('<div class="fade" id="sup1221">',`<div class="fade" id="sup1221"><div class="card mt c2" id="msr_nf1222c"><div class="b sm" style="line-height:1.5">${MSG_NF1222C}</div></div>`);
+ else h=_h.apply(this,arguments);
+ /* list row: Submitted {time} · via {channel} */
+ h=h.replace(/(<button class="msr14row" data-no="(\d+)"[\s\S]*?<span class="xs mu">Submitted [^<]*?)(<\/span>)/g,(m,a,no,c)=>{const r=supFind1222c(no);return r&&!/ \u00b7 via /.test(a)?`${a} \u00b7 via ${r.ch}${c}`:m});
+ /* at most the latest 100 requests */
+ let n=0;h=h.replace(/<button class="msr14row"[\s\S]*?<\/button>/g,m=>++n>SUP_MAX1222C?'':m);
+ return h}}
+{const _ti=SC.msr14.title;SC.msr14.title=function(){return notFound1222c()?'Contact support':_ti.apply(this,arguments)}}
+A.msrNf1222c=()=>{if(S.modal)A.close();if(!S.logged)return toast('Sign in first to try this case.');v13Audit('support-request-not-found');A.go('msr14',{no:'00000000'})};
+
+/* ---------- 5. PlaySafe: support can submit self-exclusion for the player ---------- */
+function fixPs1222c(){if(S.screen!=='playsafe'||$('#ps_sup1222c'))return;const h=$('#ps_excl');if(!h)return;const card=h.nextElementSibling;if(!card)return;
+ card.insertAdjacentHTML('beforeend',`<div class="xs mu mt3" id="ps_sup1222c" style="line-height:1.55">${PS_SUP1222C}</div>`)}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{fixPs1222c()}catch(e){console.error('1222c',e)}return r}}
+
+/* ---------- demo panel ---------- */
+{const _pe=panelExtra;panelExtra=function(){const r=_pe.apply(this,arguments);try{const el=$('#panel');if(!el||S.pmode==='spec')return r;
+ const row=el.querySelector('[data-sup1221] .row');if(row&&!row.querySelector('#sup1222c_nf'))row.insertAdjacentHTML('beforeend',`<button class="pb" id="sup1222c_nf" onclick="A.msrNf1222c()">Open a request that cannot be found</button>`)}catch(e){console.error('1222c',e)}return r}}
+
+/* zh pattern for the list row (registered once p7zz_zh.js has loaded; placed first so the generic Submitted pattern does not take it) */
+setTimeout(()=>{if(typeof ZH_RX!=='undefined'&&Array.isArray(ZH_RX))ZH_RX.unshift([/^Submitted (.+?) \u00b7 via (.+)$/,(m,a,b)=>'\u63d0\u4ea4\u4e8e '+a+' \u00b7 \u901a\u8fc7'+(typeof zhOne==='function'?zhOne(b):b)])},0);
+render();
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7132,6 +7185,13 @@ zhAdd({
 "Claim code validity (7 days) passes": "申领码有效期（7 天）已过",
 "Core: request approved (Reinstated)": "Core：申请已批准（已复入）",
 "Existing account without an address": "已有账户未填写地址",
+"We are working on your request": "我们正在处理您的工单",
+"We need more information from you": "我们需要您补充信息",
+"Your request has been resolved": "您的工单已解决",
+"We could not find this request.": "找不到该工单。",
+"You can also ask our support team to do this for you. We will verify your identity first.": "您也可以请客服代您办理，我们会先核验您的身份。",
+"Open a request that cannot be found": "打开查不到的工单",
+"Sign in first to try this case.": "请先登录再演示此场景。",
 "Hot-number combination at its limit": "热号组合已达上限",
 "Identity check complete (federated)": "身份核对完成（已联邦）",
 "Linking: channel account-name check": "绑定：渠道账户名校验",
