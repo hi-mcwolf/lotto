@@ -6408,6 +6408,103 @@ A.supAck1221=()=>{const own=supOwn1221();const no=own.length?own[0].no:SUP_SEED1
  const html=`<div data-sup1221="1"><h4>Contact support and requests (6B.9.2)</h4><div class="row" style="gap:4px;flex-wrap:wrap">${pb('Open Contact support',"A.go('msr14')",S.screen==='msr14','sup1221_open')}${pb('Open the request link in the confirmation SMS or email','A.supAck1221()','','sup1221_ack')}${pb('Support platform not responding','A.supDown1221()',!!SUPP1221().down,'sup1221_down')}</div></div>`;
  const v=el.querySelector('[data-v1214a]');if(v)v.insertAdjacentHTML('afterend',html);else el.insertAdjacentHTML('beforeend',html)}}
 render();
+/* ===== I-Lotto player, batch 1222b: PRD 1.4.0.59 H5-only launch (C2-181 / C5-124; 6B.0.4, 6B.0.7) + 6B.9.2 request link expired =====
+   Loaded after p7zf_sup1221.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   English UI copy only; zh pairs live in zh/d9_1222b.tsv (zh/gen_zh.py); the one zh pattern and the page-spec zh text are \u escapes.
+   1) The 1/20 launch is H5 only (PWA, PC browser included); the native iOS / Android App is a later version. App-only
+      capabilities are not shown: Terminal switch (App \u00b7 iPhone 15), trusted device and biometric sign-in / withdrawal /
+      high-value bet check, App force upgrade and App Version restriction, App to background sign-out, App runtime checks
+      (rooted / jailbroken, compromised device, mock location, emulator, hooking), App icon badge, App rows of the sign-in
+      history. S.term stays 'h5'. Kept: PWA new-version prompt, offline page, browser (Web Push) permission card, PWA icon badge.
+   2) 6B.9.2 items 4 / 6: the SMS / email link opens one request without signing in; it is valid until 30 days after the
+      request is closed (a reopen extends it). A signed-out player who opens an expired, invalid or mismatched link sees one
+      message, whatever the reason: This link has expired or is not valid. Sign in to see your requests.
+      Demo panel (section [data-sup1221]): Open an expired request link / Open an invalid request link.
+   3) Embedded page spec: blocks and page rules that describe the removed App UI are dropped; sentences naming it are trimmed. */
+
+/* ---------- 1. H5 only ---------- */
+S.term='h5';
+{const _t=A.term;A.term=function(){return _t.call(this,'h5')}}
+const TX1222B=[
+ ['SMS verification on every login. Biometrics and trusted devices are available on the App only.','SMS verification on every login.'],
+ ['Every withdrawal requires SMS MFA. Biometrics are available on the App only.','Every withdrawal requires SMS MFA.'],
+ ['History only. Biometrics and trusted devices are available on the App only.','History only.'],
+ [/^(Up to \d+ sets per account \(\d+\/\d+ used\)\.) Shared between H5 and App\.$/,'$1'],
+ [/^(Core: (?:Suspend|Mark as Deleted) received\. All sessions were signed out) and trusted devices removed\.$/,'$1.']];
+const tx1222b=s=>{for(const [a,b] of TX1222B){if(typeof a==='string'){if(s===a)return b}else if(a.test(s))return s.replace(a,b)}return s};
+const DEV1222B={'iPhone 15':'iPhone 15 \u00b7 Safari','Pixel 8':'Pixel 8 \u00b7 Chrome'};
+function fixApp1222b(root){if(!root)return;
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const L=[];while((n=w.nextNode()))L.push(n);
+ L.forEach(x=>{const v=x.nodeValue,t=v.trim();
+  if(t==='Biometrics and trusted devices are available on the App only.'||t==='Same behaviour on H5 and App'||/^\u624b\u673a H5 \u4e0e App \u884c\u4e3a\u4e00\u81f4$/.test(t)){const p=x.parentNode;if(p&&p.childNodes.length===1&&p!==root)p.remove();else x.nodeValue='';return}
+  if(/\bH5 \/ App$/.test(t)){x.nodeValue=v.replace(/\s*\/\s*App(\s*)$/,'$1');return}
+  const y=tx1222b(t);if(y!==t)x.nodeValue=v.replace(t,y)});
+ /* sign-in history (6B.8): H5 rows only, no App version column */
+ root.querySelectorAll('.hist-row').forEach(r=>{const b=r.querySelector('.b');const xs=[...r.querySelectorAll('.xs.mu')];
+  const tl=xs.find(e=>/^Terminal: /.test(e.textContent));if(!tl)return;
+  const m=tl.textContent.match(/^Terminal: (\S+) \u00b7 Device: (.+?) \u00b7 App version: .*? \u00b7 Login method: (.+)$/);if(!m)return;
+  const app=m[1]==='App',dev=app?(DEV1222B[m[2]]||m[2]):m[2];
+  if(app&&b)b.textContent='H5 \u00b7 '+dev;
+  tl.textContent=`Terminal: H5 \u00b7 Device: ${dev} \u00b7 Login method: ${app?'Password + SMS':m[3]}`})}
+{const _r=render;render=function(){if(S.term!=='h5')S.term='h5';const r=_r.apply(this,arguments);try{fixApp1222b($('#view'));fixApp1222b($('#ovl'));cleanPanel1222b()}catch(e){console.error('1222b',e)}return r}}
+{const _dm=drawModal;drawModal=function(){const r=_dm.apply(this,arguments);try{fixApp1222b($('#ovl'))}catch(e){console.error('1222b',e)}return r}}
+{const _t=toast;toast=function(m){return _t.call(this,typeof m==='string'?tx1222b(m):m)}}
+
+/* demo panel: no App terminal, no App-only scenarios */
+const PANEL_DROP1222B=["A.term('h5')","A.term('app')",'A.bioToggle()','A.bioSigToggle()','A.bgOut()',"A.secBlock('root')","A.secBlock('mal')","A.rstSet('app')",
+ "A.secApp('mock')","A.secApp('emu')","A.secApp('hook')"];
+function cleanPanel1222b(){const el=$('#panel');if(!el||S.pmode==='spec')return;
+ el.querySelectorAll('button[onclick]').forEach(b=>{const f=b.getAttribute('onclick');if(PANEL_DROP1222B.includes(f)||/^A\.bioPf\(/.test(f))b.remove()});
+ el.querySelectorAll('button[data-pre="app"]').forEach(b=>b.remove());
+ el.querySelectorAll('h4').forEach(h=>{const t=h.textContent.trim();
+  if(t==='Terminal'||t==='App: device biometrics and trusted device')h.remove();
+  else if(t==='App version (local)'||/^Terminal restrictions/.test(t))h.textContent='Restrictions (local)'});
+ const ts=el.querySelector('#pf_trust_st');if(ts)ts.remove();
+ el.querySelectorAll('div.row').forEach(d=>{if(!d.children.length&&!d.textContent.trim())d.remove()});
+ el.querySelectorAll('div.xs').forEach(d=>{const t=d.textContent;
+  if(/clear trusted devices|\u6e05\u4fe1\u4efb\u8bbe\u5907/.test(t)&&!d.children.length)d.textContent=MSG_LOCK1222B;
+  else if(/supports H5 and App|\u652f\u6301 H5 \u4e0e App/.test(t)&&!d.children.length)d.textContent=MSG_JUMP1222B})}
+const MSG_LOCK1222B="After 5 wrong passwords the account is locked for 15 min. Only the three signed-in entries (change password, self-deactivate, self-close) sign out every session; the sign-in entry only locks (the prototype does not check the password at sign-in, so that case is not demoed).";
+const MSG_JUMP1222B="The player side is H5 (PWA), on phones and PC browsers; the native iOS / Android App is a later version. The Play Responsibly / 18+ footer and the helpline placeholder show on every screen.";
+{const _p0=panel0;panel0=function(){const r=_p0.apply(this,arguments);try{cleanPanel1222b()}catch(e){console.error('1222b',e)}return r}}
+
+/* ---------- 2. 6B.9.2 request link: expired / invalid ---------- */
+const MSG_LINKBAD1222B='This link has expired or is not valid. Sign in to see your requests.';
+const LINK_DAYS1222B=30; /* days after the request is closed; a reopen (status no longer Resolved) extends it */
+const ms1222b=s=>Date.parse(String(s).replace(' ','T')+':00+08:00');
+const supClosed1222b=c=>c&&c.st==='Resolved'&&c.up&&c.up.length?ms1222b(c.up[c.up.length-1][0]):0;
+const supLinkOk1222b=(c,now)=>{if(!c)return false;const cl=supClosed1222b(c);return !cl||now<=cl+LINK_DAYS1222B*864e5};
+const LK1222B=()=>P14().lk1222b||null;
+/* DEV: A.msrLink1221(no) = valid link; A.msrLink1221('', 'expired') = link of a closed request opened 31 days after closing;
+   A.msrLink1221('', 'invalid') = access code that matches no request */
+A.msrLink1221=(no,k)=>{const P=P14();let now=S.clock;
+ if(k==='expired'){const c=SUP_SEED1221.find(x=>x.st==='Resolved');no=no||c.no;now=supClosed1222b(c)+(LINK_DAYS1222B+1)*864e5}
+ if(k==='invalid')no='00000000';
+ P.lk1222b={no,now,bad:k==='invalid'?1:0};P.msrHit=no;if(S.modal)A.close();v13Audit('support-request-link-opened');A.go('msr14',{no,lk:1})};
+const linkBad1222b=()=>{const p=S.p||{};if(S.logged||!p.no||!p.lk)return false;const L=LK1222B();if(!L||L.no!==p.no)return true;
+ if(L.bad)return true;const c=supAll1221().find(x=>x.no===p.no);return !supLinkOk1222b(c,L.now)};
+{const _h=SC.msr14.html;SC.msr14.html=function(){if(!linkBad1222b())return _h.apply(this,arguments);
+ const card=`<div class="card mt c2" id="msr_lnkbad1222b"><div class="b sm" style="line-height:1.5">${MSG_LINKBAD1222B}</div></div>`;
+ return supPage1221().replace('<div class="fade" id="sup1221">','<div class="fade" id="sup1221">'+card)}}
+{const _ti=SC.msr14.title;SC.msr14.title=function(){return linkBad1222b()?'Contact support':_ti.apply(this,arguments)}}
+{const _pe=panelExtra;panelExtra=function(){const r=_pe.apply(this,arguments);try{const el=$('#panel');if(!el||S.pmode==='spec')return r;
+ const row=el.querySelector('[data-sup1221] .row');if(row&&!row.querySelector('#sup1222b_exp')){const pb=(l,fn,id)=>`<button class="pb" id="${id}" onclick="${fn}">${l}</button>`;
+  row.insertAdjacentHTML('beforeend',pb('Open an expired request link',"A.msrLink1221('','expired')",'sup1222b_exp')+pb('Open an invalid request link',"A.msrLink1221('','invalid')",'sup1222b_inv'))}
+ cleanPanel1222b()}catch(e){console.error('1222b',e)}return r}}
+
+/* ---------- 3. embedded page spec: drop the App-only UI ---------- */
+(function(){if(typeof SPEC_D!=='object')return;const SET=[["p_splash", "pos/why", ["\u5728\u8fdb\u5165\u4efb\u4f55\u4e1a\u52a1\u9875\u524d\u5148\u4eae\u660e\u53d7\u76d1\u7ba1\u8eab\u4efd\u548c\u300c\u4ec5\u9650 18 \u5c81\u4ee5\u4e0a\u300d\uff0c\u5e76\u7ed9\u5e94\u7528\u4e00\u4e2a\u7edf\u4e00\u7684\u542f\u52a8\u548c\u767b\u5f55\u6001\u5224\u65ad\u5165\u53e3\u3002", "Shows the regulated status and the 18+ notice before any business screen, and gives the product one common entry that checks the sign-in state."]], ["p_splash", "blocks/0/n", ["\u9876\u90e8\u6807\u7b7e\uff08Phase 1 \u00b7 H5\uff0cUTC+8\uff09", "Top tags (Phase 1 \u00b7 H5, UTC+8)"]], ["p_splash", "blocks/0/find", "Phase 1 \u00b7 H5"], ["p_splash", "blocks/0/fn/0", ["\u5de6\u4fa7\u6807\u7b7e\u6807\u660e\u672c\u671f\u7ec8\u7aef\u4e3a H5\uff08PWA\uff0c\u542b PC \u6d4f\u89c8\u5668\uff09\uff0c\u539f\u751f App \u5217\u540e\u7eed\u7248\u672c\uff1b\u53f3\u4fa7\u6807\u7b7e\u6807\u660e\u5168\u7ad9\u7edf\u4e00\u4f7f\u7528 UTC+8 \u83f2\u5f8b\u5bbe\u65f6\u533a\u3002", "The left tag states that this phase ships H5 (PWA, PC browsers included); the native App is a later version. The right tag states that the whole product runs on UTC+8 Philippine time."]], ["p_login", "pos/what", ["\u7528\u624b\u673a\u53f7\u6216\u90ae\u7bb1 + \u5bc6\u7801\u767b\u5f55\uff1b\u5bc6\u7801\u901a\u8fc7\u540e\u8fdb\u5165\u77ed\u4fe1\u9a8c\u8bc1\u7801\uff08\u7b2c\u4e8c\u56e0\u5b50\uff09\u3002\u4e0d\u63d0\u4f9b\u77ed\u4fe1\u9a8c\u8bc1\u7801\u767b\u5f55\u3002", "Sign in with phone or email plus password; a correct password continues to the SMS code. There is no SMS-code login."]], ["p_login", "blocks/4/fn/3", ["\u6bcf\u6b21\u767b\u5f55\u6210\u529f\u90fd\u8bb0\u5f55\u7ec8\u7aef\uff08H5 / PC\uff09\u4e0e\u8bbe\u5907\u578b\u53f7\u3002", "Every successful sign-in records the channel (H5 / PC) and the device model."]], ["p_login", "blocks/6/fn/0", ["\u63d0\u793a\u300cSMS verification on every login.\u300d\uff1a\u6bcf\u6b21\u767b\u5f55\u90fd\u8981\u77ed\u4fe1\u9a8c\u8bc1\u7801\uff1b\u4e0d\u63d0\u4f9b\u77ed\u4fe1\u9a8c\u8bc1\u7801\u767b\u5f55\u3002", "States \"SMS verification on every login.\"; every sign-in needs the SMS code; there is no SMS-code login."]], ["p_ek2", "pos/who", ["\u6b63\u5728\u505a eKYC \u7684\u73a9\u5bb6\uff1bH5 \u4f7f\u7528\u7f51\u9875\u62cd\u6444\u3002", "Players going through eKYC; H5 uses web capture."]], ["p_ek2", "blocks/2/fn/1", ["H5 \u7528\u7f51\u9875\u76f8\u673a\u62cd\u6444\uff1b\u56fe\u50cf\u968f\u540e\u7528\u4e8e\u68c0\u6d4b\u8bc1\u4ef6\u7be1\u6539\u3001\u4f2a\u9020\u548c\u6570\u5b57\u64cd\u7eb5\u3002", "H5 uses the web camera; the images are then used to detect tampering, forgery and digital manipulation."]], ["p_wd1", "blocks/3/fn/0", ["\u63d0\u793a\u300cEvery withdrawal requires SMS MFA.\u300d\uff1a\u6bcf\u7b14\u63d0\u73b0\u90fd\u8981\u77ed\u4fe1\u9a8c\u8bc1\uff0c\u4e0d\u5206\u91d1\u989d\u3002", "States \"Every withdrawal requires SMS MFA.\"; every withdrawal is verified by SMS regardless of amount."]], ["p_wd2", "blocks/2/fn/1", ["\u6bcf\u7b14\u63d0\u73b0\u90fd\u9a8c\u8bc1\uff0c\u4e0d\u770b\u91d1\u989d\u5927\u5c0f\uff1b\u7528\u77ed\u4fe1\u9a8c\u8bc1\u7801\uff1b\u9a8c\u8bc1\u7801\u53d1\u9001\u548c\u9519\u8bef\u6b21\u6570\u6309\u4ea4\u6613\u7c7b\u573a\u666f\u5355\u72ec\u8ba1\u6570\u3002", "Verified on every withdrawal with no amount threshold, by SMS code; code sending and wrong attempts are counted in the transaction scenario on their own."]], ["p_security", "blocks/1/fn/0", ["\u5217\u51fa\u6700\u8fd1\u767b\u5f55\u7684\u7ec8\u7aef\uff1a\u7ec8\u7aef\uff08H5 / PC\uff09\u3001\u8bbe\u5907\u578b\u53f7\u3001\u5730\u70b9\u3001\u65f6\u95f4\u3002", "Lists recent sign-ins: channel (H5 / PC), device model, place and time."]], ["p_security", "blocks/1/fn/2", ["\u6bcf\u6761\u767b\u5f55\u8bb0\u5f55\u663e\u793a\uff1aTerminal\uff08H5\uff09\u3001Device\uff08\u8bbe\u5907\u578b\u53f7\u4e0e\u6d4f\u89c8\u5668\uff09\u3001Login method\uff08Password + SMS\uff09\u3002\u5f53\u524d\u4f1a\u8bdd\u767b\u5f55\u540e\u65b0\u589e\u4e00\u6761\u5728\u6700\u4e0a\u65b9\uff08S.signins\uff09\u3002", "Each sign-in row shows Terminal (H5), Device (model and browser) and Login method (Password + SMS). A new row for the current session is added on top after signing in (S.signins)."]], ["p_security", "blocks/2/fn/1", ["\u5df2\u9650\u5236\u6295\u6ce8\u3001\u81ea\u6211\u6392\u9664\u4e2d\u7684\u73a9\u5bb6\u540c\u6837\u53ef\u4ee5\u81ea\u52a9\u505c\u7528\uff1b\u505c\u7528\u548c\u6ce8\u9500\u8bf7\u6c42\u90fd\u5199\u5ba1\u8ba1\uff08\u7ec8\u7aef\u3001\u8bbe\u5907\u578b\u53f7\u3001\u65f6\u95f4\u3001\u73a9\u5bb6\uff09\uff0c\u5e76\u901a\u8fc7\u77ed\u4fe1 + \u7ad9\u5185\u4fe1 + \u6d4f\u89c8\u5668\u63a8\u9001\uff08\u5df2\u6388\u6743\u7684\uff09\u901a\u77e5\u73a9\u5bb6\u3002", "Bet-restricted and self-excluded players can also self-suspend; both requests are written to the audit log (channel, device model, time, player) and the player is notified by SMS + in-app message + browser push (if allowed)."]], ["p_notif", "blocks/0/fn/1", ["\u89d2\u6807\u53ea\u663e\u793a\u6570\u91cf\u3001\u4e0d\u542b\u5185\u5bb9\uff1b\u767b\u5f55\u540e\u7acb\u5373\u663e\u793a\u9875\u5185\u8ba1\u6570\uff1bPWA \u5df2\u6dfb\u52a0\u5230\u4e3b\u5c4f\u3001\u6d4f\u89c8\u5668\u652f\u6301\u4e14\u5df2\u6388\u6743\u901a\u77e5\u65f6\uff0c\u4e3b\u5c4f\u56fe\u6807\u540c\u6b65\u663e\u793a\u672a\u8bfb\u6570\u3002", "The badge shows a count only, never content; the in-page counter shows right after login; when the PWA is on the home screen, the browser supports it and notifications are allowed, the home-screen icon shows the same unread count."]], ["p_help", "blocks/0/fn/1", ["\u5185\u5bb9\u7eaf\u53ea\u8bfb\uff1bFAQ \u7684\u6570\u5b57\uff08\u91d1\u989d\u3001\u5929\u6570\uff09\u4e0e\u5404\u4e1a\u52a1\u9875\u9762\u4e00\u81f4\u3002", "The content is read-only; the figures (amounts, days) match the business pages."]], ["p_favs", "pos/what", ["\u5e38\u7528\u53f7\u7801\u7ba1\u7406\u9875\uff1a\u6309\u8d26\u53f7\u4fdd\u5b58\u7684\u53f7\u7801\u7ec4\u5217\u8868\uff08Slot No / Game / Numbers / Saved At\uff09+ Delete\uff1b\u6bcf\u8d26\u53f7\u6700\u591a 6 \u7ec4\u3002", "Favorite Numbers management: the account's saved sets (Slot No / Game / Numbers / Saved At) with Delete; up to 6 sets per account."]]],SUB=[["p_wallet", "blocks/0/fn/1", ["\uff0cH5 \u4e0e App \u4e00\u81f4", ""], [", same on H5 and App", ""]], ["p_account", "blocks/2/fn/0", ["\uff0cH5 \u4e0e App \u4e00\u81f4", ""], [", same on H5 and App", ""]], ["p_account", "page_rules/0/fn/0", ["\uff1bH5 \u4e0e App \u4e24\u7aef\u884c\u4e3a\u4e00\u81f4", ""], [", and behaves the same on H5 and App", ""]], ["p_security", "blocks/0/fn/3", ["\u3001\u4fe1\u4efb\u8bbe\u5907\u5931\u6548", ""], [", trusted devices are invalidated", ""]], ["p_security", "blocks/0/fn/3", ["\u3001\u4e0d\u6e05\u4fe1\u4efb\u8bbe\u5907", ""], [" or clearing trusted devices", ""]]],DFN=[["p_splash", "blocks/0/fn", "the App is a standalone application"], ["p_security", "blocks/1/fn", "On the App, the Trusted devices list"], ["p_wd2", "blocks/3/fn", "On the App terminal step 2"]],DBL=[["p_login", "Biometric sheet (App trusted device)"], ["p_login", "\u201cTrust this device?\u201d sheet (App)"], ["p_otp2fa", "Note: biometrics and trusted devices are App only"], ["p_wd2", "Face ID verification page (App)"], ["p_wd2", "Withdrawal biometric sheet (App)"], ["p_security", "Trusted devices card (App only)"], ["p_security", "Remove trusted device confirm"]],DRULE="App only: trusted device and biometrics",DPRD=new RegExp("\u751f\u7269\u8bc6\u522b|\u53ef\u4fe1\u8bbe\u5907");
+ const at=(pid,path)=>{let o=SPEC_D[pid];const ks=path.split('/');for(let i=0;i<ks.length-1;i++){if(!o)return null;o=o[ks[i]]}return o?[o,ks[ks.length-1]]:null};
+ SET.forEach(([pid,path,v])=>{const r=at(pid,path);if(r&&r[0][r[1]]!==undefined)r[0][r[1]]=v});
+ SUB.forEach(([pid,path,z,e])=>{const r=at(pid,path);if(!r)return;const v=r[0][r[1]];if(Array.isArray(v)&&v.length===2){v[0]=v[0].split(z[0]).join(z[1]);v[1]=v[1].split(e[0]).join(e[1])}});
+ DFN.forEach(([pid,path,s])=>{const r=at(pid,path+'/x');if(!r)return;const a=r[0];if(!Array.isArray(a))return;for(let i=a.length-1;i>=0;i--)if(Array.isArray(a[i])&&String(a[i][1]).includes(s))a.splice(i,1)});
+ DBL.forEach(([pid,n])=>{const d=SPEC_D[pid];if(d&&Array.isArray(d.blocks))d.blocks=d.blocks.filter(b=>!(b.n&&b.n[1]===n))});
+ Object.values(SPEC_D).forEach(d=>{if(!d||typeof d!=='object')return;if(Array.isArray(d.page_rules))d.page_rules=d.page_rules.filter(r=>!(r.n&&r.n[1]===DRULE));
+  (d.blocks||[]).forEach(b=>{if(Array.isArray(b.prd))b.prd=b.prd.filter(x=>!(x&&DPRD.test(x.n||'')))})})})();
+
+/* zh pattern for the favourite-numbers line without the H5 / App sentence (registered once p7zz_zh.js has loaded) */
+setTimeout(()=>{if(typeof zhRx==='function')zhRx(/^Up to (\d+) sets per account \((\d+\/\d+) used\)\.$/,'\u6bcf\u4e2a\u8d26\u6237\u6700\u591a $1 \u7ec4\uff08\u5df2\u7528 $2\uff09\u3002')},0);
+render();
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -8754,7 +8851,24 @@ zhAdd({
 "Agent: identity check (code by SMS link)": "坐席：身份核验（短信链接验证码）",
 "SMS: support verification code (every channel)": "短信：客服验证码（全部渠道）",
 "The agent sends the code from the admin player details; the player enters it on this I-Lotto page without signing in. The page shows no player data.": "坐席在管理端玩家详情发送验证码；玩家无需登录，在本 I-Lotto 页面输入验证码。页面不显示任何玩家资料。",
-"Sign in to see your requests. To check a request without signing in, use the link in our SMS or email.": "登录后可查看您的工单。未登录时，请通过短信或邮件中的链接查看工单。"
+"Sign in to see your requests. To check a request without signing in, use the link in our SMS or email.": "登录后可查看您的工单。未登录时，请通过短信或邮件中的链接查看工单。",
+"This link has expired or is not valid. Sign in to see your requests.": "此链接已过期或无效。请登录查看您的工单。",
+"Open an expired request link": "打开已过期的工单链接",
+"Open an invalid request link": "打开无效的工单链接",
+"SMS verification on every login.": "每次登录都需短信验证。",
+"Every withdrawal requires SMS MFA.": "每笔提现都需要短信 MFA。",
+"History only.": "仅显示记录。",
+"Phase 1 · H5": "一期 · H5",
+"Restrictions (local)": "限制（本地）",
+"After 5 wrong passwords the account is locked for 15 min. Only the three signed-in entries (change password, self-deactivate, self-close) sign out every session; the sign-in entry only locks (the prototype does not check the password at sign-in, so that case is not demoed).": "密码错误满 5 次锁 15 分钟：只有修改密码、自助停用、自助注销三个已登录入口会让全部会话下线；登录入口只锁定（原型登录不校验密码，不演示）。",
+"The player side is H5 (PWA), on phones and PC browsers; the native iOS / Android App is a later version. The Play Responsibly / 18+ footer and the helpline placeholder show on every screen.": "I-Lotto 玩家端为 H5（PWA），手机与 PC 浏览器均可使用；原生 iOS / Android App 列后续版本。页脚 Play Responsibly / 18+ 与求助热线占位在每个页面常驻。",
+"Terminal: H5 · Device: Windows · Edge · Login method: Password + SMS": "终端：H5 · 设备：Windows · Edge · 登录方式：密码 + 短信",
+"Terminal: H5 · Device: iPhone 15 · Safari · Login method: Password + SMS": "终端：H5 · 设备：iPhone 15 · Safari · 登录方式：密码 + 短信",
+"Terminal: H5 · Device: Pixel 8 · Chrome · Login method: Password + SMS": "终端：H5 · 设备：Pixel 8 · Chrome · 登录方式：密码 + 短信",
+"Core: Suspend received. All sessions were signed out.": "Core：已收到临时停用指令。所有会话已退出。",
+"Core: Mark as Deleted received. All sessions were signed out.": "Core：已收到标记删除指令。所有会话已退出。",
+"I-Lotto is only available in the Philippines.": "I-Lotto 仅在菲律宾境内提供。",
+"Turn On": "开启"
 });
 /* @@ZH_DICT_END */
 
