@@ -6749,6 +6749,31 @@ tkDetail1202=function(){const k=S.tickets.find(x=>x.id===(S.p&&S.p.id));const ro
 A.noDraw1222k=()=>{S.noDraw1222k=S.noDraw1222k?null:'super';toast(S.noDraw1222k?'Super Lotto 6/49: no draw open for betting (Demo)':'Super Lotto 6/49: draws open again');render()};
 {const _p=panel1202;panel1202=function(){const h=_p.apply(this,arguments);
  return h+`<div class="xs" style="color:#666;margin:6px 0 4px">Bet again (6B.5.1 rule 7): greyed when the game is not on sale or no draw is open for betting.</div><div class="row" style="gap:4px;flex-wrap:wrap"><button class="pb ${S.noDraw1222k?'on':''}" id="v1222k_nodraw" onclick="A.noDraw1222k()">No draw open for betting (Super Lotto 6/49)</button></div>`}}
+/* ===== I-Lotto player, batch 1223b (PRD 1.4.0.71, D87 / D88 / D90: C2-203, C2-204, C2-206) =====
+   Loaded after p7zm_1222k.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   1  Wind-down (6B.6 general rule 8): no top banner any more (the wind137 bar is removed); taps on blocked entries
+      still show the existing message.
+   2  When the Core wind-down notice arrives (DEV panel button), one in-app message MSG_WIND_DOWN and one SMS
+      NOTICE_WIND_DOWN are sent (6C.12.9, 6C.12.10; English product-drafted).
+   3  All unused bet vouchers become Expired at once (6B.8.4 rule 6); they are not cashed out or put in the register.
+      Ending the wind-down demo restores them (demo only).
+   4  Bet balance cannot be withdrawn (unchanged rule, 6B.6 rule 1); it goes to the balance register. */
+const MSG_WD_T1223B='I-Lotto is closing';
+const MSG_WD_B1223B=snap=>'I-Lotto is closing under a PCSO decision. Betting and deposits have stopped, and unused bet vouchers are no longer valid. Prize claims and prize balance withdrawals continue unless PCSO announces otherwise. Your balances will be recorded '+snap+'. After I-Lotto closes, you can claim your remaining balance from PCSO.';
+const SMS_WD1223B='I-Lotto: I-Lotto is closing under a PCSO decision. Betting and deposits have stopped. Sign in to view.';
+const SNAP1223B='as at 31 Jan 2027, 11:59 PM';
+{const _rb=rstBars;rstBars=function(){return _rb.apply(this,arguments).filter(b=>!(b&&b[0]==='wind137'))}}
+{const _w=A.wind137;A.wind137=function(){const was=!!CFG137C().wind;const r=_w.apply(this,arguments);const on=!!CFG137C().wind;
+ if(on&&!was){
+  if(typeof vSeed==='function')vSeed();(S.vouchers||[]).forEach(v=>{if(v.st==='active'){v.st='expired';v.wind1223b=1}});
+  addNotif('shield',MSG_WD_T1223B,MSG_WD_T1223B,MSG_WD_B1223B(SNAP1223B),MSG_WD_B1223B(SNAP1223B));
+  if(S.notifs&&S.notifs[0]){S.notifs[0].tpl='MSG_WIND_DOWN';S.notifs[0].kind='acct'}
+  S.smsLog=S.smsLog||[];S.smsLog.push({at:S.clock,tpl:'NOTICE_WIND_DOWN',text:SMS_WD1223B});
+  if(typeof v13Audit==='function')v13Audit('wind-down-notice-sent');
+ }else if(!on&&was){
+  (S.vouchers||[]).forEach(v=>{if(v.wind1223b){v.st='active';delete v.wind1223b}});
+ }
+ if(typeof render==='function')render();return r}}
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7414,6 +7439,8 @@ zhAdd({
 "Demo: this draft has 4 wrong codes. One more locks the draft.": "演示：本草稿已错 4 次，再错 1 次草稿即不可再用。",
 "Demo: this email has reached the daily limit of 10 codes.": "演示：该邮箱已达每日上限 10 条。",
 "Demo: this email has reached the daily limit of N codes.": "演示：该邮箱已达每日上限 N 条。",
+"I-Lotto is closing": "I-Lotto 即将停止运营",
+"I-Lotto is closing under a PCSO decision. Betting and deposits have stopped, and unused bet vouchers are no longer valid. Prize claims and prize balance withdrawals continue unless PCSO announces otherwise. Your balances will be recorded as at 31 Jan 2027, 11:59 PM. After I-Lotto closes, you can claim your remaining balance from PCSO.": "根据 PCSO 决定，I-Lotto 即将停止运营。投注与充值已停止，未使用的投注券已失效。除非 PCSO 另行公告，兑奖与奖金余额提现照常。您的余额将按 2027-01-31 23:59 记录。I-Lotto 停止运营后，您可向 PCSO 领回剩余余额。",
 "Hot-number combination at its limit": "热号组合已达上限",
 "Identity check complete (federated)": "身份核对完成（已联邦）",
 "Linking: channel account-name check": "绑定：渠道账户名校验",
