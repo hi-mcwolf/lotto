@@ -6782,6 +6782,35 @@ const SNAP1223B='as at 31 Jan 2027, 11:59 PM';
 const MSG_WINDBET1223G='Betting has stopped because I-Lotto is closing. You can still claim prizes and withdraw your prize balance.';
 {const _pk=preKey;preKey=function(g){const k=_pk.apply(this,arguments);return k==='wind137'?'windbet1223g':k}}
 {const _rs=rstShow;rstShow=function(key){if(key==='windbet1223g')return toast(MSG_WINDBET1223G);return _rs.apply(this,arguments)}}
+/* ===== I-Lotto player, batch 1223i (PRD 1.4.0.76; C2-224 / C5-158; leftovers 1.4.0.71 / 1.4.0.74) =====
+   Loaded after p7zo_1223g.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   1  6B.4.2 rule 4 / 6B.5.1 rule 7 (D100): `Bet again` on a ticket that is wholly Lucky Pick (marked LP, one or more lines)
+      re-casts it as it was: same number lines and multiplier as Quick Pick, one ticket, still marked LP. Other tickets keep
+      the manual pre-fill. Changing a number follows 6B.4.2 rule 3 (manual).
+   2  6B.6 (1.4.0.74, C2-209): wind-down with Post-Snapshot Withdrawals = Freeze: tapping Withdraw shows
+      `New withdrawals are not available while I-Lotto is closing. Your balance will be handled as instructed by PCSO.`
+   3  6B.8.4 (1.4.0.71, rule 6): `Redeem for Betting Voucher` is greyed while I-Lotto is winding down. */
+const MSG_WDFR1223I='New withdrawals are not available while I-Lotto is closing. Your balance will be handled as instructed by PCSO.';
+/* 1 */
+{const _ba=A.betAgain1202;A.betAgain1202=function(id){const k=S.tickets.find(x=>x.id===id);const r=_ba.apply(this,arguments);
+ if(!k||!k.qp||!S.play||S.play.ba1202!==k.id)return r;
+ const g=gm(k.g);const P=S.play;
+ if(g.t==='lotto'){const qi=playsOf(g).findIndex(x=>x.c==='QP');const L=(typeof linesOf==='function'?linesOf(k):null)||k.lines||[k.nums];
+  if(qi>=0){P.pt=qi;P.picks=[];P.qp=L.map(l=>[...l]);P.qpN=P.qp.length;P.mode='manual'}}
+ else{P.mode='auto';P.picks=[...k.nums]}
+ P.lp1223i=k.id;P.sm1202='LP';if(typeof render==='function')render();return r}}
+{const _mb=msgBetPlaced;msgBetPlaced=function(g,ts){const P=S.play;const lp=P&&P.lp1223i;const r=_mb.apply(this,arguments);
+ if(lp&&Array.isArray(ts))ts.forEach(k=>{if(k){k.qp=true;k.sm1202='LP';k.ba1202=lp}});return r}}
+/* a manual change of the pre-filled numbers drops the LP re-cast (6B.4.2 rule 3) */
+{const _pt=A.ppt;A.ppt=function(){if(S.play)delete S.play.lp1223i;return _pt.apply(this,arguments)}}
+/* 2 */
+{const _rs=rstShow;rstShow=function(key){if(key==='windwd137')return toast(MSG_WDFR1223I);return _rs.apply(this,arguments)}}
+{const _w=A.wd1;A.wd1=function(){if(typeof wdFrozen137==='function'&&wdFrozen137())return toast(MSG_WDFR1223I);return _w.apply(this,arguments)}}
+/* 3 */
+{const _pr=A.ptsRedeem;A.ptsRedeem=function(){if(typeof windOn137==='function'&&windOn137())return;return _pr.apply(this,arguments)}}
+{const _sp=SC.points.html;SC.points.html=function(){const h=_sp.apply(this,arguments);
+ if(!(typeof windOn137==='function'&&windOn137()))return h;
+ return h.replace('id="ptsredeem"','id="ptsredeem" disabled aria-disabled="true" data-wind1223i="1" style="opacity:.45;cursor:not-allowed"')}}
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7450,6 +7479,7 @@ zhAdd({
 "I-Lotto is closing": "I-Lotto 即将停止运营",
 "I-Lotto is closing under a PCSO decision. Betting and deposits have stopped, and unused bet vouchers are no longer valid. Prize claims and prize balance withdrawals continue unless PCSO announces otherwise. Your balances will be recorded as at 31 Jan 2027, 11:59 PM. After I-Lotto closes, you can claim your remaining balance from PCSO.": "根据 PCSO 决定，I-Lotto 即将停止运营。投注与充值已停止，未使用的投注券已失效。除非 PCSO 另行公告，兑奖与奖金余额提现照常。您的余额将按 2027-01-31 23:59 记录。I-Lotto 停止运营后，您可向 PCSO 领回剩余余额。",
 "Betting has stopped because I-Lotto is closing. You can still claim prizes and withdraw your prize balance.": "投注已停止，因为 I-Lotto 即将停止运营。您仍可申领奖金并提取奖金余额。",
+"New withdrawals are not available while I-Lotto is closing. Your balance will be handled as instructed by PCSO.": "清盘期间不能发起新的提现。您的余额将按 PCSO 的指示处理。",
 "Hot-number combination at its limit": "热号组合已达上限",
 "Identity check complete (federated)": "身份核对完成（已联邦）",
 "Linking: channel account-name check": "绑定：渠道账户名校验",
