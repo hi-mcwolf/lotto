@@ -6774,6 +6774,14 @@ const SNAP1223B='as at 31 Jan 2027, 11:59 PM';
   (S.vouchers||[]).forEach(v=>{if(v.wind1223b){v.st='active';delete v.wind1223b}});
  }
  if(typeof render==='function')render();return r}}
+/* ===== I-Lotto player, batch 1223g (PRD 1.4.0.75, D92 part 2: C2-211 / C5-152) =====
+   Loaded after p7zn_1223b.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   6B.4.1 rule 8 (wind-down): bet entries stay greyed with no standing banner; when the player taps a bet entry or
+   the bet button, one message pops up: `Betting has stopped because I-Lotto is closing. You can still claim prizes
+   and withdraw your prize balance.` (product-drafted). Deposit and registration taps keep their own messages. */
+const MSG_WINDBET1223G='Betting has stopped because I-Lotto is closing. You can still claim prizes and withdraw your prize balance.';
+{const _pk=preKey;preKey=function(g){const k=_pk.apply(this,arguments);return k==='wind137'?'windbet1223g':k}}
+{const _rs=rstShow;rstShow=function(key){if(key==='windbet1223g')return toast(MSG_WINDBET1223G);return _rs.apply(this,arguments)}}
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7441,6 +7449,7 @@ zhAdd({
 "Demo: this email has reached the daily limit of N codes.": "演示：该邮箱已达每日上限 N 条。",
 "I-Lotto is closing": "I-Lotto 即将停止运营",
 "I-Lotto is closing under a PCSO decision. Betting and deposits have stopped, and unused bet vouchers are no longer valid. Prize claims and prize balance withdrawals continue unless PCSO announces otherwise. Your balances will be recorded as at 31 Jan 2027, 11:59 PM. After I-Lotto closes, you can claim your remaining balance from PCSO.": "根据 PCSO 决定，I-Lotto 即将停止运营。投注与充值已停止，未使用的投注券已失效。除非 PCSO 另行公告，兑奖与奖金余额提现照常。您的余额将按 2027-01-31 23:59 记录。I-Lotto 停止运营后，您可向 PCSO 领回剩余余额。",
+"Betting has stopped because I-Lotto is closing. You can still claim prizes and withdraw your prize balance.": "投注已停止，因为 I-Lotto 即将停止运营。您仍可申领奖金并提取奖金余额。",
 "Hot-number combination at its limit": "热号组合已达上限",
 "Identity check complete (federated)": "身份核对完成（已联邦）",
 "Linking: channel account-name check": "绑定：渠道账户名校验",

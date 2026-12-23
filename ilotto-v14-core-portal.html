@@ -23918,6 +23918,7 @@ const ZH_DICT = {
 "Remitt\u0061nces":"\u6c47\u6b3e\u8bb0\u5f55",
 "Remitt\u0061nces\u0020Settled":"\u6c47\u7f34\u7ed3\u6e05",
 "Rem\u006fv\u0061l\u0020Rejected":"\u79fb\u9664\u9a73\u56de",
+"Rem\u006fv\u0061l\u0020Rejected\u0020\u006fr\u0020Pending\u0020\u2013\u0020N\u006ft\u0020Cl\u0061imed":"\u79fb\u9664\u9a73\u56de\u6216\u5ba1\u6279\u4e2d\u00b7\u672a\u5151",
 "Rem\u006fv\u0061l\u0020Rejected\u0020\u2013\u0020N\u006ft\u0020Cl\u0061imed":"\u79fb\u9664\u9a73\u56de\u00b7\u672a\u5151\uff08\u4e0d\u8ba1\u672a\u9886\uff09",
 "Rem\u006fv\u0061l\u0020cl\u006fsed\u0020n\u006ftice\u0020sent":"\u4e2d\u5956\u6295\u6ce8\u79fb\u9664\u7ed3\u675f\u901a\u77e5\u5df2\u53d1\u9001",
 "Rem\u006fve":"\u79fb\u9664",
@@ -27908,6 +27909,38 @@ const fmt1223c = (s, a) => String(s).replace(/\{(\d)\}/g, (m, i) => a[+i]);
     const rr = c2uncRows().filter(u => u.rr);
     if (rr.length) h += rr.map(u => `<p class="tiny" id="ucRr1223c" data-v14="1" data-draw="${esc(u.drawId)}"><span class="mono">${esc(u.drawId)}</span> \u00b7 <span>${esc(u.tier)}</span>: <span>${esc(fmt1223c(t(R1223C.rrZh, R1223C.rrEn), [u.drawId, u.tier, u.rr, u.rrAdj || '-']))}</span></p>`).join('');
     return h;
+  };
+})();
+
+</script>
+<script>
+/* ===== p8zm_1223g.js ===== */
+/* =====================================================================
+ * p8zm_1223g.js  PRD 1.4.0.75 (D92 (a) 1/3/5: C2-210 / C2-212 / C2-214; D94 / D95 (a): C2-217 / C2-218; C5-150 / C5-154)
+ *  M1  6A.9.2 (5) Prize Claim Reports: column renamed `Removal Rejected or Pending - Not Claimed`; identity note rewritten
+ *      (current result version + excluded tickets whose removal was rejected or is pending; only tickets that still win;
+ *      amounts = current prize x wagers; claimed in the check is not the amount paid). Demo figures unchanged (4 = 3 + 1 style).
+ *  M2  6A.6.9 Unclaimed Prizes: page formula note and the demo line name rejected-or-pending removals.
+ *  M3  6A.4.6 Draw Closure (monitor): note on how the participating E-Channel list is fixed (5 minutes before close).
+ * ===================================================================== */
+'use strict';
+const R1223G = { col: "Removal Rejected or Pending \u2013 Not Claimed", identEn: "Winning Wagers = Claimed By Channel + Claimed At PCSO + Unclaimed + Forfeited + Removal Rejected or Pending \u2013 Not Claimed (same draws, cumulative to the data time). Winning wagers = winning wagers of the current result version + tickets excluded by a later version whose Winning Wager Removal was rejected or is still pending approval. Only tickets that still win are counted: a paid ticket that no longer wins (removal approved or numbers corrected) stays in the claimed columns by claim time and is not part of this check. Each amount in this check = current prize \u00d7 wagers. Claimed amounts in this check use the current prize amount and may differ from the amounts paid.", identZh: "\u4e2d\u5956 = \u5df2\u9886\uff08\u6e20\u9053\uff09+ \u5df2\u9886\uff08PCSO \u67dc\u53f0\uff09+ \u672a\u9886 + \u5df2\u6ca1\u6536 + \u79fb\u9664\u9a73\u56de\u6216\u5ba1\u6279\u4e2d\u00b7\u672a\u5151\uff08\u540c\u4e00\u6279\u671f\u6b21\uff0c\u622a\u81f3\u6570\u636e\u65f6\u70b9\u7d2f\u8ba1\uff09\u3002\u4e2d\u5956\u6ce8\u6570 = \u5f53\u524d\u751f\u6548\u7ed3\u679c\u7248\u672c\u7684\u4e2d\u5956\u6ce8\u6570 + \u5df2\u88ab\u65b0\u7248\u672c\u6392\u9664\u3001\u4f46\u4e2d\u5956\u6295\u6ce8\u79fb\u9664\u88ab\u9a73\u56de\u6216\u4ecd\u5728\u5ba1\u6279\u4e2d\u7684\u7968\u3002\u53ea\u6570\u5f53\u524d\u4ecd\u4e2d\u5956\u7684\u7968\uff1b\u5df2\u4ed8\u5956\u540e\u4e0d\u518d\u4e2d\u5956\u7684\u7968\u7559\u5728\u6309\u5151\u5956\u65f6\u95f4\u7684\u5df2\u9886\u5217\uff0c\u4e0d\u8fdb\u6052\u7b49\u5f0f\u3002\u6052\u7b49\u5f0f\u5404\u9879\u91d1\u989d = \u5f53\u524d\u5355\u6ce8\u5956\u91d1 \u00d7 \u6ce8\u6570\u3002\u5df2\u9886\u6309\u4e2d\u5956\u91d1\u989d\u8ba1\uff0c\u4e0d\u7b49\u4e8e\u5b9e\u4ed8\u3002", noteEn: "Unclaimed = E-Channel winners \u2212 approved claim records of tickets that still win \u2212 unclaimed winning wagers whose Winning Wager Removal was rejected or is pending approval.", noteZh: "\u672a\u9886\u6570 = E-Channel \u4e2d\u5956\u6570 \u2212 \u5df2\u6279\u51c6\u5151\u5956\u4e14\u4ecd\u4e2d\u5956\u7684\u6ce8\u6570 \u2212 \u79fb\u9664\u9a73\u56de\u6216\u5ba1\u6279\u4e2d\u7684\u672a\u5151\u6ce8\u6570\uff1b",
+  rrEn: "Winners include {2} winning wager(s) whose Winning Wager Removal was rejected or is pending approval ({3}); not claimed, not counted as unclaimed, never forfeited (Demo data).", rrZh: "\u4e2d\u5956\u6570\u542b {2} \u6ce8\u4e2d\u5956\u6295\u6ce8\u79fb\u9664\u88ab\u9a73\u56de\u6216\u5ba1\u6279\u4e2d\u7684\u4f5c\u5e9f\u7968\uff08{3}\uff09\uff1b\u672a\u5151\uff0c\u4e0d\u8ba1\u672a\u9886\u3001\u4e0d\u5224\u6ca1\u6536\uff08\u6f14\u793a\u6570\u636e\uff09\u3002", cloEn: "Participating E-Channels are fixed 5 minutes before draw close: E-Channels whose registry status is then Active, Partially Suspended, Suspended or Winding Down and that the game is available on. The list is not topped up at close. An E-Channel activated after the list is fixed does not take part in this draw; its tickets for this draw are voided and fully refunded to players. Tickets sold before an E-Channel was approved and reported after approval are accepted and recorded, not counted in the draw, voided and fully refunded.", cloZh: "\u53c2\u4e0e\u6e20\u9053\u5728\u5c01\u76d8\u524d 5 \u5206\u949f\u5b9a\u540d\u5355\uff1a\u5f53\u65f6\u767b\u8bb0\u72b6\u6001\u4e3a Active\u3001Partially Suspended\u3001Suspended \u6216 Winding Down\u3001\u4e14\u8be5\u6e38\u620f\u6e20\u9053\u53ef\u7528\u8303\u56f4\u5305\u542b\u7684\u6e20\u9053\uff1b\u5c01\u76d8\u65f6\u4e0d\u518d\u8865\u3002\u540d\u5355\u786e\u5b9a\u540e\u624d\u6fc0\u6d3b\u7684\u6e20\u9053\u4e0d\u7b97\u672c\u671f\u53c2\u4e0e\u6e20\u9053\uff0c\u5176\u672c\u671f\u5356\u51fa\u7684\u7968\u4f5c\u5e9f\u5e76\u5168\u989d\u9000\u6b3e\uff1b\u6e20\u9053\u83b7\u6279\u524d\u5356\u51fa\u3001\u83b7\u6279\u540e\u624d\u8865\u62a5\u7684\u7968\uff0cCore \u7167\u6536\u5e76\u7559\u8bb0\u5f55\uff0c\u4e0d\u8ba1\u5165\u8be5\u671f\uff0c\u4f5c\u5e9f\u5e76\u5168\u989d\u9000\u6b3e\u3002" };
+/* M1 + M2: the 1223c part reads its texts at render time, so repoint them */
+(function m1223g() {
+  if (typeof R1223C === 'undefined') return;
+  const rep = (typeof REPORTS !== 'undefined') && REPORTS.find(r => r.id === 'prize');
+  if (rep) rep.cols.forEach(c => { if (c[0] === 'rrnc') c[1] = R1223G.col; });
+  R1223C.col = R1223G.col; R1223C.identEn = R1223G.identEn; R1223C.identZh = R1223G.identZh;
+  R1223C.noteNewEn = R1223G.noteEn; R1223C.noteNewZh = R1223G.noteZh; R1223C.rrEn = R1223G.rrEn; R1223C.rrZh = R1223G.rrZh;
+})();
+/* M3 Draw Closure note */
+(function clo1223g() {
+  const m = modById('closure'); if (!m) return; const v0 = m.view;
+  m.view = function () {
+    const h = v0.apply(this, arguments);
+    if (S.sub && S.sub !== 'monitor') return h;
+    return h + `<p class="tiny" id="cloList1223g" data-v14="1">${esc(t(R1223G.cloZh, R1223G.cloEn))}</p>`;
   };
 })();
 
