@@ -6289,7 +6289,7 @@ SEED.analyticsFlags = [
   { id: 'AF-20261009-0001', rule: 'Unusual Player Wager Frequency', subject: 'Player UP-000104490', ch: 'ILT', base: '4 / hour', obs: '120 / hour', sev: 'Low', status: 'Dismissed', caseId: '', at: '2026-10-09 21:00', dismissReason: 'Office lottery pool purchase, verified by ILT' },
 ];
 function aaView() {
-  const comp = can('Advanced Analytics', 'C'); const sa = can('Advanced Analytics', 'A');
+  const comp = can('Advanced Analytics', 'E'); const compC = can('Advanced Analytics', 'C'); const sa = can('Advanced Analytics', 'A'); /* 1223l: review actions need E (6A.9.5) */
   let h = pageH({ zh: '高级分析', en: 'Advanced Analytics' }, '6A.19.5', t('标记推送合规监督与案件；规则修改由合规监督提交、高级授权人批准。', 'Flags go to Compliance and Cases. Rule changes are submitted by Compliance and approved by a Senior Authorizer.'));
   h += card(t('标记', 'Flags'), table('aaFlags', [
     { h: 'Flag ID', k: 'id', cls: 'mono' }, { h: 'Rule', k: 'rule' }, { h: 'Subject', k: 'subject' }, { h: 'E-Channel', k: 'ch' }, { h: 'Baseline', k: 'base', cls: 'num' }, { h: 'Observed', k: 'obs', cls: 'num' },
@@ -6299,7 +6299,7 @@ function aaView() {
   h += card(t('分析规则', 'Analysis Rules'), table('aaRules', [
     { h: 'Rule', r: r => `<b>${esc(r.en)}</b>` }, { h: 'Subject', k: 'subject' }, { h: 'Threshold', r: r => esc(r.thr) + (r.pending ? `<div class="tiny">${t('待批准', 'Pending')}: ${esc(r.pending.thr)}${r.pending.on ? '' : ' · Off'} · ${esc(r.pending.by)} ${esc(r.pending.at)}</div>` : '') }, { h: 'Push', k: 'push' },
     { h: 'Status', r: r => badge(r.on ? 'Active' : 'Disabled') + (r.pending ? ' ' + badge('Pending') : '') },
-    { h: 'Actions', r: r => [comp && !r.pending ? btn({ zh: '编辑规则', en: 'Edit Rule' }, 'aaEdit', r.id, { cls: 'sm' }) : '', sa && r.pending ? btn({ zh: '批准', en: 'Approve' }, 'aaApprove', r.id, { cls: 'sm ok', dis: r.pending.by === me(), tip: 'You cannot approve your own request.' }) : '', sa && r.pending ? btn({ zh: '驳回', en: 'Reject' }, 'aaReject', r.id, { cls: 'sm' }) : ''].join(' ') },
+    { h: 'Actions', r: r => [compC && !r.pending ? btn({ zh: '编辑规则', en: 'Edit Rule' }, 'aaEdit', r.id, { cls: 'sm' }) : '', sa && r.pending ? btn({ zh: '批准', en: 'Approve' }, 'aaApprove', r.id, { cls: 'sm ok', dis: r.pending.by === me(), tip: 'You cannot approve your own request.' }) : '', sa && r.pending ? btn({ zh: '驳回', en: 'Reject' }, 'aaReject', r.id, { cls: 'sm' }) : ''].join(' ') },
   ], SEED.analyticsRules, { nopage: true }) + `<p class="m5-note">${t('同一对象同一规则 24 小时内只生成一条标记；规则只用数仓数据。', 'One flag per subject and rule per 24 hours; rules use warehouse data only.')}</p>`);
   return h;
 }
@@ -19506,6 +19506,7 @@ const ZH_DICT = {
 "Bet\u0020Sequence":"\u6ce8\u5e8f\u53f7",
 "Bet\u0020Type":"\u73a9\u6cd5",
 "Bet\u0020Types":"\u73a9\u6cd5",
+"Bet\u0020\u006frders\u0020in\u0020\u0061\u0020cl\u006fck\u0020h\u006fur\u0020(e.g.\u0020{0})\u0020>\u0020{1}\u0020\u00d7\u0020{2}\u0020\u0061ver\u0061ge\u0020f\u006fr\u0020the\u0020s\u0061me\u0020cl\u006fck\u0020h\u006fur\u0020\u0061nd\u0020\u2265\u0020{3};\u0020\u006fne\u0020bet\u0020\u006frder\u0020c\u006funts\u0020\u0061s\u0020{4}\u0020(tickets\u0020\u0061re\u0020c\u006funted\u0020when\u0020the\u0020E-Ch\u0061nnel\u0020rep\u006frts\u0020n\u006f\u0020bet\u0020\u006frder\u0020number)":"\u6574\u70b9\u5c0f\u65f6\u5185\uff08\u5982 {0}\uff09\u6295\u6ce8\u5355\u6570 > \u8fd1 {2}\u540c\u4e00\u6574\u70b9\u65f6\u6bb5\u5747\u503c {1} \u500d\u4e14 \u2265 {3}\uff1b\u540c\u4e00\u6295\u6ce8\u5355\u7b97 {4} \u7b14\uff08\u6e20\u9053\u6ca1\u62a5\u6295\u6ce8\u5355\u53f7\u7684\u6309\u7968\u7b97\uff09",
 "Bet\u0020pl\u0061ced":"\u6295\u6ce8\u5df2\u63d0\u4ea4",
 "Bet\u0020tr\u0061ns\u0061cti\u006fns\u0020c\u006fnfirmed\u0020in\u0020the\u0020peri\u006fd\u0020(n\u006fn-c\u006fnf\u006frm\u0061nt\u0020included)":"\u671f\u5185\u786e\u8ba4\u7684\u6295\u6ce8\u4ea4\u6613\uff08\u542b\u4e0d\u5408\u89c4\uff09",
 "Bet,\u0020Result\u0020Or\u0020Prize\u0020C\u006fmpl\u0061int":"\u6295\u6ce8\u3001\u7ed3\u679c\u6216\u5956\u91d1\u6295\u8bc9",
@@ -26136,6 +26137,7 @@ const ZH_DICT = {
 "{0}\u0020cl\u0061ims\u0020w\u0061tch":"{0} \u7406\u8d54\u76d1\u63a7",
 "{0}\u0020cl\u0061ims\u0020w\u0061tch\u0020(Cust\u006fm\u0020View)":"{0} \u7d22\u8d54\u76d1\u63a7\uff08\u81ea\u5b9a\u4e49\u89d2\u8272\u89c6\u56fe\uff09",
 "{0}\u0020cl\u0061ims\u0020w\u0061tch\u0020weekly":"{0} \u7d22\u8d54\u76d1\u63a7\u6bcf\u5468",
+"{0}\u0020cl\u0061ims\u0020\u2265\u0020{1}\u0020/\u0020{2}\u0020d\u0061ys":"{0} \u6b21\uff08\u2265 {1}\uff09/ {2} \u5929",
 "{0}\u0020c\u006fde":"{0} \u4ee3\u7801",
 "{0}\u0020c\u006fmpl\u0061int\u0020\u00b7\u0020del\u0061yed\u0020directive\u0020\u0061ckn\u006fwledgement\u0020tre\u0061ted\u0020\u0061s\u0020\u006fbstructi\u006fn":"{0} \u6295\u8bc9 \u00b7 \u5ef6\u8fdf\u786e\u8ba4\u6307\u4ee4\u89c6\u4e3a\u963b\u788d",
 "{0}\u0020c\u006fnsecutive\u0020he\u0061rtbe\u0061ts\u0020missed":"\u8fde\u7eed {0} \u6b21\u672a\u6536\u5230\u5fc3\u8df3",
@@ -26236,6 +26238,8 @@ const ZH_DICT = {
 "{0}\u0020\u006fnline":"{0} \u5728\u7ebf",
 "{0}\u0020\u006fpened\u0020/settlement\u0020\u00b7\u0020denied":"{0} \u6253\u5f00 /settlement \u00b7 \u5df2\u62d2\u7edd",
 "{0}\u0020\u006fr\u0020\u0061n\u006fther\u0020{1}":"{0} \u6216\u5176\u4ed6 {1}",
+"{0}\u0020\u006frders\u0020/\u0020cl\u006fck\u0020h\u006fur":"{0} \u5355 / \u6574\u70b9\u5c0f\u65f6",
+"{0}\u0020\u006frders,\u0020{1}":"{0} \u5355\uff0c{1}",
 "{0}\u0020\u006fut-\u006ff-b\u0061nd\u0020\u0061ctiv\u0061ti\u006fn\u0020b\u0061ck-filled\u0020({1})":"{0} \u5e26\u5916\u542f\u7528\u5df2\u56de\u586b\uff08{1}\uff09",
 "{0}\u0020\u006fut-\u006ff-b\u0061nd\u0020use\u0020disputed\u0020by\u0020{1}\u0020({2})":"{0} \u7684\u5e26\u5916\u542f\u7528\u88ab {1}\uff08{2}\uff09\u4e0d\u8ba4\u53ef",
 "{0}\u0020\u006fverdue":"{0} \u5df2\u903e\u671f",
@@ -26646,6 +26650,7 @@ const ZH_DICT = {
 "\u00b7\u0020S\u006fme\u0020P\u0061ri-mutuel\u0020\u006fr\u0020J\u0061ckp\u006ft\u0020tiers\u0020h\u0061ve\u0020n\u006f\u0020Prize\u0020All\u006fc\u0061ti\u006fn\u0020%.\u0020Their\u0020p\u006f\u006fls\u0020\u0061re\u0020entered\u0020by\u0020h\u0061nd\u0020\u0061t\u0020prize\u0020entry\u0020until\u0020PCSO\u0020sets\u0020the\u0020v\u0061lues.":"\u00b7 \u90e8\u5206\u5f69\u6c60\u578b\u6216\u5934\u5956\u578b\u5956\u7ea7\u672a\u8bbe\u7f6e\u5956\u7ea7\u5206\u914d\u6bd4\u4f8b\u3002\u5728 PCSO \u8bbe\u5b9a\u6570\u503c\u524d\uff0c\u5176\u5956\u6c60\u5728\u6d3e\u5956\u5f55\u5165\u65f6\u624b\u52a8\u8f93\u5165\u3002",
 "\u2192\u0020{0}\u0020\u00b7\u0020Regi\u006fn\u0061l\u0020Office\u0020\u00b7\u0020Audit\u006fr":"\u2192 {0} \u00b7 \u533a\u57df\u529e\u516c\u5ba4 \u00b7 \u5ba1\u8ba1",
 "\u21bb\u0020Refresh":"\u21bb \u5237\u65b0",
+"\u2265\u0020{0}\u0020cl\u0061ims\u0020in\u0020{1}\u0020d\u0061ys,\u0020c\u006funting\u0020\u006fnly\u0020cl\u0061ims\u0020with\u0020\u0061\u0020single-ticket\u0020pre-t\u0061x\u0020prize\u0020\u2265\u0020{2};\u0020tickets\u0020\u006ff\u0020\u006fne\u0020bet\u0020\u006frder\u0020c\u006funt\u0020\u0061s\u0020{3}\u0020cl\u0061im":"{1} \u5929\u5185\u5151\u5956 \u2265 {0} \u6b21\uff0c\u53ea\u8ba1\u5355\u7968\u7a0e\u524d\u5956\u91d1 \u2265 {2} \u7684\u5151\u5956\uff1b\u540c\u4e00\u6295\u6ce8\u5355\u4e2d\u591a\u5f20\u7968\u7b97 {3} \u6b21",
 "\u2265\u0020{0}\u0020cl\u0061ims\u0020in\u0020{1}\u0020d\u0061ys;\u0020\u006fr\u0020cl\u0061im\u0020r\u0061te\u0020up\u0020{2}\u0020\u006fn\u0020{3}\u0020\u0061ver\u0061ge;\u0020\u006fr\u0020cl\u0061ims\u0020in\u0020the\u0020l\u0061st\u0020{4}\u0020d\u0061ys\u0020\u006ff\u0020v\u0061lidity":"{1} \u5929\u5185 \u2265 {0} \u6b21\u5151\u5956\uff1b\u6216\u5151\u5956\u7387\u8f83 {3} \u5747\u503c\u4e0a\u5347 {2}\uff1b\u6216\u5728\u6709\u6548\u671f\u7684\u6700\u540e {4} \u5929\u5185\u5151\u5956",
 "\u2460\u0020Find\u0020ticket":"\u2460 \u67e5\u627e\u4e2d\u5956\u7968",
 "\u2461\u0020Check\u0020identity":"\u2461 \u6838\u5bf9\u672c\u4eba",
@@ -28057,6 +28062,61 @@ if (typeof compliance === 'function') {
   window.dirOver1223k = dirOver1223k;
 }
 if (typeof R1223I !== 'undefined') { R1223I.dirEn = R1223I.dirEn + R1223K.dirEn; R1223I.dirZh = R1223I.dirZh + R1223K.dirZh; }
+
+</script>
+<script>
+/* ===== p8zp_1223l.js ===== */
+/* =====================================================================
+ * p8zp_1223l.js  PRD 1.4.0.78 (C2-249 ~ C2-255; C5-175 ~ C5-178)
+ *  L1  6A.9.5 rules table: Wager Frequency counts bet orders per clock hour; Anomalous Prize Claim Pattern counts only
+ *      single-ticket pre-tax prizes >= P10,000 (one bet order = 1 claim), subject Unique player only; the claim-rate and
+ *      last-3-days checks are shown as "Later release".
+ *  L2  6A.9.5 severity: times over = observed / threshold (floor -> larger of the two); channel volume deviation / 50%;
+ *      risk trend weeks / 3. Sample flags recomputed (all Low) and the multiple shown after Observed.
+ *  L3  6A.1.1 My To-Do: "Advanced analytics flags to review" (New flags) for Compliance Officer, opens the Flags list;
+ *      replaces the older row that was shown to Advanced Analytics C holders.
+ * ===================================================================== */
+'use strict';
+const R1223L = {"timesEn": "Times over = observed \u00f7 threshold; where a rule has a floor, the threshold is the larger of baseline \u00d7 multiple and the floor. E-Channel volume: deviation \u00f7 50%. E-Channel risk trend: weeks rising in a row \u00f7 3.", "timesZh": "\u8d85\u51fa\u500d\u6570 = \u89c2\u6d4b\u503c \u00f7 \u9608\u503c\uff1b\u6709\u4e0b\u9650\u7684\u89c4\u5219\uff0c\u9608\u503c\u53d6\u300c\u57fa\u7ebf \u00d7 \u500d\u6570\u300d\u4e0e\u4e0b\u9650\u4e24\u8005\u4e2d\u8f83\u5927\u7684\u3002\u6e20\u9053\u6295\u6ce8\u91cf\uff1a\u504f\u79bb\u5e45\u5ea6 \u00f7 50%\u3002\u6e20\u9053\u98ce\u9669\u8d8b\u52bf\uff1a\u8fde\u7eed\u4e0a\u5347\u5468\u6570 \u00f7 3\u3002", "exEn": "Example: AF-20261012-0007 baseline \u20b18,200.00, observed \u20b161,000.00; threshold = max(\u20b141,000.00, \u20b150,000.00) = \u20b150,000.00; 61,000 \u00f7 50,000 = 1.22 \u2192 Low.", "exZh": "\u4f8b\uff1aAF-20261012-0007 \u57fa\u7ebf \u20b18,200.00\u3001\u89c2\u6d4b \u20b161,000.00\uff1b\u9608\u503c = max(\u20b141,000.00, \u20b150,000.00) = \u20b150,000.00\uff1b61,000 \u00f7 50,000 = 1.22 \u500d \u2192 Low\u3002", "zeroEn": "An E-Channel with no transactions all day deviates 100% (2 \u00d7), so it reaches Medium at most; Channel Offline (High) is a separate alert and Compliance can escalate to a case manually.", "zeroZh": "\u6e20\u9053\u6574\u5929\u96f6\u4ea4\u6613\u504f\u79bb 100%\uff082 \u500d\uff09\uff0c\u6700\u9ad8 Medium\uff1b\u6e20\u9053\u79bb\u7ebf\u53e6\u6709 Channel Offline\uff08High\uff09\u544a\u8b66\uff0c\u5408\u89c4\u76d1\u7763\u53ef\u4eba\u5de5\u8f6c\u6848\u4ef6\u3002", "ar2": "Bet orders in a clock hour (e.g. 10:00\u201310:59) > 5 \u00d7 30-day average for the same clock hour and \u2265 100; one bet order counts as 1 (tickets are counted when the E-Channel reports no bet order number)", "ar4": "\u2265 5 claims in 30 days, counting only claims with a single-ticket pre-tax prize \u2265 \u20b110,000; tickets of one bet order count as 1 claim", "ar4LaterEn": "Later release: claim rate up 30% on the 3-month average; claims in the last 3 days of validity.", "ar4LaterZh": "\u540e\u7eed\u7248\u672c\uff1a\u6e20\u9053\u5151\u5956\u7387\u8f83\u8fd1 3 \u4e2a\u6708\u5747\u503c\u5347 30%\u3001\u5151\u5956\u96c6\u4e2d\u5728\u6709\u6548\u671f\u6700\u540e 3 \u5929\uff081.4 \u4e0d\u505a\uff09\u3002", "todoZh": "\u9ad8\u7ea7\u5206\u6790\u6807\u8bb0\u5f85\u590d\u6838", "todoEn": "Advanced analytics flags to review"};
+/* L1 + L2 seed data */
+(function () {
+  const R = id => SEED.analyticsRules.find(r => r.id === id);
+  if (R('AR2')) R('AR2').thr = R1223L.ar2;
+  if (R('AR4')) { R('AR4').thr = R1223L.ar4; R('AR4').subject = 'Unique player'; R('AR4').later1223l = true; }
+  const F = id => SEED.analyticsFlags.find(f => f.id === id);
+  const set = (id, o) => { const f = F(id); if (f) Object.assign(f, o); };
+  set('AF-20261012-0007', { obs: '\u20b161,000.00', sev: 'Low', times: '1.22' });
+  set('AF-20261012-0006', { sev: 'Low', times: '1.05' });
+  set('AF-20261011-0004', { base: '5 claims \u2265 \u20b110,000 / 30 days', obs: '6 claims \u2265 \u20b110,000 / 30 days', sev: 'Low', times: '1.20' });
+  set('AF-20261010-0002', { obs: '18.5 / 10k (3rd week up)', sev: 'Low', times: '1.00' });
+  set('AF-20261009-0001', { base: '4 orders / clock hour', obs: '120 orders, 21:00\u201321:59', sev: 'Low', times: '1.20' });
+})();
+if (typeof aaView === 'function') {
+  const aa1 = aaView;
+  aaView = function () {
+    let h = aa1.apply(this, arguments);
+    /* multiple after the observed value */
+    SEED.analyticsFlags.forEach(f => { if (!f.times) return; const o = esc(f.obs); h = h.split('>' + o + '<').join('>' + o + ' <span class="tiny muted" data-times1223l="' + esc(f.id) + '">(' + f.times + '\u00d7)</span><'); });
+    /* later-release note under AR4 */
+    const a4 = esc(R1223L.ar4); const k4 = h.indexOf(a4);
+    if (k4 >= 0) h = h.slice(0, k4 + a4.length) + `<div class="tiny" id="aaLater1223l">${esc(t(R1223L.ar4LaterZh, R1223L.ar4LaterEn))}</div>` + h.slice(k4 + a4.length);
+    /* severity formula, worked example, zero-transaction note */
+    const add = `<p class="tiny" id="aaTimes1223l">${esc(t(R1223L.timesZh, R1223L.timesEn))}</p><p class="tiny" id="aaEx1223l">${esc(t(R1223L.exZh, R1223L.exEn))}</p><p class="tiny" id="aaZero1223l">${esc(t(R1223L.zeroZh, R1223L.zeroEn))}</p>`;
+    const m = h.indexOf('id="aaSev1223k"');
+    if (m >= 0) { const e = h.indexOf('</p>', m) + 4; h = h.slice(0, e) + add + h.slice(e); } else h += add;
+    return h;
+  };
+}
+/* L3 dashboard to-do */
+(function () {
+  for (let i = TODO_PROVIDERS.length - 1; i >= 0; i--) if (String(TODO_PROVIDERS[i]).includes('New analytics flags to review')) {
+    const f0 = TODO_PROVIDERS[i];
+    TODO_PROVIDERS[i] = u => (f0(u) || []).filter(x => x.en !== 'New analytics flags to review');
+  }
+  TODO_PROVIDERS.push(u => [{ n: hasRole('comp', u) && can('Advanced Analytics', 'V', u) ? SEED.analyticsFlags.filter(f => f.status === 'New').length : 0, zh: R1223L.todoZh, en: R1223L.todoEn, go: 'reports/analytics', id1223l: true }]);
+  const m = typeof modById === 'function' && modById('reports');
+  if (m) m.badge = () => S.user && can('Advanced Analytics', 'E') ? SEED.analyticsFlags.filter(f => f.status === 'New').length : 0;
+})();
 
 </script>
 <script>
