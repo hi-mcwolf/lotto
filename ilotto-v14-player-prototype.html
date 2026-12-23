@@ -6811,6 +6811,33 @@ const MSG_WDFR1223I='New withdrawals are not available while I-Lotto is closing.
 {const _sp=SC.points.html;SC.points.html=function(){const h=_sp.apply(this,arguments);
  if(!(typeof windOn137==='function'&&windOn137()))return h;
  return h.replace('id="ptsredeem"','id="ptsredeem" disabled aria-disabled="true" data-wind1223i="1" style="opacity:.45;cursor:not-allowed"')}}
+/* ===== I-Lotto player, batch 1223m (PRD 1.4.0.79; D113, C2-256 / C2-257 / C5-179; 6B.1.3 password reset) =====
+   Loaded after p7zp_1223i.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   English UI copy only; zh pairs live in zh/d17_1223m.tsv (zh/gen_zh.py).
+   1) Password reset only: when the SMS channel does not accept the code (demo switch SMS sending = Send fails),
+      the player sees the same page as a successful send: step 2 with
+      If this account exists, a verification code has been sent.
+      No failure message, nothing is retried, a new code can be requested 60 seconds later (Resend countdown / the
+      existing wait message), and the failed send counts toward the 10 codes a day of the entered account.
+      No code was delivered, so any code entered after a failed send is wrong (normal wrong-code sequence).
+      The I-Lotto operations alert is raised in the back end and is not shown to the player.
+   2) Other scenarios (sign-in, registration check, contact change, transaction check) keep batch 1222f:
+      failure message, not counted. */
+const RST1223M=()=>P14().rst1223m||(P14().rst1223m={nocode:false,failed:0});
+{const _os=otpSend;otpSend=function(sc){sc=sc||'login';
+ if(sc!=='reset'||!smsFailOn1222f())return _os.apply(this,arguments);
+ const p=P14(),was=p.smsFail1222f;p.smsFail1222f=false;
+ let ok;try{ok=_os.apply(this,[sc])}finally{p.smsFail1222f=was}
+ if(ok){const r=RST1223M();r.nocode=true;r.failed++} /* counted and 60 s wait set exactly like a delivered code */
+ return ok}}
+/* a delivered reset code clears the no-code mark */
+{const _os=otpSend;otpSend=function(sc){sc=sc||'login';const f=sc==='reset'&&!smsFailOn1222f();const ok=_os.apply(this,arguments);if(ok&&f)RST1223M().nocode=false;return ok}}
+{const _rc=A.resetCodeOk;A.resetCodeOk=function(c){if(RST1223M().nocode)return false;return _rc.apply(this,arguments)}}
+/* demo panel: one note under the SMS sending switch */
+{const _pe=panelExtra;panelExtra=function(){const r=_pe.apply(this,arguments);try{const el=$('#panel');if(!el||S.pmode==='spec')return r;
+ const g=el.querySelector('#smsf1222f');if(!g||g.querySelector('#rst1223m'))return r;
+ g.insertAdjacentHTML('beforeend','<div id="rst1223m" class="xs" style="color:#666;margin-top:4px;line-height:1.4">Password reset: a failed send looks like a sent code and counts toward the daily limit. The operations alert is raised in the back end.</div>')}catch(e){console.error('1223m',e)}return r}}
+render();
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7480,6 +7507,7 @@ zhAdd({
 "I-Lotto is closing under a PCSO decision. Betting and deposits have stopped, and unused bet vouchers are no longer valid. Prize claims and prize balance withdrawals continue unless PCSO announces otherwise. Your balances will be recorded as at 31 Jan 2027, 11:59 PM. After I-Lotto closes, you can claim your remaining balance from PCSO.": "根据 PCSO 决定，I-Lotto 即将停止运营。投注与充值已停止，未使用的投注券已失效。除非 PCSO 另行公告，兑奖与奖金余额提现照常。您的余额将按 2027-01-31 23:59 记录。I-Lotto 停止运营后，您可向 PCSO 领回剩余余额。",
 "Betting has stopped because I-Lotto is closing. You can still claim prizes and withdraw your prize balance.": "投注已停止，因为 I-Lotto 即将停止运营。您仍可申领奖金并提取奖金余额。",
 "New withdrawals are not available while I-Lotto is closing. Your balance will be handled as instructed by PCSO.": "清盘期间不能发起新的提现。您的余额将按 PCSO 的指示处理。",
+"Password reset: a failed send looks like a sent code and counts toward the daily limit. The operations alert is raised in the back end.": "找回密码：发送失败时页面与已发送相同，且计入每日上限；运维告警在后台发出。",
 "Hot-number combination at its limit": "热号组合已达上限",
 "Identity check complete (federated)": "身份核对完成（已联邦）",
 "Linking: channel account-name check": "绑定：渠道账户名校验",
