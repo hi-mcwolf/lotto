@@ -28015,6 +28015,51 @@ if (typeof compliance === 'function') {
 
 </script>
 <script>
+/* ===== p8zo_1223k.js ===== */
+/* =====================================================================
+ * p8zo_1223k.js  PRD 1.4.0.77 (C2-243 / C2-244 / C2-245; C5-170 / C5-171)
+ *  K1  6A.9.5 Advanced Analytics (D110): Daily Detection card (runs once a day; data from the warehouse and Core's own
+ *      wager / claim / reconciliation / directive records; channels not called), severity bands (>= 3x High, >= 2x Medium,
+ *      otherwise Low; provisional, Appendix A no. 136) and a Demo marker (sample flags; the prototype runs no job).
+ *      The rules note no longer says "warehouse data only".
+ *  K2  6A.0.4 rule 6 / 6A.1.1 rule 2 (A6): only execution results Awaiting / Failed count as "still not executed";
+ *      Executed, Replied and Not Required never make the channel Non-Conformant.
+ * ===================================================================== */
+'use strict';
+const R1223K = {"ddTitleEn": "Daily Detection", "ddTitleZh": "\u6bcf\u65e5\u68c0\u6d4b", "ddEn": "A background detection job runs once a day under the rules in effect (rules switched off are not checked). Data: the warehouse and Core's own wager, prize claim, reconciliation and directive records; channels are not called. Over-threshold results create a flag, or add to the open flag of the same subject and rule within 24 hours.", "ddZh": "\u540e\u53f0\u68c0\u6d4b\u4efb\u52a1\u6bcf\u5929\u6309\u5df2\u751f\u6548\u89c4\u5219\u8dd1\u4e00\u6b21\uff08\u5173\u95ed\u7684\u89c4\u5219\u4e0d\u68c0\u6d4b\uff09\u3002\u6570\u636e\u53d6\u6570\u4ed3\u4e0e Core \u81ea\u5df1\u7684\u6295\u6ce8\u3001\u5151\u5956\u3001\u5bf9\u8d26\u548c\u6307\u4ee4\u8bb0\u5f55\uff0c\u4e0d\u8c03\u7528\u6e20\u9053\u3002\u8d85\u51fa\u7684\u751f\u6210\u6807\u8bb0\uff1b\u540c\u4e00\u5bf9\u8c61\u540c\u4e00\u89c4\u5219 24 \u5c0f\u65f6\u5185\u7d2f\u52a0\u5230\u539f\u6807\u8bb0\u3002", "sevEn": "Severity by how many times the threshold is exceeded: \u2265 3 \u00d7 High, \u2265 2 \u00d7 Medium, otherwise Low (provisional, Appendix A no. 136).", "sevZh": "\u7b49\u7ea7\u6309\u8d85\u51fa\u500d\u6570\u5206\u6863\uff1a\u8d85\u51fa\u9608\u503c \u2265 3 \u500d High\u3001\u2265 2 \u500d Medium\u3001\u5176\u4f59 Low\uff08\u6682\u5b9a\uff0c\u9644\u5f55 A \u7b2c 136 \u9879\uff09\u3002", "demoEn": "Demo: the flags, severities and Raised At times below are sample values; the prototype does not run the detection job.", "demoZh": "\u6f14\u793a\uff1a\u4e0b\u5217\u6807\u8bb0\u3001\u7b49\u7ea7\u4e0e\u751f\u6210\u65f6\u95f4\u5747\u4e3a\u793a\u4f8b\u6570\u636e\uff1b\u539f\u578b\u4e0d\u8fd0\u884c\u68c0\u6d4b\u4efb\u52a1\u3002", "ruleNoteEn": "One flag per subject and rule per 24 hours; rules use warehouse data and Core's own wager, claim, reconciliation and directive records (channels are not called).", "ruleNoteZh": "\u540c\u4e00\u5bf9\u8c61\u540c\u4e00\u89c4\u5219 24 \u5c0f\u65f6\u5185\u53ea\u751f\u6210\u4e00\u6761\u6807\u8bb0\uff1b\u89c4\u5219\u53ef\u53d6\u6570\u4ed3\u6570\u636e\uff0c\u4e5f\u53ef\u53d6 Core \u81ea\u5df1\u7684\u6295\u6ce8\u3001\u5151\u5956\u3001\u5bf9\u8d26\u548c\u6307\u4ee4\u8bb0\u5f55\uff08\u4e0d\u8c03\u7528\u6e20\u9053\uff09\u3002", "dirEn": " Still not executed = execution result Awaiting or Failed; Executed, Replied and Not Required do not affect the compliance status.", "dirZh": "\u8d85\u671f\u4e14\u4ecd\u672a\u6267\u884c = \u6267\u884c\u7ed3\u679c\u4e3a\u300c\u7b49\u5f85\u300d\u6216\u300c\u5931\u8d25\u300d\uff1b\u300c\u5df2\u6267\u884c\u300d\u300c\u5df2\u56de\u590d\u300d\u300c\u4e0d\u9700\u8981\u300d\u90fd\u4e0d\u5f71\u54cd\u5408\u89c4\u72b6\u6001\u3002"};
+/* K1 */
+if (typeof aaView === 'function') {
+  const aa0 = aaView;
+  aaView = function () {
+    let h = aa0.apply(this, arguments);
+    h = h.split(esc(t('\u540c\u4e00\u5bf9\u8c61\u540c\u4e00\u89c4\u5219 24 \u5c0f\u65f6\u5185\u53ea\u751f\u6210\u4e00\u6761\u6807\u8bb0\uff1b\u89c4\u5219\u53ea\u7528\u6570\u4ed3\u6570\u636e\u3002', 'One flag per subject and rule per 24 hours; rules use warehouse data only.'))).join(esc(t(R1223K.ruleNoteZh, R1223K.ruleNoteEn)));
+    h = h.split(t('\u540c\u4e00\u5bf9\u8c61\u540c\u4e00\u89c4\u5219 24 \u5c0f\u65f6\u5185\u53ea\u751f\u6210\u4e00\u6761\u6807\u8bb0\uff1b\u89c4\u5219\u53ea\u7528\u6570\u4ed3\u6570\u636e\u3002', 'One flag per subject and rule per 24 hours; rules use warehouse data only.')).join(esc(t(R1223K.ruleNoteZh, R1223K.ruleNoteEn)));
+    const dd = `<div class="card" id="aaDaily1223k" data-v14="1"><h4>${esc(t(R1223K.ddTitleZh, R1223K.ddTitleEn))} ${demoTag()}</h4>`
+      + `<p class="tiny">${esc(t(R1223K.ddZh, R1223K.ddEn))}</p>`
+      + `<p class="tiny" id="aaSev1223k">${esc(t(R1223K.sevZh, R1223K.sevEn))}</p>`
+      + `<p class="tiny" id="aaDemo1223k">${esc(t(R1223K.demoZh, R1223K.demoEn))}</p></div>`;
+    const k = h.indexOf('<div class="card"');
+    return k >= 0 ? h.slice(0, k) + dd + h.slice(k) : h + dd;
+  };
+}
+/* K2 */
+if (typeof compliance === 'function') {
+  const dirOpen1223k = d => ['Awaiting', 'Failed'].includes(d.exec || 'Awaiting') && d.ack !== 'Executed' && d.receipt !== 'Revoked';
+  const dirOver1223k = code => SEED.directives.some(d => d.channel === code && dirOpen1223k(d) && ['Timed Out', 'Escalated'].includes(d.ack));
+  compliance = function (code) {
+    const sev = openConfigDivs(code).map(i => i.sev).concat(openReconDivs(code).map(d => d.sev));
+    const critNc = openNonconf(code).some(x => ['Critical', 'High'].includes(x.nonconf.sev));
+    const declOver = !!(chByCode(code) || {}).declOverdue;
+    if (sev.some(s => s === 'Critical' || s === 'High') || critNc || dirOver1223k(code) || declOver) return 'Non-' + 'compliant'; /* split literal: the 1125 term renamer rewrites later script text */
+    if (sev.length || openNonconf(code).length) return 'Warning';
+    return 'OK';
+  };
+  window.dirOver1223k = dirOver1223k;
+}
+if (typeof R1223I !== 'undefined') { R1223I.dirEn = R1223I.dirEn + R1223K.dirEn; R1223I.dirZh = R1223I.dirZh + R1223K.dirZh; }
+
+</script>
+<script>
 /* p9_tail: boot */
 boot();
 </script>
