@@ -19933,6 +19933,7 @@ const ZH_DICT = {
 "Check\u0020S\u006fD":"\u6821\u9a8c\u804c\u8d23\u5206\u79bb",
 "Check\u0020every\u0020required\u0020ID\u0020first.":"\u8bf7\u5148\u6838\u5bf9\u6240\u6709\u6240\u9700\u8bc1\u4ef6\u3002",
 "Check\u0020the\u0020pl\u0061yer's\u0020identity\u0020first.":"\u8bf7\u5148\u6838\u5bf9\u73a9\u5bb6\u8eab\u4efd\u3002",
+"Check\u0020{0}:\u0020the\u0020ticket\u0020rep\u006frted\u0020{1}\u0020winning\u0020w\u0061gers\u0020f\u006fr\u0020this\u0020tier;\u0020the\u0020Winning\u0020W\u0061ger\u0020List\u0020h\u0061s\u0020{2}\u0020f\u006fr\u0020this\u0020ticket":"\u6838\u9a8c\u7b2c {0} \u9879\uff1a\u672c\u7968\u4e0a\u62a5\u8be5\u5956\u7ea7\u4e2d\u5956 {1} \u6ce8\uff1b\u4e2d\u5956\u6e05\u5355\u4e2d\u672c\u7968\u4e3a {2} \u6ce8",
 "Checked\u0020\u0061g\u0061inst\u0020S\u006fD\u0020rules\u0020({0})":"\u5df2\u6309 SoD \u89c4\u5219\u6821\u9a8c\uff08{0}\uff09",
 "Checked\u0020the\u0020exclusi\u006fn\u0020hist\u006fry,\u0020recent\u0020Resp\u006fnsible\u0020G\u0061ming\u0020rec\u006frds\u0020\u0061nd\u0020the\u0020re-verific\u0061ti\u006fn\u0020result.":"\u5df2\u6838\u67e5\u6392\u9664\u5386\u53f2\u3001\u8fd1\u671f\u7406\u6027\u8d2d\u5f69\u8bb0\u5f55\u53ca\u590d\u6838\u7ed3\u679c\u3002",
 "Checksum\u0020m\u0061tches\u0020\u0061rchive\u0020{0}.":"\u6821\u9a8c\u548c\u4e0e\u5b58\u6863 {0} \u4e00\u81f4\u3002",
@@ -28156,6 +28157,64 @@ if (typeof standardsView === 'function') {
     let h = v0.apply(this, arguments);
     if (S.sub === 'loyalty') h += `<p class="tiny" id="loyLate1223n">${esc(t(R1223N.loyZh, R1223N.loyEn))}</p>`;
     return h;
+  };
+})();
+
+</script>
+<script>
+/* ===== p8zr_1224a.js ===== */
+/* =====================================================================
+ * p8zr_1224a.js  PRD 1.4.0.81 (D117 C2-269 / D118 C2-270 / D122 C2-275; C5-186 / C5-187 / C5-191)
+ *  R1  6A.4.6 Draw Closure drawer: a Sealed Wager Summary Overdue raises Draw Anomaly (Critical) and a P1 case automatically,
+ *      the same level as a summary mismatch (note with the alert and case references when they exist).
+ *  R2  6A.4.6 Missing Transactions: the re-report window runs from when Core generated the request, whether or not the
+ *      E-Channel acknowledged it (drawer note).
+ *  R3  6A.6.7 Prize Claims: check 8 is judged per ticket (page note) and a sample Accepted - Flagged record of a ticket that
+ *      reported more wagers than it has on the Winning Wager List (Demo data).
+ * ===================================================================== */
+'use strict';
+const R1224A = {"reOldEn": "Re-report window: 30 minutes by default from the channel\u2019s receipt of the request. Re-reported transactions are exempt from Late Report. A manual reminder does not reset the deadline.", "reOldZh": "\u8865\u62a5\u65f6\u9650\u9ed8\u8ba4 30 \u5206\u949f\uff0c\u4ece\u6e20\u9053\u6536\u5230\u8981\u6c42\u8865\u62a5\u8d77\u7b97\uff1b\u8865\u62a5\u4ea4\u6613\u8c41\u514d Late Report\uff1b\u624b\u5de5\u50ac\u529e\u4e0d\u91cd\u7f6e\u65f6\u9650\u3002", "reNewEn": "Re-report window: 30 minutes by default from when Core generated the request, whether or not the E-Channel acknowledged it. Re-reported transactions are exempt from Late Report. A manual reminder does not reset the deadline.", "reNewZh": "\u8865\u62a5\u65f6\u9650\u9ed8\u8ba4 30 \u5206\u949f\uff0c\u4ece Core \u751f\u6210\u8865\u62a5\u8981\u6c42\u65f6\u8d77\u7b97\uff0c\u4e0d\u7b49\u6e20\u9053\u56de\u6267\uff1b\u8865\u62a5\u4ea4\u6613\u8c41\u514d Late Report\uff1b\u624b\u5de5\u50ac\u529e\u4e0d\u91cd\u7f6e\u65f6\u9650\u3002", "ovEn": "Sealed Wager Summary Overdue ({ch}): a Draw Anomaly alert (Critical) is raised and a P1 case is created automatically, the same level as a summary mismatch; the draw stays in Betting Closed until PCSO excludes the E-Channel or postpones the draw.", "ovZh": "\u5bc6\u5c01\u6c47\u603b\u903e\u671f\uff08{ch}\uff09\uff1a\u81ea\u52a8\u53d1\u5f00\u5956\u5f02\u5e38\u544a\u8b66\uff08\u4e25\u91cd\uff09\u5e76\u5efa P1 \u6848\u4ef6\uff0c\u4e0e\u6c47\u603b\u4e0d\u4e00\u81f4\u540c\u7ea7\uff1b\u671f\u6b21\u505c\u5728\u5df2\u5c01\u76d8\uff0c\u76f4\u5230 PCSO \u6392\u9664\u8be5\u6e20\u9053\u6216\u5ef6\u671f\u3002", "refEn": "Alert {a} \u00b7 Case {c}", "refZh": "\u544a\u8b66 {a} \u00b7 \u6848\u4ef6 {c}", "chk8En": "Check 8 is judged per ticket: the wagers a ticket reports for a prize tier may not exceed that ticket\u2019s wagers in the tier on the Winning Wager List. The ticket that over-reports is Accepted \u2013 Flagged, sent to compliance review and a case is opened. Approved wagers are no longer added up across the draw.", "chk8Zh": "\u6838\u9a8c\u7b2c 8 \u9879\u9010\u7968\u5224\uff1a\u672c\u7968\u4e0a\u62a5\u7684\u67d0\u5956\u7ea7\u6ce8\u6570\u4e0d\u5f97\u8d85\u8fc7\u4e2d\u5956\u6e05\u5355\u91cc\u672c\u7968\u8be5\u5956\u7ea7\u7684\u6ce8\u6570\uff1b\u591a\u62a5\u7684\u90a3\u5f20\u7968\u6807\u300c\u901a\u8fc7\u4f46\u6807\u8bb0\u300d\u3001\u9001\u5408\u89c4\u590d\u6838\u5e76\u5efa\u6848\u3002\u4e0d\u518d\u6309\u8be5\u671f\u8be5\u5956\u7ea7\u7d2f\u8ba1\u5df2\u6279\u51c6\u6ce8\u6570\u5224\u3002", "recReason": "Check 8: the ticket reported 2 winning wagers for this tier; the Winning Wager List has 1 for this ticket"};
+(function () {
+  const c = (SEED.cases || []).find(x => x.id === 'CASE-20261012-0013'); if (c) c.priority = 'P1';
+  if (SEED.claimRecords && !SEED.claimRecords.some(r => r.id === 'CLM-20261012-0053'))
+    SEED.claimRecords.push({ id: 'CLM-20261012-0053', source: 'ILT', upid: 'UP-000104490', txid: 'ILT-T0080021440', drawId: 'L649-20261011-1', tier: '2nd Prize', gross: 24000, tax: 4800, net: 19200, bets: 2, at: '2026-10-12 10:15', method: 'Standard', outcome: 'Approved', validation: 'Accepted \u2013 Flagged', reason: R1224A.recReason, tiers: [{ tier: '2nd Prize', bets: 2, unit: 12000 }], demo: true });
+})();
+function ovNote1224a(d) {
+  const c = d && d.closure; if (!c || !c.per) return '';
+  const ov = c.per.filter(p => p.result === 'Overdue'); if (!ov.length) return '';
+  let x = '';
+  ov.forEach(p => {
+    const al = (SEED.alerts || []).find(a => a.type === 'Sealed summary overdue' && String(a.event || '').indexOf(d.id) >= 0 && (!a.channel || a.channel === p.channel));
+    const cs = al && al.caseId ? al.caseId : '';
+    let s = t(R1224A.ovZh, R1224A.ovEn).replace('{ch}', p.channel);
+    if (al) s += ' ' + t(R1224A.refZh, R1224A.refEn).replace('{a}', al.id).replace('{c}', cs || '-');
+    x += `<div id="ovNote1224a">${banner(esc(s), 'rose')}</div>`;
+  });
+  return x;
+}
+(function wrapClosure1224a() {
+  if (typeof closureOpen !== 'function') return;
+  const o0 = closureOpen;
+  closureOpen = function (id) {
+    o0.apply(this, arguments);
+    if (!S.drawer || typeof S.drawer.body !== 'function' || S.drawer.b1224a) return;
+    const d = drawById(id); const b0 = S.drawer.body;
+    S.drawer.body = () => {
+      let h = b0();
+      h = h.split(R1224A.reOldEn).join(R1224A.reNewEn).split(R1224A.reOldZh).join(R1224A.reNewZh);
+      return ovNote1224a(d) + h;
+    };
+    S.drawer.b1224a = true; render();
+  };
+  window.closureOpen = closureOpen;
+})();
+(function () {
+  const m = typeof modById === 'function' && modById('claims'); if (!m) return;
+  const v0 = m.view;
+  m.view = function () {
+    const h = v0.apply(this, arguments);
+    if (S.sub !== 'records') return h;
+    return h + `<p class="tiny" id="crChk8_1224a">${esc(t(R1224A.chk8Zh, R1224A.chk8En))}</p>`;
   };
 })();
 

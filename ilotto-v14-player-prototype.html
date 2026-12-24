@@ -6838,6 +6838,25 @@ const RST1223M=()=>P14().rst1223m||(P14().rst1223m={nocode:false,failed:0});
  const g=el.querySelector('#smsf1222f');if(!g||g.querySelector('#rst1223m'))return r;
  g.insertAdjacentHTML('beforeend','<div id="rst1223m" class="xs" style="color:#666;margin-top:4px;line-height:1.4">Password reset: a failed send looks like a sent code and counts toward the daily limit. The operations alert is raised in the back end.</div>')}catch(e){console.error('1223m',e)}return r}}
 render();
+/* ===== I-Lotto player, batch 1224a (PRD 1.4.0.81; C2-271 / C5-188) =====
+   Loaded after p7zq_1223m.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   1  6B.4.2 rule 3 / rule 4 (D119): the lines of a multi-line Lucky Pick (Quick Pick lines, including a `Bet again` re-cast of a
+      wholly LP ticket) cannot be changed one number at a time. The player can draw all lines again (Quick Pick), clear them
+      (Clear lines) or switch to Manual and pick one line (Pick manually: Standard, one line per ticket). Tapping a line shows
+      the same note. The bet interface does not change. */
+const MSG_QPLOCK1224A='Lines of a multi-line Lucky Pick cannot be changed one by one. Draw all lines again, clear them, or switch to Manual and pick one line.';
+function qpOn1224a(){try{const P=PL(),g=gm(P.game);return g.t==='lotto'&&curPlay(g).c==='QP'}catch(_){return false}}
+{const _tr=trayHTML;trayHTML=function(g,pop){const h=_tr.apply(this,arguments);
+ let p;try{p=curPlay(g)}catch(_){p=null}
+ if(!(g&&g.t==='lotto'&&p&&p.c==='QP'))return h;const P=PL();
+ const lines=P.qp.length?h.replace(/<div class="row" style="gap:5px;width:100%">/g,'<div class="row qpl1224a" style="gap:5px;width:100%;cursor:not-allowed" onclick="A.qpLock1224a()">'):h;
+ return lines+'<div class="xs mu" id="qplock1224a" style="width:100%;margin-top:4px;line-height:1.5">'+MSG_QPLOCK1224A+'</div>'
+  +'<div class="row g8" style="width:100%;gap:12px;margin-top:2px"><button class="lnk" id="qpclr1224a" onclick="A.qpClr1224a()">Clear lines</button><button class="lnk" id="qpman1224a" onclick="A.qpMan1224a()">Pick manually</button></div>'}}
+A.qpLock1224a=()=>toast(MSG_QPLOCK1224A);
+A.qpClr1224a=()=>{const P=PL(),g=gm(P.game);if(P.rolling||!qpOn1224a())return;P.qp=[];delete P.lp1223i;const tr=$('#tray');if(tr)tr.innerHTML=trayHTML(g);sumUp()};
+A.qpMan1224a=()=>{const P=PL(),g=gm(P.game);if(P.rolling||!qpOn1224a())return;const i=playsOf(g).findIndex(x=>x.c==='STD');if(i<0)return;delete P.lp1223i;A.ppt(i);P.mode='manual';if(typeof renderKeep==='function')renderKeep()};
+/* drawing all lines again is a new Lucky Pick, no longer the re-cast of the original ticket */
+{const _ro=A.roll;A.roll=function(){if(qpOn1224a()){const P=PL();if(P&&!P.rolling)delete P.lp1223i}return _ro.apply(this,arguments)}}
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7508,6 +7527,9 @@ zhAdd({
 "Betting has stopped because I-Lotto is closing. You can still claim prizes and withdraw your prize balance.": "投注已停止，因为 I-Lotto 即将停止运营。您仍可申领奖金并提取奖金余额。",
 "New withdrawals are not available while I-Lotto is closing. Your balance will be handled as instructed by PCSO.": "清盘期间不能发起新的提现。您的余额将按 PCSO 的指示处理。",
 "Password reset: a failed send looks like a sent code and counts toward the daily limit. The operations alert is raised in the back end.": "找回密码：发送失败时页面与已发送相同，且计入每日上限；运维告警在后台发出。",
+"Lines of a multi-line Lucky Pick cannot be changed one by one. Draw all lines again, clear them, or switch to Manual and pick one line.": "多注机选的号码不能单独修改：可整组重新机选、清空，或切到手选重选一注。",
+"Clear lines": "清空号码",
+"Pick manually": "切到手选",
 "Hot-number combination at its limit": "热号组合已达上限",
 "Identity check complete (federated)": "身份核对完成（已联邦）",
 "Linking: channel account-name check": "绑定：渠道账户名校验",
