@@ -6857,6 +6857,22 @@ A.qpClr1224a=()=>{const P=PL(),g=gm(P.game);if(P.rolling||!qpOn1224a())return;P.
 A.qpMan1224a=()=>{const P=PL(),g=gm(P.game);if(P.rolling||!qpOn1224a())return;const i=playsOf(g).findIndex(x=>x.c==='STD');if(i<0)return;delete P.lp1223i;A.ppt(i);P.mode='manual';if(typeof renderKeep==='function')renderKeep()};
 /* drawing all lines again is a new Lucky Pick, no longer the re-cast of the original ticket */
 {const _ro=A.roll;A.roll=function(){if(qpOn1224a()){const P=PL();if(P&&!P.rolling)delete P.lp1223i}return _ro.apply(this,arguments)}}
+/* ===== I-Lotto player, batch 1225b (PRD 1.4.0.83; C2-297 / C5-203) =====
+   Loaded after p7zr_1224a.js and before p7zz_zh.js (build.sh). Wrappers only; earlier part files are not edited.
+   1  6B.6.5 rule 6 (D127 two): the player never sees the payment provider's own reason text. A Failed deposit shows the fixed
+      line `Deposit failed`; a withdrawal rejected by the payment provider shows `Rejected by payment provider`. A rejection
+      reason written by our staff (amount review, liveness review) is still shown as written (batch 17 rows, unchanged).
+      Demo row: a withdrawal rejected by the payment provider; the provider text kept on the record (provRaw) is not rendered. */
+const MSG_DEPFAIL1225B='Deposit failed';
+const MSG_WDPROV1225B='Rejected by payment provider';
+{const _tr=txRow;txRow=function(x){const h=_tr.apply(this,arguments);
+ let extra='';
+ if(x&&x.type==='deposit'&&x.st==='fail')extra=`<div class="xs depfail1225b" style="margin-top:3px;line-height:1.5;color:var(--ro)">${MSG_DEPFAIL1225B}</div>`;
+ else if(x&&x.type==='withdraw'&&x.st==='rej'&&x.prov)extra=`<div class="xs wdprov1225b" style="margin-top:3px;line-height:1.5;color:var(--ro)">${MSG_WDPROV1225B}</div>`;
+ return extra?h.replace(/(<div class="xs mu">[^<]*<\/div>)/,'$1'+extra.replace(/\$/g,'$$$$')):h}}
+{const _sd=seedDemo;seedDemo=function(){_sd.apply(this,arguments);const c0=Date.parse('2026-10-10T09:30:00+08:00'),D=86400e3;
+ S.tx.forEach(x=>{if(x.type==='deposit'&&x.st==='fail'&&!x.provRaw)x.provRaw='E05 Do not honor: card 4111********1111'});
+ if(!S.tx.some(x=>x.prov1225b))S.tx.push({id:'TXN'+(++TID),type:'withdraw',amt:-2500,st:'rej',ms:c0-D*4,note:'GCash',prov:1,prov1225b:1,provRaw:'R14 Invalid account 0917*****67',demo:1})}}
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7530,6 +7546,8 @@ zhAdd({
 "Lines of a multi-line Lucky Pick cannot be changed one by one. Draw all lines again, clear them, or switch to Manual and pick one line.": "多注机选的号码不能单独修改：可整组重新机选、清空，或切到手选重选一注。",
 "Clear lines": "清空号码",
 "Pick manually": "切到手选",
+"Deposit failed": "充值失败",
+"Rejected by payment provider": "被支付机构驳回",
 "Hot-number combination at its limit": "热号组合已达上限",
 "Identity check complete (federated)": "身份核对完成（已联邦）",
 "Linking: channel account-name check": "绑定：渠道账户名校验",
