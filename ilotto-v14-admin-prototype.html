@@ -25299,6 +25299,22 @@ window.addEventListener("click", (e) => {
 }, true);
 if (document.getElementById("app") && S.authed) render();
 /* ===== V14ZB END ===== */
+/* ===== V14ZC block: increment 1229g (PRD 1.4.0.90; C2-331, C2-332) =====
+   1 6C.5 / 6C.0.5: player IDs are masked in the payment account review lists and review details, for every role.
+   2 6C.9.2: encrypted export of the Sales report for Operations, Finance review, Compliance audit and PCSO Supervisor; PCSO Approver does not export. */
+const v14zcPayView0 = raPayView;
+raPayView = function () {
+  let h = v14zcPayView0.apply(this, arguments);
+  [...new Set(S.payRev.map((r) => r.player))].forEach((id) => { h = h.split(">" + id + "<").join(">" + v14mIdMask(id) + "<").split(" \u00b7 " + id + " \u00b7 ").join(" \u00b7 " + v14mIdMask(id) + " \u00b7 "); });
+  return h;
+};
+const v14zcCard0 = rcExportCard;
+rcExportCard = function () {
+  const h = v14zcCard0.apply(this, arguments); const u = S.staff.find((x) => x.acct === (S.login.user || "").trim().toLowerCase());
+  if (!h || !u || u.roles.indexOf("pcsoapr") < 0) return h;
+  return v13Tpl(h, (c) => { const b = c.querySelector("[data-act=rc-enc-open]"); if (b) { const n = b.nextElementSibling; b.remove(); if (n && n.classList.contains("tiny")) n.remove(); } });
+};
+/* ===== V14ZC END ===== */
 
 /* 6C.3.4 prize payment hold: Payout block "Prize payment hold" detail (Hold ID / Version, Core Case ID, Affected Tiers, Not Credited, Frozen, For Claiming, Status) */
 function v14HoldDetail() {

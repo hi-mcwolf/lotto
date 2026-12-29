@@ -6873,6 +6873,35 @@ const MSG_WDPROV1225B='Rejected by payment provider';
 {const _sd=seedDemo;seedDemo=function(){_sd.apply(this,arguments);const c0=Date.parse('2026-10-10T09:30:00+08:00'),D=86400e3;
  S.tx.forEach(x=>{if(x.type==='deposit'&&x.st==='fail'&&!x.provRaw)x.provRaw='E05 Do not honor: card 4111********1111'});
  if(!S.tx.some(x=>x.prov1225b))S.tx.push({id:'TXN'+(++TID),type:'withdraw',amt:-2500,st:'rej',ms:c0-D*4,note:'GCash',prov:1,prov1225b:1,provRaw:'R14 Invalid account 0917*****67',demo:1})}}
+/* ===== I-Lotto player, batch 1229g (PRD 1.4.0.90; C2-328, C2-329, C2-333 / C5-224) =====
+   Loaded after p7zs_1225b.js and before p7zz_zh.js (build.sh). Wrappers only.
+   1  6B.6.2 a failed deposit opens a dialog that stays until the player answers: Try again (back to Deposit) or Done.
+   2  6B.3.2 live page: a big prize under a Prize Payment Hold keeps Prize to claim in this release (C2-336, 1.4.0.91).
+   3  6B.8.4 points history: earned and reversed rows refer to the ticket, one row per ticket. */
+const MSG_DEPFAIL1229G='Your deposit failed. No money was taken. Please try again.';
+const DEP1229G={next:0};
+A.depFail1229g=()=>{DEP1229G.next=DEP1229G.next?0:1;toast(DEP1229G.next?'The next deposit fails at the payment provider':'Deposits succeed');render()};
+A.depRetry1229g=()=>{A.close();if(S.screen!=='deposit')A.go('deposit')};
+function depFailed1229g(am,ch){const nm=ACN[ch]?ACN[ch][0]:'';
+ addTx('deposit',am,'fail',nm);nfV13('wallet','Deposit result',`Your ${fm2(am)} deposit failed.`,'MSG_DEPOSIT_RESULT','tx');
+ modal(()=>`<div style="text-align:center" id="depfail1229g"><h3>Deposit failed</h3><div class="mu sm mt3" style="line-height:1.6">${MSG_DEPFAIL1229G}</div><div class="row g8 mt2"><button class="btn d" id="depfail_done" onclick="A.close()">Done</button><button class="btn c" id="depfail_retry" onclick="A.depRetry1229g()">Try again</button></div></div>`,true,true);renderKeep()}
+/* all deposit checks run first; only the payment result is replaced */
+{const _go=A.depGo;A.depGo=function(){if(!DEP1229G.next)return _go.apply(this,arguments);
+ const am=Math.floor(Number(String(S.p.amt||'').replace(/\D/g,''))||0),ch=S.p.ch,st=window.setTimeout;
+ window.setTimeout=function(f,ms){return ms===1700?st.call(window,()=>{DEP1229G.next=0;depFailed1229g(am,ch)},ms):st.apply(window,arguments)};
+ try{return _go.apply(this,arguments)}finally{window.setTimeout=st}}}
+const PTREF1229G={BO20261009000000031:'TKT202610090031',BO20261007000000044:'TKT202610070044',BO20260930000000012:'TKT202609300012'};
+function ptsRef1229g(){if(S.pts)S.pts.log.forEach(x=>{if(PTREF1229G[x.ref])x.ref=PTREF1229G[x.ref]})}
+/* the order total was booked as one row: replace it with one row per ticket that earned points */
+{const _mb=msgBetPlaced;msgBetPlaced=function(g,ts){const r=_mb.apply(this,arguments),e=S.pts&&S.pts.log[0];
+ if(e&&e.ty==='Earned'&&ts&&ts[0]&&ts[0].ord&&e.ref===ts[0].ord)S.pts.log.splice(0,1,...ts.filter(k=>k.pts>0).map(k=>({...e,ch:k.pts,ref:k.id})));return r}}
+{const _mr=msgRefund;msgRefund=function(g,k){const e=S.pts&&S.pts.log[0];if(e&&e.ty==='Reversed'&&k&&k.ord&&e.ref===k.ord)e.ref=k.id;return _mr.apply(this,arguments)}}
+{const _sp=SC.points.html;SC.points.html=function(){ptsInit();ptsRef1229g();return _sp.apply(this,arguments)}}
+{const _f=fresh;fresh=function(){_f.apply(this,arguments);DEP1229G.next=0}}
+{const _pe=panelExtra;panelExtra=function(){_pe.apply(this,arguments);const el=$('#panel');if(!el||S.pmode==='spec')return;
+ const old=el.querySelector('[data-v1229g]');if(old)old.remove();
+ el.insertAdjacentHTML('beforeend',`<div data-v1229g="1"><h4>Deposit result</h4><div class="row" style="gap:4px;flex-wrap:wrap"><button class="pb ${DEP1229G.next?'on':''}" id="v1229g_dep" onclick="A.depFail1229g()">Next deposit fails (Demo data)</button></div></div>`)}}
+render();
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7835,6 +7864,12 @@ zhAdd({
 "Optional. Caps one continuous session (1-24 hours), counted from sign-in. When you reach it you are signed out automatically; sign in again to start a new session. While set, betting pages show a Time Left This Session countdown. Lowering applies now; raising or removing waits 24 hours.": "选填。限制单次连续在线时长（1-24 小时），从登录起计。到达后自动退出，重新登录开始新的一次。设置后投注页显示“本次剩余时间”倒计时。调低立即生效；调高或取消需等 24 小时。",
 "Published amount from Core shows for any game type (4D has one in the demo data). No published amount: lotto shows the starting amount as Guaranteed, 4D / 6D the first prize guaranteed minimum, 2D / 3D Win up to (price per line, multiplier 1); Jackpot to be announced only without either.": "任何游戏类型都显示 Core 发布的金额（演示数据中 4D 有一个）。无发布金额时：乐透显示起始金额（保底），4D / 6D 显示一等奖保底金额，2D / 3D 显示最高可中（单注价格，倍数 1）；两者都没有时才显示“头奖奖池待公布”。",
 "Accessing I-Lotto, placing bets, topping up or withdrawing through any bot, script, macro, auto-clicker, automation service, modified application, or direct call to platform interfaces outside the official I-Lotto web and mobile apps is prohibited and may result in account restriction or suspension and other consequences prescribed by PCSO.": "禁止通过任何机器人、脚本、宏、自动点击器、自动化服务、修改过的应用，或在官方 I-Lotto 网页与手机 App 之外直接调用平台接口来访问 I-Lotto、投注、充值或提现，否则可能导致账户受限或停用，以及 PCSO 规定的其他后果。",
+"Your deposit failed. No money was taken. Please try again.": "充值失败，没有扣款。请重试。",
+"Try again": "重试",
+"Deposit result": "充值结果",
+"Next deposit fails (Demo data)": "下一笔充值失败（演示数据）",
+"The next deposit fails at the payment provider": "下一笔充值将在支付机构失败",
+"Deposits succeed": "充值恢复成功",
 "Copy": "复制",
 "Find": "查找",
 "Home": "首页",
@@ -7855,7 +7890,6 @@ zhAdd({
 "Available": "可用",
 "Submitted": "已提交",
 "Ticket QR": "彩票二维码",
-"Try again": "重试",
 "Bet Amount": "投注金额",
 "Go to Home": "进入首页",
 "My Tickets": "我的彩票",
@@ -8460,7 +8494,6 @@ zhAdd({
 "Device removed": "设备已移除",
 "Won · to claim": "中奖待申领",
 "Bet not placed": "投注未成功",
-"Deposit result": "充值结果",
 "Exclusion list": "排除名单",
 "Bet this month": "本月投注",
 "Draw postponed": "开奖延期",
