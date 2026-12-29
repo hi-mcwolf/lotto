@@ -4474,7 +4474,7 @@ tr.m4-crit td{background:#fff3f5}.m4-tight table{font-size:12.5px}.m4-tight th,.
   }
 
   /* ======================= shared: alerts & cases helpers ======================= */
-  const ALERT_CATALOG = ['Channel Offline', 'Threshold Breach', 'Reporting Delay', 'Non-Conformant Transaction', 'Divergence', 'Reconciliation Failed', 'Re-sync Failed', 'Draw Anomaly', 'Settlement Variance', 'Compliance Escalation', 'Directive Overdue', 'Case System Unavailable', 'Audit Chain Broken', 'Archive Retrieval Overdue', 'Data Warehouse Delay', 'Post-use Review Overdue', 'Contractor Response Overdue']; // 1.3.1 PC31 ①
+  const ALERT_CATALOG = ['Channel Offline', 'Threshold Breach', 'Reporting Delay', 'Non-Conformant Transaction', 'Divergence', 'Reconciliation Failed', 'Re-sync Failed', 'Draw Anomaly', 'Settlement Variance', 'Compliance Escalation', 'Directive Overdue', 'Case System Unavailable', 'Audit Chain Broken', 'Archive Retrieval Overdue', 'Daily Report Summary Delay', 'Post-use Review Overdue', 'Contractor Response Overdue']; // 1.3.1 PC31 ①
   const ALERT_TYPE_MAP = { 'Sealed summary overdue': 'Draw Anomaly', 'Missing transactions': 'Draw Anomaly', 'Directive not acknowledged': 'Directive Overdue', 'Configuration divergence': 'Divergence', 'Reporting backlog': 'Threshold Breach', 'Certification expiry': 'Directive Overdue' };
   const ALERT_SRC_MAP = { 'ALT-20261012-000040': '2D-20261012-3', 'ALT-20261012-000039': '4D-20261012-1', 'ALT-20261011-000038': 'DIR-20261011-000112', 'ALT-20261012-000037': 'CD-EC2-20261012-01', 'ALT-20261012-000036': 'ILT heartbeat', 'ALT-20261006-000035': 'EC2 certification' };
   function alLevel(a) { return a.level || SEV_OF[a.sev] || a.sev || 'Medium'; }
@@ -4666,7 +4666,7 @@ tr.m4-crit td{background:#fff3f5}.m4-tight table{font-size:12.5px}.m4-tight th,.
       { id: 'TH-09', metric: 'Heartbeat Interval', cond: 'Heartbeat every', val: 30, unit: 's', sev: '-', sustain: '-', scope: 'Network Default' },
     ];
     SEED.thCRs = [];
-    const defRoles = { 'Channel Offline': ['ops'], 'Threshold Breach': ['ops'], 'Reporting Delay': ['ops'], 'Non-Conformant Transaction': ['ops', 'fin'], 'Divergence': ['ops'], 'Reconciliation Failed': ['ops'], 'Re-sync Failed': ['ops'], 'Draw Anomaly': ['ops', 'auth'], 'Settlement Variance': ['fin'], 'Compliance Escalation': ['comp'], 'Directive Overdue': ['ops'], 'Case System Unavailable': ['ops', 'sa'], 'Audit Chain Broken': ['comp', 'sa'], 'Archive Retrieval Overdue': ['comp'], 'Data Warehouse Delay': ['ops'], 'Post-use Review Overdue': ['comp'], 'Contractor Response Overdue': ['comp', 'sa'] };
+    const defRoles = { 'Channel Offline': ['ops'], 'Threshold Breach': ['ops'], 'Reporting Delay': ['ops'], 'Non-Conformant Transaction': ['ops', 'fin'], 'Divergence': ['ops'], 'Reconciliation Failed': ['ops'], 'Re-sync Failed': ['ops'], 'Draw Anomaly': ['ops', 'auth'], 'Settlement Variance': ['fin'], 'Compliance Escalation': ['comp'], 'Directive Overdue': ['ops'], 'Case System Unavailable': ['ops', 'sa'], 'Audit Chain Broken': ['comp', 'sa'], 'Archive Retrieval Overdue': ['comp'], 'Daily Report Summary Delay': ['comp', 'case'], 'Post-use Review Overdue': ['comp'], 'Contractor Response Overdue': ['comp', 'sa'] };
     const hi = ['Audit Chain Broken', 'Post-use Review Overdue', 'Contractor Response Overdue', 'Channel Offline', 'Re-sync Failed', 'Draw Anomaly', 'Settlement Variance', 'Compliance Escalation', 'Directive Overdue', 'Case System Unavailable', 'Reconciliation Failed', 'Divergence'];
     SEED.routing = ALERT_CATALOG.map(type => ({ type, roles: defRoles[type], users: [], delivery: hi.includes(type) ? ['Portal', 'Email', 'SMS'] : ['Portal'], escalate: ['sa'] }));
     SEED.alerts.forEach(a => { a.src = a.src || ALERT_SRC_MAP[a.id] || ''; a.count = a.count || 1; });
@@ -16459,18 +16459,17 @@ function cwt6(comm) { const P = SEED.cwt1204; return r2z(P.basis === 'Net Of VAT
     render(); };
 })();
 function cwtCard6() {
-  const P = SEED.cwt1204; const ex = cwt6(9500); const ex2 = r2z(9500 * P.rate);
+  const P = SEED.cwt1204; 
   return card(`Withholding Tax On Commission <span class="sec">6A.13.5</span> <span class="tag">${esc(P.v)}</span>`, dl([['Commission Withholding Tax Rate', `${(P.rate * 100).toFixed(2)}% ${D6()}`], ['Commission VAT Rate', `${(P.vat * 100).toFixed(2)}%`], ['Commission Withholding Tax Basis', esc(P.basis)],
       ['Formula', 'Gross Receipts \u2212 Prizes Paid (Net) \u2212 Refunds And Voids \u2212 Agent Commission + Withholding Tax On Commission + Adjustment Overpayment Add-back + Balance Write-offs To PCSO + Prior Period Adjustment']])
-    + `<p class="tiny" id="cwtEx1204">Example (demo rates): Agent Commission \u20b19,500.00, Commission VAT Rate 12.00%, Commission Withholding Tax Rate 15.00%: Net Of VAT gives ${fmtP(r2z(9500 / 1.12 * 0.15))}, Gross Commission gives ${fmtP(r2z(9500 * 0.15))}. Daily example 2027-01-05: \u20b1160,000.00 \u2212 \u20b170,000.00 \u2212 \u20b1400.00 \u2212 \u20b19,500.00 + \u20b11,272.32 = \u20b181,372.32. Withholding VAT is not added back. Capacity Charge is billed separately (6A.13.9).</p>`
+    + `<p class="tiny" id="cwtEx1204">Example (demo rates): Agent Commission \u20b19,500.00, Commission VAT Rate 12.00%, Commission Withholding Tax Rate 15.00%: the basis is always Net Of VAT, giving ${fmtP(r2z(9500 / 1.12 * 0.15))}. Daily example 2027-01-05: \u20b1160,000.00 \u2212 \u20b170,000.00 \u2212 \u20b1400.00 \u2212 \u20b19,500.00 + \u20b11,272.32 = \u20b181,372.32. Withholding VAT is not added back. Capacity Charge is billed separately (6A.13.9).</p>`
     + (P.pend ? banner(`Pending approval: ${esc(P.pend.id)} \u00b7 rate ${(P.pend.rate * 100).toFixed(2)}% \u00b7 VAT ${(P.pend.vat * 100).toFixed(2)}% \u00b7 ${esc(P.pend.basis)} \u00b7 submitted by ${esc(P.pend.by)}` + (can('Settlement', 'A') && hasRole('sa') && P.pend.by !== me() ? ' ' + btn(E6('Approve'), 'cwt6Ok', '', { cls: 'sm ok', id: 'btnCwtOk1204' }) : ''), 'amber') : ''),
     can('Settlement', 'C') && !P.pend ? btn(E6('Edit'), 'cwt6Edit', '', { cls: 'sm', id: 'btnCwtEdit1204' }) : '');
 }
 ACT.cwt6Edit = () => { const P = SEED.cwt1204; if (!can('Settlement', 'C')) return;
-  ask({ title: E6('Edit Withholding Tax On Commission'), ok: E6('Submit'), fields: [{ k: 'm_rate', zh: 'Commission Withholding Tax Rate', en: 'Commission Withholding Tax Rate', ctl: 'number', req: true, def: (P.rate * 100).toFixed(2), sub: '%' }, { k: 'm_vat', zh: 'Commission VAT Rate', en: 'Commission VAT Rate', ctl: 'number', req: true, def: (P.vat * 100).toFixed(2), sub: '%' },
-    { k: 'm_basis', zh: 'Commission Withholding Tax Basis', en: 'Commission Withholding Tax Basis', ctl: 'radio', req: true, def: P.basis, opts: ['Net Of VAT', 'Gross Commission'] }],
+  ask({ title: E6('Edit Withholding Tax On Commission'), ok: E6('Submit'), fields: [{ k: 'm_rate', zh: 'Commission Withholding Tax Rate', en: 'Commission Withholding Tax Rate', ctl: 'number', req: true, def: (P.rate * 100).toFixed(2), sub: '%' }, { k: 'm_vat', zh: 'Commission VAT Rate', en: 'Commission VAT Rate', ctl: 'number', req: true, def: (P.vat * 100).toFixed(2), sub: '%' }],
     validate: v => { const e = {}; const ok = x => /^\d{1,3}(\.\d{1,2})?$/.test(String(x).trim()) && +x >= 0 && +x <= 100; if (!ok(v.m_rate)) e.m_rate = 'Enter a rate from 0% to 100%.'; if (!ok(v.m_vat)) e.m_vat = 'Enter a rate from 0% to 100%.'; return e; },
-    onOk: v => { P.pend = { id: 'SFV-' + today137().replace(/-/g, '') + '-01', rate: +v.m_rate / 100, vat: +v.m_vat / 100, basis: v.m_basis, by: me(), at: nowS() }; audit('Settlement', 'Formula version submitted', P.pend.id, `Commission WHT ${v.m_rate}% \u00b7 VAT ${v.m_vat}% \u00b7 ${v.m_basis}`); toast(`Submitted ${P.pend.id}. Needs approval by Senior Authorizer; effective from the next settlement period.`); } }); };
+    onOk: v => { P.pend = { id: 'SFV-' + today137().replace(/-/g, '') + '-01', rate: +v.m_rate / 100, vat: +v.m_vat / 100, basis: P.basis, by: me(), at: nowS() }; audit('Settlement', 'Formula version submitted', P.pend.id, `Commission WHT ${v.m_rate}% \u00b7 VAT ${v.m_vat}% \u00b7 ${P.basis}`); toast(`Submitted ${P.pend.id}. Needs approval by Senior Authorizer; effective from the next settlement period.`); } }); };
 ACT.cwt6Ok = () => { const P = SEED.cwt1204; if (!P.pend || P.pend.by === me() || !hasRole('sa')) return; Object.assign(P, { rate: P.pend.rate, vat: P.pend.vat, basis: P.pend.basis, v: 'SF-v' + (+P.v.replace(/\D/g, '') + 1) }); audit('Settlement', 'Formula version approved', P.pend.id, P.v); P.pend = null; toast('Approved. Effective from the next settlement period.'); render(); };
 
 /* =====================================================================
@@ -16881,7 +16880,7 @@ function dk4WaitLbl(d) {
 /** status group of a draw for the Status filter (6A.6.2 filters) */
 function dk4Cat(d) {
   if (d.status === 'Betting Closed') return dk4Past(d) ? 'entry' : 'up';
-  if (d.status === 'Drawing in Progress') return drProgress(d) === 'Awaiting Authorization' ? 'auth' : 'entry';
+  if (d.status === 'Drawing in Progress') return !dk4Past(d) ? 'up' : drProgress(d) === 'Awaiting Authorization' ? 'auth' : 'entry';
   if (['Results Encoded', 'Cascading'].includes(d.status)) return 'casc';
   if (d.status === 'Published') return 'pub';
   if (['Postponed', 'Cancelled'].includes(d.status)) return 'pc';
@@ -16974,8 +16973,9 @@ function dk4DoneRow(d) {
   return `<tr data-row="${esc(d.id)}" class="dk-row${DK4.hl === d.id ? ' dk-loc' : ''}"><td><span class="dk-rt"><b title="${esc(d.game)}">${esc(dk4Name(d))}</b> \u00b7 <span class="mono">${esc(d.id)}</span>${d.mock ? ' ' + MOCK_TAG_1311 : ''} \u00b7 ${d.status === 'Published' ? `Published ${esc(String(drPubAt(d)).slice(11, 16))} \u00b7 Cascade ${nm[0]}/${nm[1]} \u00b7 v${rv ? rv.v : 1}${d.adjusted ? ' <span class="tag warn">Adjusted</span>' : ''}` : drStBadge(d.status)}</span><span class="dk-ra">${btn(E7('View'), 'drView', d.id, { cls: 'sm' })}${nx ? btn(E7('Edit Jackpot'), 'drJackpot', d.id, { cls: 'sm' }) : ''}</span></td></tr>`;
 }
 function dk4UpRow(d) {
-  const cond = d.status === 'Betting Closed' && dk4C() && dcCanEdit(d);
-  return `<tr data-row="${esc(d.id)}" class="dk-row${DK4.hl === d.id ? ' dk-loc' : ''}"><td><span class="dk-rt"><b title="${esc(d.game)}">${esc(dk4Name(d))}</b> \u00b7 <span class="mono">${esc(d.id)}</span>${d.mock ? ' ' + MOCK_TAG_1311 : ''} \u00b7 ${esc(d.drawAt.slice(11))} \u00b7 ${drStBadge(d.status)}${d.status === 'Betting Closed' ? ` \u00b7 <span class="tiny">Conduct record ${badge(dcSt(d))}</span>` : ''}</span><span class="dk-ra">${cond ? btn(E7('Conduct record'), 'dk4Cond', d.id, { cls: 'sm link', id: 'dkUpc_' + d.id }) : ''}</span></td></tr>`;
+  const cr = ['Betting Closed', 'Drawing in Progress'].includes(d.status); /* C2-312 */
+  const cond = cr && dk4C() && dcCanEdit(d);
+  return `<tr data-row="${esc(d.id)}" class="dk-row${DK4.hl === d.id ? ' dk-loc' : ''}"><td><span class="dk-rt"><b title="${esc(d.game)}">${esc(dk4Name(d))}</b> \u00b7 <span class="mono">${esc(d.id)}</span>${d.mock ? ' ' + MOCK_TAG_1311 : ''} \u00b7 ${esc(d.drawAt.slice(11))} \u00b7 ${drStBadge(d.status)}${cr ? ` \u00b7 <span class="tiny">Conduct record ${badge(dcSt(d))}</span>` : ''}</span><span class="dk-ra">${cond ? btn(E7('Conduct record'), 'dk4Cond', d.id, { cls: 'sm link', id: 'dkUpc_' + d.id }) : ''}</span></td></tr>`;
 }
 function dk4View() {
   const F = dk4F(); const today = dk4Today(); const sel = F.date; const mf = fv('drF', 'mock', 'All');
@@ -16987,10 +16987,10 @@ function dk4View() {
   const scope = onDate.concat(carry).filter(d => F.game === 'All' || d.game === F.game);
   const cnt = { all: scope.length }; DK4_ST.slice(1).forEach(([k]) => { cnt[k] = scope.filter(d => dk4Cat(d) === k).length; });
   const stOk = d => F.st === 'all' || dk4Cat(d) === F.st;
-  const inNeeds = d => (['Drawing in Progress', 'Results Encoded', 'Cascading', 'Postponed'].includes(d.status) || (d.status === 'Betting Closed' && dk4Past(d)));
+  const inNeeds = d => (['Results Encoded', 'Cascading', 'Postponed'].includes(d.status) || (['Betting Closed', 'Drawing in Progress'].includes(d.status) && dk4Past(d)));
   const grp = d => dk4Mine(d) ? 0 : (!dk4RO() && ['Betting Closed', 'Drawing in Progress'].includes(d.status) ? 1 : 2);
   const needs = scope.filter(d => inNeeds(d) && stOk(d)).sort((a, b) => grp(a) - grp(b) || dk4Sort(a, b));
-  const ups = F.st === 'all' ? scope.filter(d => d.drawAt.slice(0, 10) === sel && !dk4Past(d) && ['Scheduled', 'Open for Betting', 'Betting Closed'].includes(d.status)).sort(dk4Sort) : [];
+  const ups = F.st === 'all' ? scope.filter(d => d.drawAt.slice(0, 10) === sel && !dk4Past(d) && ['Scheduled', 'Open for Betting', 'Betting Closed', 'Drawing in Progress'].includes(d.status)).sort(dk4Sort) : [];
   const dones = scope.filter(d => d.drawAt.slice(0, 10) === sel && ((d.status === 'Published' && ['all', 'pub'].includes(F.st)) || (d.status === 'Cancelled' && ['all', 'pc'].includes(F.st))))
     .sort((a, b) => (a.status === 'Cancelled') - (b.status === 'Cancelled') || String(drPubAt(b)).localeCompare(String(drPubAt(a))));
   const n = dk4N(); const ro = dk4RO();
@@ -18385,7 +18385,7 @@ function dataExtView14() {
     return subTabs(m) + `<div data-v14="1">${h + D14()}</div>`;
   }
   const dom = fv('dd14', 'dom', 'Transactions');
-  const DD = { Transactions: [['transaction', 'transaction_id', 'string', '-', 'No', 'PK'], ['transaction', 'unique_player_id', 'string', 'UP-#########', 'No', 'FK'], ['transaction', 'wager_amount', 'decimal', '\u2265 0.00', 'No', '-'], ['transaction', 'confirmed_at', 'datetime', 'PST', 'No', '-']], Players: [['player', 'unique_player_id', 'string', 'UP-#########', 'No', 'PK'], ['player', 'mobile', 'string', '+63 9## ### ####', 'Yes', '-'], ['player', 'account_status', 'enum', 'Active / Suspended / Restricted / Closed', 'No', '-']], 'Prize Claims': [['prize_claim', 'claim_id', 'string', 'CLM-YYYYMMDD-NNNN', 'No', 'PK'], ['prize_claim', 'gross_amount', 'decimal', '\u2265 0.00', 'No', '-']] };
+  const DD = { Transactions: [['transaction', 'transaction_id', 'string', '-', 'No', 'PK'], ['transaction', 'unique_player_id', 'string', 'UP-#########', 'No', 'FK'], ['transaction', 'wager_amount', 'decimal', '\u2265 0.00', 'No', '-'], ['transaction', 'confirmed_at', 'datetime', 'PST', 'No', '-']], Players: [['player', 'unique_player_id', 'string', 'UP-#########', 'No', 'PK'], ['player', 'account_status', 'enum', 'Active / Suspended / Restricted / Closed', 'No', '-']], 'Prize Claims': [['prize_claim', 'claim_id', 'string', 'CLM-YYYYMMDD-NNNN', 'No', 'PK'], ['prize_claim', 'gross_amount', 'decimal', '\u2265 0.00', 'No', '-']] };
   h = pageH14(E14('Data Dictionary'), '6A.9.10', 'Version 1.4.3 (effective 2026-10-01). Read only; a new version is published with an approved change and maintenance request (6A.12).', can('Data Extraction', 'X') ? btn(E14('Download'), 'dd14Dl', '', { cls: 'sm', id: 'btnDd14' }) : '');
   h += filterBar('dd14', [{ k: 'dom', zh: 'Domain', en: 'Domain', type: 'select', def: 'Transactions', opts: Object.keys(DD) }]);
   h += table('dd14', [{ h: 'Table', r: x => `<span class="mono">${x[0]}</span>` }, { h: 'Field', r: x => `<span class="mono">${x[1]}</span>` }, { h: 'Type', r: x => x[2] }, { h: 'Values', r: x => esc(x[3]) }, { h: 'Masked', r: x => x[4] }, { h: 'Key', r: x => x[5] }], (DD[dom] || []).map(x => Object.assign(x.slice(), { id: x[1] })), { nopage: true });
@@ -18563,7 +18563,7 @@ const COA = {
   msgMismatch: 'Checksum does not match. Do not hand over this copy; download the archive again.',
   msgVerifyFirst: 'Verify the copied package before recording the handover.',
   msgNoPerm: 'You do not have permission to download archives.',
-  files: [['transactions.csv', 'Bets, voids, refunds, payouts (late and non-conforming with reason code; synthetic flagged)'], ['claims.csv', 'Prize claims and big prize payments'], ['manifest.json', 'File list: name, data domain, rows, SHA-256, data as of, data dictionary version'], ['summary.pdf', 'Printable summary, same as View Summary']],
+  files: [['transactions.csv', 'Bets, voids, refunds, payouts to player wallets (late and non-conforming with reason code; synthetic flagged); no player identifiers'], ['claims.csv', 'Prizes paid at the PCSO claims desk; no player identifiers'], ['manifest.json', 'File list: name, data domain, rows, SHA-256 of the other three files, data as of, data dictionary version'], ['summary.pdf', 'Printable summary, same as View Summary but without the package SHA-256 of this archive']],
 };
 /* ---------- Core parameter (6A.3.9 Core Parameters) ---------- */
 if (!SEED.opParams.some(p => p.id === 'coaCut')) SEED.opParams.push({ id: 'coaCut', en: 'COA Archive Cut-off', val: '20:30 (PST)', used: '6A.9.15', ch: false, core14: true });
@@ -18626,6 +18626,8 @@ function coaSumHtml(a) {
   return `<div data-coasum="${a.id}">` + dl([['Archive ID', `<span class="mono">${a.id}</span>`], ['Coverage', `${esc(a.from)} \u2192 ${esc(a.to)} (PST)`], ['Generated at', esc(a.genAt)], ['Status', badge(a.status)], ['Records', n(a.records)], a.exc.length ? ['Draws Without Closure Record', `<span data-coa="exc">${a.exc.map(esc).join(', ')}</span>`] : null])
     + `<table class="tbl" data-table="coaSumT"><thead><tr><th>E-Channel</th><th>Game</th><th>Bets</th><th>Voids</th><th>Refunds</th><th>Payouts</th><th>Claims</th><th>Gross Receipts</th></tr></thead><tbody>${a.rows.map(rowH).join('')}<tr data-row="total" style="font-weight:600"><td>Total</td><td></td><td>${n(a.tot.bets)}</td><td>${n(a.tot.voids)}</td><td>${n(a.tot.refunds)}</td><td>${n(a.tot.payouts)}</td><td>${n(a.tot.claims)}</td><td>${peso(a.tot.gross)}</td></tr></tbody></table>`
     + `<p class="tiny">Mock transactions are not counted. Synthetic monitoring transactions are shown in their own row.</p>`
+    + `<p class="tiny" data-coa="basis1229a">Gross Receipts are before voids and refunds. Payouts are prizes credited to player wallets; Claims are prizes paid at the PCSO claims desk.</p>`
+    + `<p class="tiny" data-coa="sha1229a">The package checksum of this archive is shown on this page only and can be printed; it is not written into the files of the archive.</p>`
     + `<table class="tbl" data-table="coaFiles"><thead><tr><th>File</th><th>Data Domain</th><th>Rows</th><th>SHA-256</th></tr></thead><tbody>${a.files.map(f => `<tr data-row="${f.name}"><td class="mono">${f.name}</td><td>${f.dom}</td><td>${n(f.rows)}</td><td class="mono tiny" style="word-break:break-all">${f.sha}</td></tr>`).join('')}</tbody></table>`
     + dl([['Package SHA-256', `<span class="mono tiny" data-coa="pkg" style="word-break:break-all">${a.sha}</span>`], ['Previous Package SHA-256', a.prevId ? `<span class="mono tiny" data-coa="prev" style="word-break:break-all">${a.prevId} \u00b7 ${a.prevSha}</span>` : '-'], ['Handover Records', a.hand.length ? a.hand.map(x => esc(`${x.dev} \u00b7 ${x.by} \u2192 ${x.to} \u00b7 ${x.at} \u00b7 ${x.ver}`)).join('<br>') : '-']]) + `</div>`;
 }
@@ -18746,6 +18748,7 @@ const ZH_DICT = {
 "A\u0020c\u006fmpli\u0061nce\u0020directive\u0020is\u0020\u0061\u0020type\u0020\u006ff\u0020C\u006fre\u0020directive.\u0020The\u0020ch\u0061nnel\u0020replies\u0020with\u0020\u0061n\u0020expl\u0061n\u0061ti\u006fn\u0020\u0061nd\u0020\u0061tt\u0061chments\u0020by\u0020the\u0020due\u0020time.":"\u5408\u89c4\u8d23\u4ee4\u662f Core \u6307\u4ee4\u7684\u4e00\u79cd\uff1b\u6e20\u9053\u5728\u671f\u9650\u5185\u56de\u590d\u8bf4\u660e\u4e0e\u9644\u4ef6\u3002",
 "A\u0020c\u006frrecti\u006fn\u0020bel\u006fw\u0020the\u0020\u0061m\u006funt\u0020\u0061lre\u0061dy\u0020p\u0061id\u0020cre\u0061tes\u0020\u0061\u0020C\u0061p\u0061city\u0020Ch\u0061rge\u0020Credit\u0020f\u006fr\u0020th\u0061t\u0020ch\u0061nnel.\u0020It\u0020is\u0020kept\u0020\u0061p\u0061rt\u0020fr\u006fm\u0020the\u0020ch\u0061nnel\u0020credit\u0020b\u0061l\u0061nce\u0020\u006ff\u0020the\u0020d\u0061ily\u0020net\u0020due:\u0020it\u0020\u006fnly\u0020\u006fffsets\u0020l\u0061ter\u0020c\u0061p\u0061city\u0020ch\u0061rge\u0020st\u0061tements\u0020\u006ff\u0020the\u0020s\u0061me\u0020ch\u0061nnel\u0020(\u0061pplied\u0020when\u0020they\u0020\u0061re\u0020issued),\u0020never\u0020d\u0061ily\u0020net\u0020due\u0020st\u0061tements\u0020\u006fr\u0020pen\u0061lties.\u0020PCSO\u0020m\u0061y\u0020p\u0061y\u0020it\u0020\u006fut\u0020inste\u0061d\u0020(Credit\u0020P\u0061y\u006fut).":"\u4f4e\u4e8e\u5df2\u4ed8\u91d1\u989d\u7684\u66f4\u6b63\u4f1a\u4e3a\u8be5\u6e20\u9053\u4ea7\u751f\u5bb9\u91cf\u8d39\u62b5\u6263\u3002\u5b83\u4e0e\u6bcf\u65e5\u51c0\u5e94\u4ed8\u7684\u6e20\u9053\u62b5\u6263\u4f59\u989d\u5206\u5f00\u7ba1\u7406\uff1a\u4ec5\u7528\u4e8e\u62b5\u6263\u540c\u4e00\u6e20\u9053\u540e\u7eed\u7684\u5bb9\u91cf\u8d39\u8d26\u5355\uff08\u5728\u8d26\u5355\u51fa\u5177\u65f6\u5e94\u7528\uff09\uff0c\u7edd\u4e0d\u7528\u4e8e\u6bcf\u65e5\u51c0\u5e94\u4ed8\u8d26\u5355\u6216\u7f5a\u6b3e\u3002PCSO \u4e5f\u53ef\u9009\u62e9\u5c06\u5176\u652f\u4ed8\uff08\u62b5\u6263\u652f\u4ed8\uff09\u3002",
 "A\u0020c\u006frrecti\u006fn\u0020f\u006fr\u0020this\u0020exclusi\u006fn\u0020is\u0020\u0061w\u0061iting\u0020\u0061ppr\u006fv\u0061l.":"\u8be5\u6392\u9664\u9879\u7684\u66f4\u6b63\u6b63\u5728\u7b49\u5f85\u6279\u51c6\u3002",
+"A\u0020d\u0061ily\u0020summ\u0061ry\u0020th\u0061t\u0020is\u0020n\u006ft\u0020c\u006fmpleted\u0020\u006fn\u0020time\u0020sh\u006fws\u0020Del\u0061yed\u0020\u0061nd\u0020r\u0061ises\u0020the\u0020\u0061lert\u0020D\u0061ily\u0020Rep\u006frt\u0020Summ\u0061ry\u0020Del\u0061y\u0020(Medium).\u0020L\u0061te\u0020d\u0061t\u0061\u0020triggers\u0020\u0061\u0020new\u0020summ\u0061ry\u0020\u006ff\u0020the\u0020d\u0061y\u0020it\u0020bel\u006fngs\u0020t\u006f.":"\u6309\u5929\u6c47\u603b\u6ca1\u6709\u6309\u65f6\u5b8c\u6210\u7684\uff0c\u72b6\u6001\u4e3a\u300c\u5ef6\u8fdf\u300d\uff0c\u5e76\u53d1\u300c\u6309\u5929\u6c47\u603b\u5ef6\u8fdf\u300d\u544a\u8b66\uff08\u4e2d\uff09\u3002\u665a\u5230\u7684\u6570\u636e\u6536\u5230\u540e\uff0c\u91cd\u7b97\u5b83\u6240\u5c5e\u65e5\u671f\u7684\u6c47\u603b\u3002",
 "A\u0020deleti\u006fn\u0020request\u0020f\u006fr\u0020this\u0020pl\u0061yer\u0020is\u0020\u0061lre\u0061dy\u0020\u006fpen.":"\u8be5\u73a9\u5bb6\u5df2\u6709\u672a\u5173\u95ed\u7684\u5220\u9664\u7533\u8bf7\u3002",
 "A\u0020dis\u0061ble\u0020request\u0020is\u0020\u0061lre\u0061dy\u0020\u0061w\u0061iting\u0020\u0061ppr\u006fv\u0061l.":"\u5df2\u6709\u505c\u7528\u8bf7\u6c42\u7b49\u5f85\u6279\u51c6\u3002",
 "A\u0020f\u006frmul\u0061\u0020ch\u0061nge\u0020request\u0020is\u0020\u0061lre\u0061dy\u0020\u0061w\u0061iting\u0020\u0061ppr\u006fv\u0061l.":"\u5df2\u6709\u5f85\u6279\u51c6\u7684\u516c\u5f0f\u7248\u672c",
@@ -18766,6 +18769,7 @@ const ZH_DICT = {
 "A\u0020sec\u006fnd,\u0020different\u0020seni\u006fr\u0020\u0061uth\u006frizer\u0020is\u0020required.":"\u9700\u8981\u7b2c\u4e8c\u540d\u4e0d\u540c\u7684\u9ad8\u7ea7\u6388\u6743\u4eba\u3002",
 "A\u0020self-exclusi\u006fn\u0020fr\u006fm\u0020\u0061ny\u0020ch\u0061nnel\u0020t\u0061kes\u0020effect\u0020netw\u006frk-wide\u0020\u0061t\u0020\u006fnce.\u0020Bef\u006fre\u0020it\u0020ends\u0020\u006fnly\u0020PCSO\u0020c\u0061n\u0020lift\u0020it\u0020e\u0061rly\u0020under\u0020the\u0020Pl\u0061yS\u0061fe\u0020p\u006flicy.":"\u4efb\u4e00\u6e20\u9053\u63d0\u4ea4\u7684\u81ea\u6211\u6392\u9664\u7acb\u5373\u5168\u7f51\u751f\u6548\uff1b\u5230\u671f\u524d\u53ea\u6709 PCSO \u53ef\u6309 PlaySafe \u653f\u7b56\u63d0\u524d\u89e3\u9664\u3002",
 "A\u0020selling\u0020h\u006furs\u0020ch\u0061nge\u0020is\u0020\u0061lre\u0061dy\u0020\u0061w\u0061iting\u0020\u0061ppr\u006fv\u0061l\u0020\u006fr\u0020effect.":"\u5df2\u6709\u6bcf\u65e5\u9500\u552e\u65f6\u6bb5\u53d8\u66f4\u7b49\u5f85\u6279\u51c6\u6216\u751f\u6548\u3002",
+"A\u0020s\u006furce\u0020th\u0061t\u0020h\u0061s\u0020n\u006f\u0020d\u0061t\u0061\u0020yet\u0020sh\u006fws\u0020N\u006ft\u0020c\u006fnnected;\u0020its\u0020l\u0061g\u0020st\u0061ys\u0020empty\u0020\u0061nd\u0020n\u006f\u0020\u0061lert\u0020is\u0020r\u0061ised.":"\u8fd8\u6ca1\u6709\u6570\u636e\u7684\u6765\u6e90\u663e\u793a\u300c\u672a\u63a5\u901a\u300d\uff0c\u5ef6\u8fdf\u7559\u7a7a\uff0c\u4e0d\u53d1\u544a\u8b66\u3002",
 "A\u0020sweep\u0020is\u0020\u0061lre\u0061dy\u0020running\u0020f\u006fr\u0020this\u0020ch\u0061nnel\u0020\u0061nd\u0020d\u006fm\u0061in.":"\u8be5\u6e20\u9053\u548c\u57df\u5df2\u6709\u626b\u63cf\u6b63\u5728\u8fd0\u884c\u3002",
 "A\u0020system-gener\u0061ted\u0020Winning\u0020W\u0061ger\u0020Rem\u006fv\u0061l\u0020c\u0061nn\u006ft\u0020be\u0020withdr\u0061wn.\u0020A\u0020{0}\u0020c\u0061n\u0020reject\u0020it.":"\u7cfb\u7edf\u751f\u6210\u7684\u4e2d\u5956\u6295\u6ce8\u79fb\u9664\u4e0d\u53ef\u64a4\u56de\u3002{0} \u53ef\u4ee5\u9a73\u56de\u3002",
 "A\u0020unit\u0020v\u0061lue\u0020ch\u0061nge\u0020is\u0020\u0061lre\u0061dy\u0020\u0061w\u0061iting\u0020\u0061ppr\u006fv\u0061l.":"\u5df2\u6709\u5f85\u5ba1\u6279\u7684\u5355\u5143\u4ef7\u503c\u53d8\u66f4\u3002",
@@ -19492,6 +19496,7 @@ const ZH_DICT = {
 "B\u0061seline\u0020rules\u0020{0}\u0020t\u006f\u0020{1}\u0020c\u0061nn\u006ft":"\u57fa\u7ebf\u89c4\u5219 {0} \u81f3 {1} \u65e0\u6cd5",
 "B\u0061sis":"\u4f9d\u636e",
 "B\u0061tch\u0020(d\u0061ily)":"\u6279\u91cf\uff08\u6bcf\u65e5\uff09",
+"B\u0061tch\u0020(h\u006furly)":"\u6bcf\u5c0f\u65f6\u6c47\u603b",
 "B\u0061tch\u0020N\u006f":"\u6279\u6b21\u53f7",
 "Bef\u006fre":"\u4fee\u6539\u524d",
 "Bef\u006fre\u0020/\u0020After":"\u4fee\u6539\u524d / \u4fee\u6539\u540e",
@@ -20093,6 +20098,7 @@ const ZH_DICT = {
 "C\u006fmplete\u0020the\u0020dr\u0061w\u0020c\u006fnduct\u0020rec\u006frd\u0020first.":"\u8bf7\u5148\u5b8c\u6210\u5f00\u5956\u6267\u884c\u8bb0\u5f55\u3002",
 "C\u006fmplete\u0020the\u0020wind-d\u006fwn\u0020checklist\u0020first.":"\u8bf7\u5148\u5b8c\u6210\u6e05\u76d8\u68c0\u67e5\u6e05\u5355\u3002",
 "C\u006fmpleted":"\u5df2\u5b8c\u6210",
+"C\u006fmpleted\u0020{0}":"{0} \u5b8c\u6210",
 "C\u006fmpleti\u006fn\u0020Check":"\u5b8c\u6210\u68c0\u67e5",
 "C\u006fmplexity":"\u590d\u6742\u5ea6",
 "C\u006fmpli\u0061nce":"\u5408\u89c4\u8054\u7cfb\u4eba",
@@ -20463,8 +20469,10 @@ const ZH_DICT = {
 "D\u0061ily\u0020Qu\u006ft\u0061":"\u6bcf\u65e5\u914d\u989d",
 "D\u0061ily\u0020R\u0061te":"\u65e5\u8d39\u7387",
 "D\u0061ily\u0020Remitt\u0061nce\u0020St\u0061tements":"\u6bcf\u65e5\u6c47\u6b3e\u7ed3\u7b97\u5355",
+"D\u0061ily\u0020Rep\u006frt\u0020Summ\u0061ry\u0020Del\u0061y":"\u6309\u5929\u6c47\u603b\u5ef6\u8fdf",
 "D\u0061ily\u0020St\u0061tement":"\u65e5\u62a5\u5355",
 "D\u0061ily\u0020St\u0061tements":"\u6bcf\u65e5\u7ed3\u7b97\u5355",
+"D\u0061ily\u0020Summ\u0061ry":"\u6309\u5929\u6c47\u603b",
 "D\u0061ily\u0020Sweep":"\u6bcf\u65e5\u626b\u63cf",
 "D\u0061ily\u0020Sweep\u0020Time":"\u6bcf\u65e5\u5168\u91cf\u5bf9\u8d26\u65f6\u95f4",
 "D\u0061ily\u0020Sweep\u0020\u00b7\u0020\u0061ggreg\u0061te\u0020mism\u0061tch,\u0020drill-d\u006fwn":"\u6bcf\u65e5\u626b\u63cf \u00b7 \u6c47\u603b\u4e0d\u5339\u914d\uff0c\u4e0b\u94bb",
@@ -20476,6 +20484,7 @@ const ZH_DICT = {
 "D\u0061ily\u0020remitt\u0061nce\u0020rep\u006frt":"\u6bcf\u65e5\u6c47\u6b3e\u62a5\u544a",
 "D\u0061ily\u0020remitt\u0061nce,\u0020remitt\u0061nces,\u0020c\u0061sh\u0020b\u006fnd\u0020ledger,\u0020tr\u0061ns\u0061cti\u006fn\u0020\u0061djustment\u0020\u0061ppr\u006fv\u0061l,\u0020rep\u006frts\u0020\u0061nd\u0020d\u0061t\u0061\u0020extr\u0061cti\u006fn":"\u6bcf\u65e5\u6c47\u6b3e\u3001\u6c47\u6b3e\u8bb0\u5f55\u3001\u73b0\u91d1\u4fdd\u8bc1\u91d1\u53f0\u8d26\u3001\u4ea4\u6613\u8c03\u6574\u5ba1\u6279\u3001\u62a5\u544a\u4e0e\u6570\u636e\u63d0\u53d6",
 "D\u0061ily\u0020settlement\u0020view":"\u6bcf\u65e5\u7ed3\u7b97\u89c6\u56fe",
+"D\u0061ily\u0020summ\u0061ries\u0020\u006ff\u0020the\u0020previ\u006fus\u0020d\u0061y:\u0020settlement,\u0020rec\u006fncili\u0061ti\u006fn\u0020\u0061nd\u0020prize\u0020cl\u0061ims\u0020\u0061re\u0020c\u006fmpleted\u0020bef\u006fre\u0020{0},\u0020\u0061ll\u0020\u006fthers\u0020bef\u006fre\u0020{1}\u0020({2}).\u0020Security\u0020event\u0020summ\u0061ries\u0020run\u0020every\u0020h\u006fur.\u0020D\u0061t\u0061\u0020\u006ff\u0020the\u0020current\u0020d\u0061y\u0020is\u0020re\u0061d\u0020directly\u0020fr\u006fm\u0020the\u0020C\u006fre\u0020d\u0061t\u0061b\u0061se\u0020(l\u0061g\u0020t\u0061rget\u0020\u2264\u0020{3}\u0020minutes).":"\u524d\u4e00\u65e5\u7684\u6309\u5929\u6c47\u603b\uff1a\u7ed3\u7b97\u3001\u5bf9\u8d26\u3001\u5151\u5956 {0} \u524d\u5b8c\u6210\uff0c\u5176\u4f59 {1} \u524d\u5b8c\u6210\uff08{2}\uff09\u3002\u5b89\u5168\u4e8b\u4ef6\u6c47\u603b\u6bcf\u5c0f\u65f6\u4e00\u6b21\u3002\u5f53\u65e5\u6570\u636e\u76f4\u63a5\u67e5 Core \u6570\u636e\u5e93\uff08\u5ef6\u8fdf\u76ee\u6807 \u2264 {3} \u5206\u949f\uff09\u3002",
 "D\u0061ily\u0020t\u006ft\u0061ls\u0020{0}":"\u6bcf\u65e5\u5408\u8ba1 {0}",
 "D\u0061ily\u0020tr\u0061ns\u0061cti\u006fns\u0020differ\u0020fr\u006fm\u0020the\u0020{0}\u0020s\u0061me-weekd\u0061y\u0020\u0061ver\u0061ge\u0020by\u0020m\u006fre\u0020th\u0061n\u0020{1}":"\u65e5\u4ea4\u6613\u4e0e {0} \u540c\u661f\u671f\u5747\u503c\u76f8\u5dee\u8d85\u8fc7 {1}",
 "D\u0061ily\u0020w\u0061gers\u0020>\u0020{0}\u0020\u00d7\u0020{1}\u0020d\u0061ily\u0020\u0061ver\u0061ge\u0020\u0061nd\u0020\u2265\u0020{2}":"\u65e5\u6295\u6ce8 > {0} \u00d7 {1} \u65e5\u5747\u503c\u4e14 \u2265 {2}",
@@ -21336,7 +21345,7 @@ const ZH_DICT = {
 "Evidence\u0020References":"\u6750\u6599\u5f15\u7528",
 "Evidence\u0020reference":"\u8bc1\u636e\u7f16\u53f7",
 "Ex\u0061ct\u0020\u006frder":"\u51c6\u786e\u987a\u5e8f",
-"Ex\u0061mple\u0020(dem\u006f\u0020r\u0061tes):\u0020Agent\u0020C\u006fmmissi\u006fn\u0020{0},\u0020C\u006fmmissi\u006fn\u0020VAT\u0020R\u0061te\u0020{1},\u0020C\u006fmmissi\u006fn\u0020Withh\u006flding\u0020T\u0061x\u0020R\u0061te\u0020{2}:\u0020Net\u0020Of\u0020VAT\u0020gives\u0020{3},\u0020Gr\u006fss\u0020C\u006fmmissi\u006fn\u0020gives\u0020{4}.\u0020D\u0061ily\u0020ex\u0061mple\u0020{5}:\u0020{6}\u0020\u2212\u0020{7}\u0020\u2212\u0020{8}\u0020\u2212\u0020{9}\u0020+\u0020{10}\u0020=\u0020{11}.\u0020Withh\u006flding\u0020VAT\u0020is\u0020n\u006ft\u0020\u0061dded\u0020b\u0061ck.\u0020C\u0061p\u0061city\u0020Ch\u0061rge\u0020is\u0020billed\u0020sep\u0061r\u0061tely\u0020({12}).":"\u793a\u4f8b\uff08\u6f14\u793a\u7a0e\u7387\uff09\uff1a\u4ee3\u7406\u4f63\u91d1 {0}\uff0c\u4f63\u91d1 VAT \u7387 {1}\uff0c\u4f63\u91d1\u4ee3\u6263\u7a0e\u7387 {2}\uff1a\u4e0d\u542b VAT \u5f97\u51fa {3}\uff0c\u7a0e\u524d\u4f63\u91d1\u5f97\u51fa {4}\u3002\u65e5\u62a5\u793a\u4f8b {5}\uff1a{6} \u2212 {7} \u2212 {8} \u2212 {9} + {10} = {11}\u3002\u4ee3\u6263 VAT \u4e0d\u52a0\u56de\u3002\u5bb9\u91cf\u8d39\u5355\u72ec\u8ba1\u8d39\uff08{12}\uff09\u3002",
+"Ex\u0061mple\u0020(dem\u006f\u0020r\u0061tes):\u0020Agent\u0020C\u006fmmissi\u006fn\u0020{0},\u0020C\u006fmmissi\u006fn\u0020VAT\u0020R\u0061te\u0020{1},\u0020C\u006fmmissi\u006fn\u0020Withh\u006flding\u0020T\u0061x\u0020R\u0061te\u0020{2}:\u0020the\u0020b\u0061sis\u0020is\u0020\u0061lw\u0061ys\u0020Net\u0020Of\u0020VAT,\u0020giving\u0020{3}.\u0020D\u0061ily\u0020ex\u0061mple\u0020{4}:\u0020{5}\u0020\u2212\u0020{6}\u0020\u2212\u0020{7}\u0020\u2212\u0020{8}\u0020+\u0020{9}\u0020=\u0020{10}.\u0020Withh\u006flding\u0020VAT\u0020is\u0020n\u006ft\u0020\u0061dded\u0020b\u0061ck.\u0020C\u0061p\u0061city\u0020Ch\u0061rge\u0020is\u0020billed\u0020sep\u0061r\u0061tely\u0020({11}).":"\u793a\u4f8b\uff08\u6f14\u793a\u7a0e\u7387\uff09\uff1a\u4ee3\u7406\u4f63\u91d1 {0}\uff0c\u4f63\u91d1 VAT \u7387 {1}\uff0c\u4f63\u91d1\u4ee3\u6263\u7a0e\u7387 {2}\uff1a\u7a0e\u57fa\u56fa\u5b9a\u4e3a\u4e0d\u542b VAT\uff0c\u5f97\u51fa {3}\u3002\u65e5\u62a5\u793a\u4f8b {4}\uff1a{5} \u2212 {6} \u2212 {7} \u2212 {8} + {9} = {10}\u3002\u4ee3\u6263 VAT \u4e0d\u52a0\u56de\u3002\u5bb9\u91cf\u8d39\u5355\u72ec\u8ba1\u8d39\uff08{11}\uff09\u3002",
 "Ex\u0061mple:\u0020Sum(A)\u0020/\u0020C\u006funt(B)":"\u793a\u4f8b\uff1aSum(A) / Count(B)",
 "Ex\u0061mple:\u0020previ\u006fus\u0020f\u006fur\u0020Tuesd\u0061ys\u0020{0},\u0020{1},\u0020{2},\u0020{3}\u0020\u2192\u0020b\u0061seline\u0020{4};\u0020\u0061ctu\u0061l\u0020{5}\u0020\u2192\u0020SOL\u0020{6}.":"\u793a\u4f8b\uff1a\u524d\u56db\u4e2a\u5468\u4e8c {0}\u3001{1}\u3001{2}\u3001{3} \u2192 \u57fa\u7ebf {4}\uff1b\u5b9e\u9645 {5} \u2192 SOL {6}\u3002",
 "Ex\u0061mple:\u0020{0}\u0020minutes,\u0020{1}\u0020minutes\u0020c\u006funted\u0020\u2192\u0020({2}\u0020\u2212\u0020{3})\u0020\u00f7\u0020{4}\u0020=\u0020{5}\u0020(Bre\u0061ched).":"\u793a\u4f8b\uff1a{0} \u5206\u949f\uff0c\u8ba1\u5165 {1} \u5206\u949f \u2192 ({2} \u2212 {3}) \u00f7 {4} = {5}\uff08\u5df2\u8d85\u65f6\uff09\u3002",
@@ -21706,6 +21715,7 @@ const ZH_DICT = {
 "Gr\u006fss\u0020Prize\u0020/\u0020Net\u0020P\u0061id":"\u7a0e\u524d\u5956\u91d1 / \u5b9e\u4ed8",
 "Gr\u006fss\u0020Receipts":"\u6bdb\u6536\u5165",
 "Gr\u006fss\u0020Receipts\u0020Tr\u0061ns\u0061cti\u006fn\u0020Types":"\u9500\u552e\u603b\u989d\u4ea4\u6613\u7c7b\u578b",
+"Gr\u006fss\u0020Receipts\u0020\u0061re\u0020bef\u006fre\u0020v\u006fids\u0020\u0061nd\u0020refunds.\u0020P\u0061y\u006futs\u0020\u0061re\u0020prizes\u0020credited\u0020t\u006f\u0020pl\u0061yer\u0020w\u0061llets;\u0020Cl\u0061ims\u0020\u0061re\u0020prizes\u0020p\u0061id\u0020\u0061t\u0020the\u0020PCSO\u0020cl\u0061ims\u0020desk.":"\u9500\u552e\u603b\u989d\u4e0d\u6263\u4f5c\u5e9f\u4e0e\u9000\u6b3e\u3002\u6d3e\u5956\u4e3a\u6d3e\u5230\u73a9\u5bb6\u94b1\u5305\u7684\u5956\u91d1\uff1b\u5151\u5956\u4e3a PCSO \u5151\u5956\u53f0\u5151\u4ed8\u7684\u5956\u91d1\u3002",
 "Gr\u006fss\u0020Receipts\u0020includes":"\u6bdb\u6536\u5165\u5305\u542b",
 "Gr\u006fss\u0020Receipts\u0020\u2212\u0020Prizes\u0020P\u0061id\u0020(Net\u0020Of\u0020T\u0061x)\u0020\u2212\u0020Refunds\u0020And\u0020V\u006fids\u0020+\u0020Adjustment\u0020Overp\u0061yment\u0020Add-b\u0061ck\u0020+\u0020Pri\u006fr\u0020Peri\u006fd\u0020Adjustment":"\u6bdb\u6536\u5165 \u2212 \u5df2\u4ed8\u5956\u91d1\uff08\u7a0e\u540e\u51c0\u989d\uff09 \u2212 \u9000\u6b3e\u4e0e\u4f5c\u5e9f + \u8c03\u6574\u8d85\u4ed8\u52a0\u56de + \u4e0a\u671f\u8c03\u6574",
 "Gr\u006fss\u0020Receipts\u0020\u2212\u0020Prizes\u0020P\u0061id\u0020(Net)\u0020\u2212\u0020Refunds\u0020And\u0020V\u006fids\u0020+\u0020Adjustment\u0020Overp\u0061yment\u0020Add-b\u0061ck\u0020+\u0020Pri\u006fr\u0020Peri\u006fd\u0020Adjustment":"\u6bdb\u6536\u5165 \u2212 \u6e20\u9053\u5df2\u4ed8\u5956\u91d1 \u2212 \u9000\u6b3e\u4e0e\u4f5c\u5e9f + \u8c03\u6574\u8d85\u4ed8\u52a0\u56de + \u4e0a\u671f\u8c03\u6574",
@@ -22038,7 +22048,7 @@ const ZH_DICT = {
 "L\u0061st\u0020D\u0061y\u0020\u006ff\u0020the\u0020Ye\u0061r":"\u5e74\u672b\u6700\u540e\u4e00\u5929",
 "L\u0061st\u0020Directive":"\u6700\u8fd1\u6307\u4ee4",
 "L\u0061st\u0020He\u0061rtbe\u0061t":"\u6700\u8fd1\u5fc3\u8df3",
-"L\u0061st\u0020L\u006f\u0061d":"\u6700\u8fd1\u6c47\u5165",
+"L\u0061st\u0020L\u006f\u0061d":"\u6700\u8fd1\u66f4\u65b0",
 "L\u0061st\u0020L\u006fgin":"\u6700\u8fd1\u767b\u5f55",
 "L\u0061st\u0020M\u006fvement":"\u6700\u8fd1\u53d8\u52a8",
 "L\u0061st\u0020N\u006ftice":"\u6700\u8fd1\u901a\u77e5",
@@ -22583,6 +22593,7 @@ const ZH_DICT = {
 "N\u006f\u0020c\u006fntent.":"\u65e0\u5185\u5bb9\u3002",
 "N\u006f\u0020credenti\u0061ls.":"\u6ca1\u6709\u51ed\u8bc1\u3002",
 "N\u006f\u0020cust\u006fm\u0020views.":"\u6682\u65e0\u89c6\u56fe",
+"N\u006f\u0020d\u0061t\u0061":"\u65e0\u6570\u636e",
 "N\u006f\u0020d\u0061t\u0061\u0020bef\u006fre\u0020{0}.":"{0} \u4e4b\u524d\u65e0\u6570\u636e\u3002",
 "N\u006f\u0020differences.":"\u6ca1\u6709\u5dee\u5f02",
 "N\u006f\u0020disputes.":"\u65e0\u4e0d\u8ba4\u53ef\u3002",
@@ -22623,6 +22634,7 @@ const ZH_DICT = {
 "N\u006f\u0020prize\u0020p\u0061yment\u0020h\u006flds.":"\u65e0\u5956\u91d1\u652f\u4ed8\u51bb\u7ed3\u3002",
 "N\u006f\u0020pr\u006fducti\u006fn\u0020credenti\u0061l\u0020t\u006f\u0020rev\u006fke.":"\u6ca1\u6709\u53ef\u64a4\u9500\u7684\u751f\u4ea7\u51ed\u8bc1\u3002",
 "N\u006f\u0020purge\u0020requested.\u0020Purge\u0020M\u006fck\u0020D\u0061t\u0061\u0020is\u0020\u0061v\u0061il\u0061ble\u0020\u0061fter\u0020the\u0020peri\u006fd\u0020h\u0061s\u0020ended.":"\u672a\u8bf7\u6c42\u6e05\u9664\u3002\u7c92\u5ea6\u7ed3\u675f\u540e\u53ef\u6267\u884c\u6e05\u9664\u6a21\u62df\u6570\u636e\u3002",
+"N\u006f\u0020r\u0061w\u0020KYC\u0020d\u0061t\u0061,\u0020n\u0061mes,\u0020c\u006fnt\u0061ct\u0020det\u0061ils\u0020\u006fr\u0020full\u0020\u0061ddresses\u0020in\u0020\u0061ny\u0020rep\u006frt,\u0020cust\u006fm\u0020view\u0020\u006fr\u0020full\u0020extr\u0061cti\u006fn.\u0020Pl\u0061yer\u0020d\u0061t\u0061:\u0020Unique\u0020Pl\u0061yer\u0020ID,\u0020\u0061ge\u0020b\u0061nd,\u0020pr\u006fvince,\u0020\u006frigin\u0020E-Ch\u0061nnel,\u0020KYC\u0020st\u0061tus,\u0020\u0061cc\u006funt\u0020\u0061nd\u0020exclusi\u006fn\u0020st\u0061tus.":"\u539f\u59cb KYC \u8d44\u6599\u3001\u59d3\u540d\u3001\u8054\u7cfb\u65b9\u5f0f\u3001\u8be6\u7ec6\u5730\u5740\u4e0d\u8fdb\u4efb\u4f55\u62a5\u8868\u3001\u81ea\u5b9a\u4e49\u89c6\u56fe\u548c\u5168\u91cf\u63d0\u53d6\u3002\u73a9\u5bb6\u4fe1\u606f\u53ea\u542b\u552f\u4e00\u73a9\u5bb6 ID\u3001\u5e74\u9f84\u6bb5\u3001\u7701\u7ea7\u5730\u533a\u3001\u6ce8\u518c\u6765\u6e90\u6e20\u9053\u3001KYC \u72b6\u6001\u3001\u8d26\u6237\u72b6\u6001\u4e0e\u6392\u9664\u72b6\u6001\u3002",
 "N\u006f\u0020r\u0061w\u0020KYC\u0020d\u0061t\u0061.\u0020Pl\u0061yer\u0020dimensi\u006fn:\u0020Unique\u0020Pl\u0061yer\u0020ID,\u0020\u0061ge\u0020b\u0061nd,\u0020pr\u006fvince,\u0020\u006frigin\u0020E-Ch\u0061nnel,\u0020KYC\u0020st\u0061tus,\u0020\u0061cc\u006funt\u0020\u0061nd\u0020exclusi\u006fn\u0020st\u0061tus.":"\u4e0d\u542b\u539f\u59cb KYC \u6570\u636e\u3002\u73a9\u5bb6\u7ef4\u5ea6\uff1a\u73a9\u5bb6\u3001\u5e74\u9f84\u6bb5\u3001\u7701\u4efd\u3001\u6765\u6e90\u6e20\u9053\u3001KYC \u72b6\u6001\u3001\u8d26\u6237\u53ca\u6392\u9664\u72b6\u6001\u3002",
 "N\u006f\u0020rec\u006frds\u0020f\u006fund.":"\u6682\u65e0\u6570\u636e",
 "N\u006f\u0020rel\u0061ted\u0020c\u0061ses.":"\u6ca1\u6709\u5173\u8054\u6848\u4ef6",
@@ -22711,7 +22723,9 @@ const ZH_DICT = {
 "N\u006ft\u0020\u0061pplied:\u0020the\u0020self-exclusi\u006fn\u0020in\u0020effect\u0020\u0061lre\u0061dy\u0020runs\u0020until\u0020{0}.\u0020A\u0020new\u0020self-exclusi\u006fn\u0020c\u0061n\u0020\u006fnly\u0020extend\u0020it.":"\u672a\u751f\u6548\uff1a\u5f53\u524d\u751f\u6548\u7684\u81ea\u6211\u6392\u9664\u5df2\u6301\u7eed\u81f3 {0}\u3002\u65b0\u7684\u81ea\u6211\u6392\u9664\u53ea\u80fd\u5ef6\u957f\u8be5\u671f\u9650\u3002",
 "N\u006ft\u0020\u0061ttributed\u0020(un\u0061uthentic\u0061ted)":"\u672a\u5f52\u5c5e\uff08\u672a\u8ba4\u8bc1\uff09",
 "N\u006ft\u0020c\u0061sc\u0061ded\u0020yet.":"\u5c1a\u672a\u4e0b\u53d1\u3002",
+"N\u006ft\u0020c\u006fmpleted":"\u672a\u5b8c\u6210",
 "N\u006ft\u0020c\u006fnfigured":"\u672a\u914d\u7f6e",
+"N\u006ft\u0020c\u006fnnected":"\u672a\u63a5\u901a",
 "N\u006ft\u0020enr\u006flled":"\u672a\u767b\u8bb0",
 "N\u006ft\u0020fr\u006fzen":"\u672a\u51bb\u7ed3",
 "N\u006ft\u0020gener\u0061ted":"\u672a\u751f\u6210",
@@ -24556,6 +24570,7 @@ const ZH_DICT = {
 "Secti\u006fn\u0020{0}.\u0020Eligibility\u0020Pl\u0061yers\u0020must\u0020be\u0020\u0061t\u0020le\u0061st\u0020{1}\u0020ye\u0061rs\u0020\u006fld.\u0020Secti\u006fn\u0020{2}.\u0020Acc\u006funts\u0020One\u0020\u0061cc\u006funt\u0020per\u0020pers\u006fn\u0020per\u0020E-Ch\u0061nnel.\u0020Secti\u006fn\u0020{3}.\u0020Prize\u0020cl\u0061ims\u0020Prizes\u0020up\u0020t\u006f\u0020the\u0020thresh\u006fld\u0020\u0061re\u0020credited\u0020t\u006f\u0020the\u0020w\u0061llet.":"\u7b2c {0} \u6761\u3002\u8d44\u683c\uff1a\u73a9\u5bb6\u987b\u5e74\u6ee1 {1} \u5c81\u3002\u7b2c {2} \u6761\u3002\u8d26\u53f7\uff1a\u6bcf\u4eba\u6bcf\u4e2a\u6e20\u9053\u9650\u4e00\u4e2a\u8d26\u53f7\u3002\u7b2c {3} \u6761\u3002\u5956\u91d1\u9886\u53d6\uff1a\u4e0d\u8d85\u8fc7\u9608\u503c\u7684\u5956\u91d1\u5c06\u5b58\u5165\u94b1\u5305\u3002",
 "Secure\u0020D\u006fwnl\u006f\u0061d":"\u5b89\u5168\u4e0b\u8f7d",
 "Security":"\u5b89\u5168",
+"Security\u0020Event\u0020Summ\u0061ry":"\u5b89\u5168\u4e8b\u4ef6\u6c47\u603b",
 "Security\u0020Imp\u0061ct":"\u5b89\u5168\u5f71\u54cd\u8303\u56f4",
 "Security\u0020Incident":"\u5b89\u5168\u4e8b\u4ef6",
 "Security\u0020Incident\u0020N\u006ftific\u0061ti\u006fn\u0020Peri\u006fds":"\u5b89\u5168\u4e8b\u4ef6 PCSO \u901a\u77e5\u65f6\u9650",
@@ -24915,6 +24930,7 @@ const ZH_DICT = {
 "St\u0061ke\u0020keyed\u0020\u0061s\u0020{0}\u0020inste\u0061d\u0020\u006ff\u0020{1}":"\u6295\u6ce8\u91d1\u989d\u5f55\u5165\u4e3a {0}\uff0c\u800c\u975e {1}",
 "St\u0061nd\u0061rd":"\u6807\u51c6",
 "St\u0061nd\u0061rd\u0020V\u0061lue":"\u6807\u51c6\u503c",
+"St\u0061nd\u0061rd\u0020rep\u006frts\u0020\u0061nd\u0020cust\u006fm\u0020views\u0020re\u0061d\u0020the\u0020s\u0061me\u0020d\u0061t\u0061\u0020with\u0020the\u0020s\u0061me\u0020field\u0020definiti\u006fns.":"\u6807\u51c6\u62a5\u8868\u4e0e\u81ea\u5b9a\u4e49\u89c6\u56fe\u53d6\u540c\u4e00\u4efd\u6570\u636e\u3001\u7528\u540c\u4e00\u5957\u5b57\u6bb5\u5b9a\u4e49\u3002",
 "St\u0061nd\u0061rd\u0020rep\u006frts\u0020\u0061nd\u0020cust\u006fm\u0020views\u0020use\u0020the\u0020s\u0061me\u0020w\u0061reh\u006fuse\u0020m\u006fdel\u0020\u0061nd\u0020field\u0020definiti\u006fns.":"\u6807\u51c6\u62a5\u544a\u548c\u81ea\u5b9a\u4e49\u89c6\u56fe\u4f7f\u7528\u540c\u4e00\u4ed3\u5e93\u6a21\u578b\u548c\u5b57\u6bb5\u5b9a\u4e49\u3002",
 "St\u0061nd\u0061rd\u0020\u00b7\u0020fr\u006fm\u0020{0}":"\u6807\u51c6 \u00b7 \u81ea {0} \u8d77",
 "St\u0061nd\u0061rd,\u0020Lucky\u0020Pick,\u0020System,\u0020{0}":"\u6807\u51c6\u3001\u5e78\u8fd0\u9009\u53f7\u3001\u7cfb\u7edf\u3001{0}",
@@ -25284,6 +25300,7 @@ const ZH_DICT = {
 "The\u0020next\u0020settlement\u0020peri\u006fd\u0020th\u0061t\u0020h\u0061s\u0020n\u006ft\u0020st\u0061rted,\u0020\u006fr\u0020l\u0061ter.":"\u4e0b\u4e00\u4e2a\u5c1a\u672a\u5f00\u59cb\u7684\u7ed3\u7b97\u671f\uff0c\u6216\u66f4\u665a\u3002",
 "The\u0020next\u0020settlement\u0020peri\u006fd\u0020th\u0061t\u0020h\u0061s\u0020n\u006ft\u0020st\u0061rted,\u0020\u006fr\u0020l\u0061ter.\u0020Listed\u0020by\u0020the\u0020current\u0020peri\u006fd\u0020type\u0020(Week).":"\u4e0b\u4e00\u4e2a\u5c1a\u672a\u5f00\u59cb\u7684\u7ed3\u7b97\u671f\u6216\u66f4\u665a\u7684\u7ed3\u7b97\u671f\u3002\u6309\u5f53\u524d\u7c92\u5ea6\uff08\u5468\uff09\u5217\u51fa\u3002",
 "The\u0020next\u0020settlement\u0020peri\u006fd\u0020th\u0061t\u0020h\u0061s\u0020n\u006ft\u0020st\u0061rted,\u0020\u006fr\u0020l\u0061ter.\u0020Listed\u0020by\u0020the\u0020current\u0020peri\u006fd\u0020type\u0020({0}).":"\u4e0b\u4e00\u4e2a\u5c1a\u672a\u5f00\u59cb\u7684\u7ed3\u7b97\u671f\u6216\u66f4\u665a\u7684\u7ed3\u7b97\u671f\u3002\u6309\u5f53\u524d\u7ed3\u7b97\u671f\u7c7b\u578b\uff08{0}\uff09\u5217\u51fa\u3002",
+"The\u0020p\u0061ck\u0061ge\u0020checksum\u0020\u006ff\u0020this\u0020\u0061rchive\u0020is\u0020sh\u006fwn\u0020\u006fn\u0020this\u0020p\u0061ge\u0020\u006fnly\u0020\u0061nd\u0020c\u0061n\u0020be\u0020printed;\u0020it\u0020is\u0020n\u006ft\u0020written\u0020int\u006f\u0020the\u0020files\u0020\u006ff\u0020the\u0020\u0061rchive.":"\u672c\u4efd\u5b58\u6863\u5305\u7684\u6821\u9a8c\u503c\u53ea\u5728\u672c\u9875\u663e\u793a\uff0c\u53ef\u6253\u5370\uff0c\u4e0d\u5199\u8fdb\u5305\u5185\u6587\u4ef6\u3002",
 "The\u0020p\u0061ssw\u006frds\u0020d\u006f\u0020n\u006ft\u0020m\u0061tch.":"\u4e24\u6b21\u8f93\u5165\u7684\u5bc6\u7801\u4e0d\u4e00\u81f4\u3002",
 "The\u0020p\u0061yment\u0020registr\u0061ti\u006fn\u0020wind\u006fw\u0020h\u0061s\u0020p\u0061ssed.\u0020Ask\u0020the\u0020pl\u0061yer\u0020t\u006f\u0020gener\u0061te\u0020\u0061\u0020new\u0020cl\u0061iming\u0020c\u006fde.":"\u4ed8\u6b3e\u767b\u8bb0\u7a97\u53e3\u5df2\u8fc7\u3002\u8bf7\u73a9\u5bb6\u751f\u6210\u65b0\u7684\u5151\u5956\u7801\u3002",
 "The\u0020p\u0061yment\u0020registr\u0061ti\u006fn\u0020wind\u006fw\u0020h\u0061s\u0020p\u0061ssed.\u0020This\u0020verific\u0061ti\u006fn\u0020h\u0061s\u0020l\u0061psed.":"\u4ed8\u6b3e\u767b\u8bb0\u65f6\u9650\u5df2\u8fc7\uff0c\u672c\u6b21\u6821\u9a8c\u5931\u6548",
@@ -25503,6 +25520,7 @@ const ZH_DICT = {
 "Tr\u0061ns\u0061cti\u006fn\u0020ID":"\u4ea4\u6613 ID",
 "Tr\u0061ns\u0061cti\u006fn\u0020Ingesti\u006fn":"\u4ea4\u6613\u63a5\u5165",
 "Tr\u0061ns\u0061cti\u006fn\u0020Ingesti\u006fn\u0020l\u0061g\u0020{0}\u0020s\u0020(\u006fver\u0020{1}\u0020minutes)":"\u4ea4\u6613\u6444\u53d6\u5ef6\u8fdf {0} \u79d2\uff08\u8d85\u8fc7 {1} \u5206\u949f\uff09",
+"Tr\u0061ns\u0061cti\u006fn\u0020Ingesti\u006fn:\u0020d\u0061ily\u0020summ\u0061ry\u0020n\u006ft\u0020c\u006fmpleted\u0020by\u0020{0}":"\u4ea4\u6613\u63a5\u6536\uff1a\u6309\u5929\u6c47\u603b {0} \u524d\u672a\u5b8c\u6210",
 "Tr\u0061ns\u0061cti\u006fn\u0020M\u006fnit\u006fring":"\u4ea4\u6613\u76d1\u63a7",
 "Tr\u0061ns\u0061cti\u006fn\u0020M\u006fnit\u006fring\u0020Rep\u006frt":"\u4ea4\u6613\u76d1\u63a7\u62a5\u8868",
 "Tr\u0061ns\u0061cti\u006fn\u0020M\u006fnit\u006fring\u0020Rep\u006frts":"\u4ea4\u6613\u76d1\u63a7\u62a5\u8868",
@@ -25808,7 +25826,7 @@ const ZH_DICT = {
 "W\u0061llet\u0020\u00b7\u0020Net\u0020W\u0061llet\u0020P\u006fsiti\u006fn\u0020Mism\u0061tch":"\u94b1\u5305 \u00b7 \u51c0\u5934\u5bf8\u4e0d\u4e00\u81f4",
 "W\u0061llet\u0020\u00b7\u0020W\u0061llet\u0020C\u006fmpl\u0061ints\u0020And\u0020Disputes":"\u94b1\u5305 \u00b7 \u94b1\u5305\u6295\u8bc9\u4e0e\u4e89\u8bae\u6570",
 "W\u0061llet-rel\u0061ted\u0020\u006fnly:\u0020p\u0061yment\u0020c\u006fmpl\u0061ints\u0020newly\u0020registered\u0020in\u0020the\u0020peri\u006fd,\u0020plus\u0020newly\u0020registered\u0020disputes\u0020linked\u0020t\u006f\u0020\u0061\u0020dep\u006fsit,\u0020withdr\u0061w\u0061l\u0020\u006fr\u0020w\u0061llet\u0020\u0061djustment.\u0020Dr\u0061w\u0020\u0061nd\u0020cl\u0061im\u0020disputes\u0020\u0061re\u0020n\u006ft\u0020c\u006funted.":"\u4ec5\u9650\u94b1\u5305\u76f8\u5173\uff1a\u672c\u671f\u5185\u65b0\u767b\u8bb0\u7684\u652f\u4ed8\u6295\u8bc9\uff0c\u4ee5\u53ca\u65b0\u767b\u8bb0\u7684\u4e0e\u5145\u503c\u3001\u63d0\u73b0\u6216\u94b1\u5305\u8c03\u6574\u76f8\u5173\u7684\u4e89\u8bae\u3002\u5f00\u5956\u548c\u5151\u5956\u4e89\u8bae\u4e0d\u8ba1\u5165\u3002",
-"W\u0061reh\u006fuse\u0020St\u0061tus":"\u6570\u4ed3\u6cbb\u7406",
+"W\u0061reh\u006fuse\u0020St\u0061tus":"\u6570\u4ed3\u72b6\u6001",
 "W\u0061reh\u006fuse\u0020l\u006f\u0061d\u0020del\u0061yed":"\u4ed3\u5e93\u52a0\u8f7d\u5ef6\u8fdf",
 "W\u0061rning":"\u8b66\u544a",
 "W\u0061tch":"\u5173\u6ce8",
@@ -28309,6 +28327,69 @@ TICKS139.push(() => { (SEED.alerts || []).forEach(a => { if (al1225aType(a) !== 
   if (typeof adjParticipants === 'function') { const p0 = adjParticipants; adjParticipants = function (a) { if (!a || a.type !== 'Winning Wager Removal') return p0.apply(this, arguments); const d = drawById(a.drawId); if (!d || !d.rv) return p0.apply(this, arguments);
     const save = d.rv; try { d.rv = save.filter(v => !v.wwr1225a); return p0.apply(this, arguments); } finally { d.rv = save; } }; }
   if (typeof adjBody === 'function') { const b0 = adjBody; adjBody = function (a) { let h = b0.apply(this, arguments); if (a && a.type === 'Winning Wager Removal' && S.dtab === 'req') h += `<p class="tiny" id="wwrNote1225a">${esc(t(R1225A.wwrZh, R1225A.wwrEn))}</p>`; return h; }; }
+})();
+
+</script>
+<script>
+/* ===== p8zt_1229f.js ===== */
+/* =====================================================================
+ * p8zt_1229f.js  PRD 1.4.0.89 (C2-317..C2-324; C5-216..C5-219)
+ *  W1  6A.9.6 Warehouse Status: latest update, lag and daily summary per source; Not connected for a source without data.
+ *  W2  6A.8.2 alert Daily Report Summary Delay (Medium, Compliance + Case Manager); name and roles in p8_m4.js.
+ *  W3  6A.9.2 rule 5: Security Operations Metrics and the unreported AFASA and Fraud columns show No data (no sample figures).
+ *  W4  6A.9.7 rule 2: masked mobile number removed from the Players dictionary (p8z8_v14.js).
+ * ===================================================================== */
+'use strict';
+const R1229F = {"introZh": "\u5404\u7c7b\u6570\u636e\u7684\u6700\u8fd1\u66f4\u65b0\u65f6\u95f4\uff0c\u4ee5\u53ca\u6309\u5929\u6c47\u603b\u662f\u5426\u5b8c\u6210\u30021.4 \u7684\u6570\u4ed3\u5c31\u662f Core \u6570\u636e\u5e93\u91cc\u4f9b\u62a5\u8868\u7528\u7684\u7edf\u4e00\u6570\u636e\uff0c\u4e0d\u53e6\u5efa\u4e00\u5957\u3002", "introEn": "Latest update time of each kind of data, and whether the daily summary is complete. In this release the warehouse is the unified reporting data held in the Core database; there is no separate copy.", "simZh": "\u6a21\u62df\u6c47\u603b\u672a\u5b8c\u6210", "simEn": "Simulate late summary", "simDoneZh": "\u5df2\u6a21\u62df\uff1a\u6309\u5929\u6c47\u603b\u6ca1\u6709\u6309\u65f6\u5b8c\u6210\uff0c\u751f\u6210\u544a\u8b66 {id}\u3002", "simDoneEn": "Simulated: the daily summary was not completed on time. Alert {id} raised.", "time": "Daily summaries of the previous day: settlement, reconciliation and prize claims are completed before 02:00, all others before 06:00 (UTC+8). Security event summaries run every hour. Data of the current day is read directly from the Core database (lag target \u2264 5 minutes).", "late": "A daily summary that is not completed on time shows Delayed and raises the alert Daily Report Summary Delay (Medium). Late data triggers a new summary of the day it belongs to.", "nc": "A source that has no data yet shows Not connected; its lag stays empty and no alert is raised.", "min": "No raw KYC data, names, contact details or full addresses in any report, custom view or full extraction. Player data: Unique Player ID, age band, province, origin E-Channel, KYC status, account and exclusion status.", "cons": "Standard reports and custom views read the same data with the same field definitions.", "secZh": "\u8fd8\u6ca1\u6709\u63a5 SOAR\uff0c\u672c\u62a5\u8868\u663e\u793a\u300c\u65e0\u6570\u636e\u300d\u3002\u6bcf\u6708\u7684\u5b89\u5168\u8fd0\u8425\u62a5\u544a\u7531\u8fd0\u7ef4\u7ebf\u4e0b\u6574\u7406\u540e\u63d0\u4ea4 PCSO\u3002", "secEn": "SOAR is not connected yet, so this report shows No data. The monthly security operations report is prepared offline by operations and submitted to PCSO.", "afZh": "\u6e20\u9053\u8fd8\u6ca1\u6709\u4e0a\u62a5\u7684\u5217\u663e\u793a\u300c\u65e0\u6570\u636e\u300d\u3002\u4e8b\u4ef6\u62a5\u544a\u6570\u4e0e\u6b3a\u8bc8\u6848\u4ef6\u6570\u53d6\u81ea Core\u3002", "afEn": "Columns that E-Channels have not reported yet show No data. Incident reports and Fraud cases come from Core records."};
+const ND1229F = 'No data';
+/* W1 */
+SEED.warehouse = [
+  ['Transaction Ingestion', 'Near real-time', '2026-10-12 21:04:56', 4, '04:10'], ['Draw Results And Cascade', 'Near real-time', '2026-10-12 21:04:39', 21, '04:25'], ['Player Identity Federation', 'Near real-time', '2026-10-12 21:04:50', 10, '04:31'],
+  ['Health Monitoring', 'Near real-time', '2026-10-12 21:04:58', 2, '04:36'], ['Compliance And Cases', 'Near real-time', '2026-10-12 21:04:41', 19, '04:40'], ['Registry And Configuration Declarations', 'Near real-time', '2026-10-12 21:03:02', 118, '04:42'],
+  ['Settlement', 'Batch (daily)', '2026-10-12 01:42:00', null, '01:42'], ['Reconciliation', 'Batch (daily)', '2026-10-12 01:47:00', null, '01:47'], ['Prize Claim Summary', 'Batch (daily)', '2026-10-12 01:51:00', null, '01:51'],
+  ['Security Event Summary', 'Batch (hourly)', '', null, ''],
+].map(([src, mode, last, lag, sum]) => ({ id: src, src, mode, last, lag, sum: sum ? 'Completed ' + sum : '', status: last ? 'OK' : 'Not connected' }));
+whView = function () {
+  const nc = w => w.status === 'Not connected';
+  let h = pageH({ zh: '\u6570\u4ed3\u72b6\u6001', en: 'Warehouse Status' }, '6A.19.6', t(R1229F.introZh, R1229F.introEn), btn({ zh: R1229F.simZh, en: R1229F.simEn }, 'whDelay', '', { cls: 'sm', dev: true }));
+  h += table('whList', [{ h: 'Source', k: 'src' }, { h: 'Mode', k: 'mode' }, { h: 'Last Load', r: w => nc(w) ? '' : esc(w.last) }, { h: 'Lag', cls: 'num', r: w => nc(w) ? '' : w.lag == null ? '-' : fmtN(w.lag) + ' s' },
+    { h: 'Daily Summary', r: w => nc(w) ? '' : esc(w.sum || '-') }, { h: 'Status', r: w => badge(w.status, nc(w) ? 'warn' : undefined) }], SEED.warehouse, { nopage: true }) + demoTag();
+  h += card(t('\u53d6\u6570\u89c4\u5219', 'Data Rules'), dl([
+    [{ zh: '\u65f6\u6548', en: 'Timeliness' }, R1229F.time],
+    [{ zh: '\u5ef6\u8fdf\u4e0e\u665a\u5230\u6570\u636e', en: 'Delays And Late Data' }, R1229F.late],
+    [{ zh: '\u6ca1\u6709\u6570\u636e\u7684\u6765\u6e90', en: 'Sources Without Data' }, R1229F.nc],
+    [{ zh: '\u4fdd\u7559\u4e0e\u53ef\u91cd\u5efa', en: 'Retention' }, 'Full detail is kept for the contract term; any standard report can be rebuilt for any past period.'],
+    [{ zh: '\u6700\u5c0f\u5316\u4e0e\u9690\u79c1', en: 'Minimisation' }, R1229F.min],
+    [{ zh: '\u53e3\u5f84\u4e00\u81f4', en: 'Consistency' }, R1229F.cons],
+  ]));
+  return h;
+};
+/* W2 */
+(function whAlert1229f() {
+  const go = () => {
+    const w = SEED.warehouse[0]; w.sum = 'Not completed'; w.status = 'Delayed';
+    const a = M4.raiseAlert({ cat: 'Daily Report Summary Delay', sev: 'Medium', channel: 'Network', event: `${w.src}: daily summary not completed by 06:00`, src: 'DRS-' + w.src });
+    toast(t(R1229F.simDoneZh, R1229F.simDoneEn).replace('{id}', a.id), 'warn'); render();
+  };
+  const m = modById('reports'); if (m && m.acts) m.acts.whDelay = go; ACT.whDelay = go;
+})();
+/* W3 */
+(function noData1229f() {
+  const AF = ['ato', 'mule', 'scam', 'susp', 'dup', 'unauth', 'holds', 'holdAmt'];
+  const af = repById('afasa'); if (af && !af.cols.some(c => c[0] === 'inc')) af.cols.splice(af.cols.findIndex(c => c[0] === 'cases'), 0, ['inc', 'Incident Reports', 'num']);
+  const f0 = repFmt; repFmt = function (v, ty) { return v === ND1229F ? ND1229F : f0.apply(this, arguments); };
+  const blank = (rep, m) => { if (rep.id === 'secops') rep.cols.forEach(c => { m[c[0]] = ND1229F; }); if (rep.id === 'afasa') AF.forEach(k => { m[k] = ND1229F; }); return m; };
+  const g0 = repGroups; repGroups = function (rep) { const rows = g0.apply(this, arguments); if (!['secops', 'afasa'].includes(rep.id)) return rows; const inc = rep.id === 'afasa' ? afasaRows139() : [];
+    return rows.map(x => { blank(repById(rep.id) || rep, x.m); if (rep.id === 'afasa') x.m.inc = (inc.find(y => y.ch === x.key) || {}).inc || 0; return x; }); };
+  const n0 = repGen; repGen = function (rep) { const m = n0.apply(this, arguments); return rep.id === 'afasa' ? blank(rep, m) : m; };
+  const t0 = repTotals; repTotals = function (rep, rows) { const o = t0.apply(this, arguments); if (rep.id === 'afasa') AF.forEach(k => { o[k] = ND1229F; }); return o; };
+  const c0 = repChart; repChart = function (rep) { return rep.id === 'afasa' ? `<div class="empty" id="repNoTrend1229f">${ND1229F}</div>` : c0.apply(this, arguments); };
+  const v0 = repCatalogView; repCatalogView = function () {
+    let h = v0.apply(this, arguments); const id = (M5R.q || {}).rep; if (!['secops', 'afasa'].includes(id)) return h;
+    const note = `<p class="m5-note" id="repNoData1229f">${esc(id === 'secops' ? t(R1229F.secZh, R1229F.secEn) : t(R1229F.afZh, R1229F.afEn))}</p>`;
+    if (id === 'secops') h = h.replace(/<span class="tiny muted" id="repDemo139">[\s\S]*?<\/span>/, '');
+    const i = h.indexOf('id="repAsOf"'); const j = i < 0 ? -1 : h.indexOf('</div></div>', i); return j < 0 ? h + note : h.slice(0, j + 12) + note + h.slice(j + 12);
+  };
 })();
 
 </script>
