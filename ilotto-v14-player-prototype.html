@@ -6902,6 +6902,34 @@ function ptsRef1229g(){if(S.pts)S.pts.log.forEach(x=>{if(PTREF1229G[x.ref])x.ref
  const old=el.querySelector('[data-v1229g]');if(old)old.remove();
  el.insertAdjacentHTML('beforeend',`<div data-v1229g="1"><h4>Deposit result</h4><div class="row" style="gap:4px;flex-wrap:wrap"><button class="pb ${DEP1229G.next?'on':''}" id="v1229g_dep" onclick="A.depFail1229g()">Next deposit fails (Demo data)</button></div></div>`)}}
 render();
+
+/* ===== I-Lotto player, batch 1229k (PRD 1.4.0.94; C2-355, C2-356 / C5-235) =====
+   Loaded after p7zt_1229g.js and before p7zz_zh.js (build.sh). Wrappers only.
+   1  6B.6.2 rule 9: daily limit per player of a payment method, deposits and withdrawals counted apart, checked before PlaySafe.
+   2  6B.6.4 rule 11: the minimum is the larger of the wallet minimum and the minimum of the payment method.
+   Both method settings are empty by default (6C.12.12); the demo panel switches them on. */
+const PM1229K={cap:0,min:0};
+const capOf1229k=ch=>PM1229K.cap&&ch==='gcash'?2000:0;          /* Demo data */
+const wdMin1229k=k=>Math.max(100,PM1229K.min&&k==='bank'?500:0); /* Demo data */
+const pmName1229k=k=>k==='bank'?'Bank card':ACN[k][0];
+const depUsed1229k=ch=>S.tx.filter(x=>x.type==='deposit'&&x.st!=='fail'&&x.pm1229k===ch&&fdt(x.ms)===fdt(S.clock)).reduce((a,x)=>a+x.amt,0);
+function depCapMsg1229k(am,ch){const c=capOf1229k(ch);if(!c)return '';const left=c-depUsed1229k(ch);
+ if(left<depRange1202(ch).min)return `You have reached today's deposit limit for ${pmName1229k(ch)}. Please choose another channel.`;
+ return am>left?`You can deposit up to ${fm0(Math.floor(left))} more today with ${pmName1229k(ch)}.`:''}
+/* remember the method of a deposit row, so the day total can be counted per method */
+{const _a=addTx;addTx=function(ty){const r=_a.apply(this,arguments);if(ty==='deposit'&&S.tx[0]&&S.tx[0].type==='deposit'&&S.dep1229k)S.tx[0].pm1229k=S.dep1229k;return r}}
+{const _go=A.depGo;A.depGo=function(){const am=Math.floor(Number(String(S.p.amt||'').replace(/\D/g,''))||0),ch=depCh1202();
+ if(am&&chOk('dep',ch)&&!depBad1202()){const m=depCapMsg1229k(am,ch);if(m)return fCheck([['d_amt',m]])}
+ S.dep1229k=ch;return _go.apply(this,arguments)}}
+{const _w=A.wd1;A.wd1=function(){const a=S.accts[S.wd.dest==null?0:S.wd.dest]||S.accts[0],am=tr2(+V('w_amt'));
+ if(a&&am&&chOk('wd',a.k)&&!(S.wholeWd&&am!==Math.floor(am))&&am<wdMin1229k(a.k))return fCheck([['w_amt',`Minimum withdrawal is ${fm2(wdMin1229k(a.k))}.`]]);
+ return _w.apply(this,arguments)}}
+A.pm1229k=k=>{PM1229K[k]=PM1229K[k]?0:1;if(S.screen==='deposit'||S.screen==='withdraw')renderKeep();panel0()};
+{const _f=fresh;fresh=function(){_f.apply(this,arguments);PM1229K.cap=0;PM1229K.min=0;S.dep1229k=''}}
+{const _pe=panelExtra;panelExtra=function(){_pe.apply(this,arguments);const el=$('#panel');if(!el||S.pmode==='spec')return;
+ const old=el.querySelector('[data-v1229k]');if(old)old.remove();
+ el.insertAdjacentHTML('beforeend',`<div data-v1229k="1"><h4>Payment method limits</h4><div class="row" style="gap:4px;flex-wrap:wrap"><button class="pb ${PM1229K.cap?'on':''}" id="v1229k_cap" onclick="A.pm1229k('cap')">GCash daily limit ₱2,000 (Demo data)</button><button class="pb ${PM1229K.min?'on':''}" id="v1229k_min" onclick="A.pm1229k('min')">Bank minimum withdrawal ₱500 (Demo data)</button></div></div>`)}}
+render();
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
@@ -7867,6 +7895,9 @@ zhAdd({
 "Your deposit failed. No money was taken. Please try again.": "充值失败，没有扣款。请重试。",
 "Try again": "重试",
 "Deposit result": "充值结果",
+"Payment method limits": "支付方式限额",
+"GCash daily limit ₱2,000 (Demo data)": "GCash 单日上限 ₱2,000（演示数据）",
+"Bank minimum withdrawal ₱500 (Demo data)": "银行最低提现 ₱500（演示数据）",
 "Next deposit fails (Demo data)": "下一笔充值失败（演示数据）",
 "The next deposit fails at the payment provider": "下一笔充值将在支付机构失败",
 "Deposits succeed": "充值恢复成功",
@@ -9375,6 +9406,7 @@ zhRx(/^Withdrawal of (₱[\d,.]+) submitted · prize balance (₱[\d,.]+)$/,'已
 zhRx(/^Core: self-exclusion submitted on another channel, end date (\S+)/,'Core：其他渠道已提交自我排除，结束日期 $1');
 /* batch sup1221: 6B.9.2 submit confirmation and in-chat request line */
 zhRx(/^Request submitted\. Your case number is (\S+?)\.( Use the link in our SMS or email to check its progress\.)?$/,(m,n,k)=>'\u8bf7\u6c42\u5df2\u63d0\u4ea4\u3002\u60a8\u7684\u5de5\u5355\u53f7\u4e3a '+n+'\u3002'+(k?'\u8bf7\u901a\u8fc7\u77ed\u4fe1\u6216\u90ae\u4ef6\u4e2d\u7684\u94fe\u63a5\u67e5\u770b\u5904\u7406\u8fdb\u5ea6\u3002':''));
+zhRx(/^You can deposit up to (₱[\d,.]+) more today with (.+)\.$/,'今天用 $2 还可充值 $1。');zhRx(/^You have reached today's deposit limit for (.+)\. Please choose another channel\.$/,'$1 今日充值额度已用完，请换其他支付渠道。');zhRx(/^Minimum withdrawal is (₱[\d,.]+)\.$/,'最低提现 $1。');
 zhRx(/^Request (\d+) created$/,'工单 $1 已创建');
 
 {const _l=A.lang;A.lang=function(l){if(l!=='zh')zhOff();const r=_l.apply(this,arguments);if(S.lang==='zh')zhOn();return r}}

@@ -27325,7 +27325,7 @@ clean1218e();
 /* ===== p8zf_1222c.js ===== */
 /* =====================================================================
  * p8zf_1222c.js  PRD 1.4.0.56-1.4.0.58 follow-up (loaded last; wrappers only, earlier parts untouched)
- *  F1  6A.0.5 / 6A.4.16 rule 14 (C2-177): directive type `Winning Wager Removal Closed` (receipt only, object =
+ *  F1  6A.0.5 / 6A.4.16 rule 14 (C2-177): directive type `Winning Wager Removal Closed` (auto-executed within the channel execution limit since 1.4.0.93, object =
  *      adjustment ID). When a system-generated Winning Wager Removal is rejected, Core sends it to the channel of each
  *      removed ticket (no-reversal mark; the channel releases the prize it held for the ticket).
  *  F2  6A.10 audit (C2-177): actions are shown as English short phrases, never as codes. REMOVAL_CLOSED_NOTICE_<SUFFIX>
@@ -27361,7 +27361,7 @@ function auditLabel1222c(a) { const m = /^REMOVAL_CLOSED_NOTICE_([A-Z_]+)$/.exec
 (function fixAuditSeed1222c() { (SEED.audit || []).forEach(r => { const l = auditLabel1222c(r.action); if (l !== r.action) { r.code = r.action; r.action = l; } }); })();
 
 /* ---------- F1 directive type ---------- */
-if (typeof DIR_TYPES !== 'undefined' && !DIR_TYPES.some(x => x[0] === R1222C.dirType)) { DIR_TYPES.push([R1222C.dirType, '6A.7.5', 'Receipt only']); if (typeof DIR_MODE !== 'undefined') DIR_MODE[R1222C.dirType] = 'Receipt only'; }
+if (typeof DIR_TYPES !== 'undefined' && !DIR_TYPES.some(x => x[0] === R1222C.dirType)) { DIR_TYPES.push([R1222C.dirType, '6A.7.5', 'Auto-executed']); if (typeof DIR_MODE !== 'undefined') DIR_MODE[R1222C.dirType] = 'Auto-executed'; }
 
 /* ---------- helpers ---------- */
 function kdLines1222c(drawId, tx) {
@@ -27383,7 +27383,7 @@ function removalClosed1222c(a, o = {}) {
     const paid = o.paid != null ? o.paid : kdPaid1222c(tx); const upid = o.upid || kdUpid1222c(tx) || '-';
     const summary = `${a.id} \u00b7 No reversal \u00b7 release the prize held for ${tx}`;
     let dir;
-    if (o.seed) { dir = { id: o.dirId, channel: ch, type: R1222C.dirType, summary, reason: 'Winning Wager Removal rejected', by: 'System', authBy: '-', issuedAt: at, deadline: '-', ack: 'Executed', ackAt: at.replace(/:(\d\d)$/, (m, s) => ':' + String(Math.min(59, +s + 2)).padStart(2, '0')), retries: 0, ref: a.id, objv: a.id, demo: true }; SEED.directives.unshift(dir); }
+    if (o.seed) { dir = { id: o.dirId, channel: ch, type: R1222C.dirType, summary, reason: 'Winning Wager Removal rejected', by: 'System', authBy: '-', issuedAt: at, deadline: at.replace(/:(\d\d):(\d\d)$/, (m, a, b) => ':' + String(Math.min(59, +a + 5)).padStart(2, '0') + ':' + b), ack: 'Executed', ackAt: at.replace(/:(\d\d)$/, (m, s) => ':' + String(Math.min(59, +s + 2)).padStart(2, '0')), retries: 0, ref: a.id, objv: a.id, demo: true }; SEED.directives.unshift(dir); }
     else { dir = issueDirective({ channel: ch, type: R1222C.dirType, summary, reason: 'Winning Wager Removal rejected', by: 'System', ref: a.id }); dir.objv = a.id; }
     if (o.seed) SEED.audit.push({ id: 'AUD-' + o.audId, at, user: 'System', ip: '-', module: 'Result Adjustment', action: auditLabel1222c('REMOVAL_CLOSED_NOTICE_SENT'), code: 'REMOVAL_CLOSED_NOTICE_SENT', object: a.id, detail: `${ch} \u00b7 ${dir.id} \u00b7 ${tx}`, result: 'Success', demo: true });
     else audit('Result Adjustment', 'REMOVAL_CLOSED_NOTICE_SENT', a.id, `${ch} \u00b7 ${dir.id} \u00b7 ${tx}`);
