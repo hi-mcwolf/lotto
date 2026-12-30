@@ -4467,7 +4467,7 @@ MODULES.push({ id: 'tos', sec: '6A.12', menu: { zh: '服务条款', en: 'Terms o
   const sevB = s => s ? badge(s) : '-';
   function tl(rows) { if (!rows || !rows.length) return `<p class="muted">-</p>`; return `<div class="m4-tl">${rows.map(r => `<div><span class="nowrap tiny">${esc(r.at)}</span><b>${esc(r.act)}</b><span class="tiny">${esc(r.by || '')}</span>${r.note ? `<div class="tiny">${esc(r.note)}</div>` : ''}</div>`).join('')}</div>`; }
   function exportAsk(what, n, mod) {
-    ask({ title: H('导出', 'Export'), ok: H('导出', 'Export'), fields: [{ k: 'm_fmt', zh: '格式', en: 'Format', ctl: 'radio', req: true, def: 'CSV', opts: ['CSV', 'Excel', 'PDF'] }],
+    ask({ title: H('导出', 'Export'), ok: H('导出', 'Export'), fields: [{ k: 'm_fmt', zh: '格式', en: 'Format', ctl: 'radio', req: true, def: 'CSV', opts: /Report/.test(what) ? ['CSV', 'Excel', 'PDF'] : ['CSV'] }],
       onOk: v => { audit(mod, 'Export', what, `${n} rows · ${v.m_fmt || 'CSV'}`); toast(t(`文件已生成（${n} 行，${v.m_fmt || 'CSV'}），请到「我的报表」下载。`, `File generated (${n} rows, ${v.m_fmt || 'CSV'}). Download it from My Reports.`)); } });
   }
   function injectCss() {
@@ -10788,7 +10788,7 @@ function computedPool137(d, tr) { const a = tr && tr.alloc; if (a == null || a =
 /* =====================================================================
  * I. New pages
  * ===================================================================== */
-const exp137 = (what, n, mod) => ask({ title: E137('Export'), ok: E137('Export'), fields: [{ k: 'm_fmt', zh: 'Format', en: 'Format', ctl: 'radio', req: true, def: 'CSV', opts: ['CSV', 'Excel', 'PDF'] }], onOk: v => { audit(mod, 'Export', what, `${n} rows · ${v.m_fmt || 'CSV'}`); toast(`Exported ${n} rows (${v.m_fmt || 'CSV'}).`); } });
+const exp137 = (what, n, mod) => ask({ title: E137('Export'), ok: E137('Export'), fields: [{ k: 'm_fmt', zh: 'Format', en: 'Format', ctl: 'radio', req: true, def: 'CSV', opts: /Report/.test(what) ? ['CSV', 'Excel', 'PDF'] : ['CSV'] }], onOk: v => { audit(mod, 'Export', what, `${n} rows · ${v.m_fmt || 'CSV'}`); toast(`Exported ${n} rows (${v.m_fmt || 'CSV'}).`); } });
 /* ---- 6A.1.4 Change and maintenance requests ---- */
 const CMR_TYPES = ['Release', 'Configuration Change', 'Capacity Expansion', 'Database Intervention', 'Planned Maintenance', 'Emergency Intervention', 'Privileged Access Session'];
 SEED.cmr137 = [
@@ -18200,7 +18200,7 @@ ACT.rir14Reg = () => { const cands = permExcl14();
 /* ---------- H. Transactions & claims ---------- */
 function sfView14() {
   const m = modById('tx'); const chF = fv('sf14', 'ch', 'All'); const rows = (SEED.sfPeriods || []).filter(s => chF === 'All' || s.channel === chF);
-  let h = pageH14(E14('Store-and-Forward Periods'), '6A.6.5', 'Read only: start and end of each channel outage stored and reported after recovery, with counts.', (hasRole('finrep') || hasRole('fin')) ? btn(E14('Export'), 'sf14Exp', '', { cls: 'sm' }) : '') + subTabs(m);
+  let h = pageH14(E14('Store-and-Forward Periods'), '6A.6.5', 'Read only: start and end of each channel outage stored and reported after recovery, with counts.', '') + subTabs(m);
   h += filterBar('sf14', [{ k: 'ch', zh: 'Channel', en: 'Channel', type: 'select', def: 'All', opts: ['All'].concat(SEED.channels.map(c => c.code)) }]);
   h += table('sf14', [{ h: 'Channel', k: 'channel' }, { h: 'Start / End', cls: 'nowrap', r: s => `${esc(s.start)} / ${esc(s.end || '-')}` }, { h: 'Source', r: s => esc(s.source || 'Declared') }, { h: 'Duration', r: s => Math.round((dt(s.end) - dt(s.start)) / 60e3) + ' min' }, { h: 'Queued / Reported', r: s => `${fmtN(s.queued)} / ${fmtN(s.reported)}` },
     { h: 'Affected Draws', r: s => (s.draws || []).map(d => `<span class="mono">${esc(d)}</span>`).join('<br>') }, { h: 'Past Cut-off Priority', r: s => esc(s.crossCut ? 'Completed' : '-') }, { h: 'Sealed Wager Summary Check', r: s => badge(s.check) }], rows.map((s, i) => Object.assign({ id: 'sf' + i }, s)), { nopage: true, empty: E14('No store-and-forward periods found.') });
@@ -18208,7 +18208,6 @@ function sfView14() {
 }
 ACT.hold14Sim = () => { const ds = z4cmpDraws().filter(d => !['Discrepancy'].includes(z4cmp(d).st)).slice(0, 20);
   ask({ title: E14('Simulate SAS discrepancy'), ok: E14('Next'), fields: [{ k: 'm_d14', zh: 'Draw ID', en: 'Draw ID', ctl: 'select', req: true, opts: [['', '-']].concat(ds.map(d => d.id)) }], validate: v => !v.m_d14 ? { m_d14: 'Select a draw.' } : {}, onOk: v => { setTimeout(() => ACT.z4CmpSim(v.m_d14 + '|diff'), 0); } }); };
-ACT.sf14Exp = () => { audit('Transactions', 'Export', 'Store-and-Forward Periods'); toast('File generated. Download it from My Reports.'); };
 function holdsView14() {
   const m = modById('claims');
   let h = pageH14(E14('Prize Payment Holds'), '6A.6.10', 'A SAS\u2013Core discrepancy opens a case and holds the affected prize tiers; held prizes are not paid until a Senior Authorizer releases the hold.', typeof z4canHold === 'function' && z4canHold() ? btn(E14('Apply Hold'), 'z4HoldApply', '', { cls: 'primary', id: 'btnApplyHold1204' }) : '') + subTabs(m);
