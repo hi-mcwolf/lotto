@@ -4468,7 +4468,7 @@ MODULES.push({ id: 'tos', sec: '6A.12', menu: { zh: '服务条款', en: 'Terms o
   function tl(rows) { if (!rows || !rows.length) return `<p class="muted">-</p>`; return `<div class="m4-tl">${rows.map(r => `<div><span class="nowrap tiny">${esc(r.at)}</span><b>${esc(r.act)}</b><span class="tiny">${esc(r.by || '')}</span>${r.note ? `<div class="tiny">${esc(r.note)}</div>` : ''}</div>`).join('')}</div>`; }
   function exportAsk(what, n, mod) {
     ask({ title: H('导出', 'Export'), ok: H('导出', 'Export'), fields: [{ k: 'm_fmt', zh: '格式', en: 'Format', ctl: 'radio', req: true, def: 'CSV', opts: ['CSV', 'Excel', 'PDF'] }],
-      onOk: v => { audit(mod, 'Export', what, `${n} rows · ${v.m_fmt || 'CSV'}`); toast(t(`已导出 ${n} 行（${v.m_fmt || 'CSV'}）`, `Exported ${n} rows (${v.m_fmt || 'CSV'}).`)); } });
+      onOk: v => { audit(mod, 'Export', what, `${n} rows · ${v.m_fmt || 'CSV'}`); toast(t(`文件已生成（${n} 行，${v.m_fmt || 'CSV'}），请到「我的报表」下载。`, `File generated (${n} rows, ${v.m_fmt || 'CSV'}). Download it from My Reports.`)); } });
   }
   function injectCss() {
     const st = document.createElement('style');
@@ -16659,8 +16659,8 @@ ACT.sas6Rec = () => ask({ title: E6('Record SAS Outage'), ok: E6('Save'), fields
   onOk: v => { const from = normDT(v.m_from); SEED.sasAvail1204.events.push({ id: nid('SLA'), from, to: fmtDT(dt(from) + v.m_min * 60e3), min: +v.m_min, attr: v.m_attr, status: 'Pending', by: me() }); audit('Service Levels', 'SAS outage recorded', from, `${v.m_min} min`); toast('SAS outage recorded.'); } });
 (function sla1204() {
   const m = modById('sla'); if (!m) return; const svR = rolesOf('Service Levels');
-  [['capacity', 'Capacity'], ['penalties', 'Penalties']].forEach(([id, en], k) => { if (!m.subs.some(s => s.id === id)) m.subs.splice(1 + k, 0, { id, zh: en, en, roles: id === 'penalties' ? svR.filter(r => !(typeof PRIV_IDS_137 !== 'undefined' ? PRIV_IDS_137 : []).includes(r)) : svR }); });
-  const v0 = m.view; m.view = () => { if (S.sub === 'capacity') return subTabs(m) + slaCap6(); if (S.sub === 'penalties') return subTabs(m) + slaPen6(); let h = v0(); if (!S.sub || S.sub === 'core') h += sasAvail6(); return h; };
+  [['capacity', 'Capacity']].forEach(([id, en], k) => { if (!m.subs.some(s => s.id === id)) m.subs.splice(1 + k, 0, { id, zh: en, en, roles: id === 'penalties' ? svR.filter(r => !(typeof PRIV_IDS_137 !== 'undefined' ? PRIV_IDS_137 : []).includes(r)) : svR }); });
+  const v0 = m.view; m.view = () => { if (S.sub === 'capacity') return subTabs(m) + slaCap6(); let h = v0(); if (!S.sub || S.sub === 'core') h += sasAvail6(); return h; };
   /* SLA parameters: DDoS three declared values, mitigation activation time, Core Capacity Baseline */
   const rows = SEED.slaPar.rows; const i = rows.findIndex(r => r.id === 'ddos'); const add = [
     { id: 'ddosBw', en: 'Declared Mitigation Capacity \u2013 Bandwidth', val: '10', unit: 'Tbps', src: 'Tech Spec 2.7.3.11, 2.12.1.3', min: 10 }, { id: 'ddosPr', en: 'Declared Mitigation Capacity \u2013 Packet Rate', val: '5', unit: 'Bpps', src: 'Tech Spec 2.7.3.11', min: 5 },
@@ -16773,8 +16773,6 @@ const KEYACT6 = [['Request Commercial Operation (all readiness checks Ready)', '
   ['Approve SAS Result (result version v1)', '6A.6.5', 'Draw Results \u00b7 E (Senior Authorizer only; not the importer)', 'Senior Authorizer (not the importer)'],
   ['Capacity charge: register chargeable expansion, formula version, statement issue and correction, payment, payout', '6A.13.9, 6A.13.3', 'Settlement \u00b7 C', 'Finance/Reporting; PCSO Finance'],
   ['Approve / reject chargeable expansion, capacity charge formula, statement issue and correction', '6A.13.9', 'Settlement \u00b7 A (not the submitter)', 'Senior Authorizer'],
-  ['Monthly Service Fee, other penalty lines and cap exceptions, monthly penalty statement, settlement', '6A.15.7', 'Service Levels \u00b7 E (SLA Penalties)', 'Finance/Reporting; PCSO Finance'],
-  ['Approve Monthly Service Fee version, cap exceptions and the monthly penalty statement', '6A.15.7', 'Service Levels \u00b7 A (not the submitter)', 'Senior Authorizer'],
   ['View SAS Replication Status', '6A.1.5', 'Change Requests \u00b7 V', 'Privilege-Based administrators (this tab only); PCSO roles with Change Requests \u00b7 V'],
   ['View SAS Comparisons and Prize Payment Holds', '6A.1.5', 'Change Requests \u00b7 V, Settlement \u00b7 V or Draw Results \u00b7 E', 'Senior Authorizer, Network Operations, Game Operations, Finance/Reporting, PCSO Finance, Case Manager, Auditor, SOC Read Only, CCC Duty Read Only'],
   ['Apply Hold / Change Scope', '6A.1.5, 6A.2.6', 'Channel Control \u00b7 A (Senior Authorizer only)', 'Senior Authorizer'],
@@ -18052,9 +18050,9 @@ function myAlertView14() {
 Object.assign(ACT, {
   ma14Tab: id => { S.q.maTab = id; render(); },
   ma14Open: id => { const r = maSources14().find(x => x.id === id); if (!r) return; if (r.status === 'Withdrawn' && r.by !== me()) { toast(MA14.wd, 'warn'); return; } if (S.q.maTab !== 'mine' && !/Pending|Awaiting/.test(r.status)) { toast(MA14.decided(r.decided || '-'), 'warn'); return; } const ok = r.open(); },
-  ma14Exp: () => { audit('Dashboard', 'Export', 'My Approvals', `${maRows14(S.q.maTab || 'await').length} rows`); toast('Exported.'); },
+  ma14Exp: () => { audit('Dashboard', 'Export', 'My Approvals', `${maRows14(S.q.maTab || 'await').length} rows`); toast('File generated. Download it from My Reports.'); },
   mal14Ack: id => { const a = SEED.alerts.find(x => x.id === id); if (!a) return; if (a.status === 'Closed') { toast('This alert is already closed.', 'warn'); return; } a.status = 'Acknowledged'; a.ackBy = me(); a.ackAt = nowS(true); audit('Health Monitoring', 'Alert acknowledged', id, 'My Alerts'); toast('Alert acknowledged.'); render(); },
-  mal14Exp: () => { audit('Health Monitoring', 'Export', 'My Alerts'); toast('Exported.'); },
+  mal14Exp: () => { audit('Health Monitoring', 'Export', 'My Alerts'); toast('File generated. Download it from My Reports.'); },
 });
 MODULES.push({ id: 'myappr', sec: '6A.1.2', menu: { zh: 'My Approvals', en: 'My Approvals', group: 'portal' }, title: E14('My Approvals'), roles: null, view: myApprView14, badge: () => S.user ? maRows14('await').length : 0 });
 MODULES.push({ id: 'myalerts', sec: '6A.1.3', menu: { zh: 'My Alerts', en: 'My Alerts', group: 'portal' }, title: E14('My Alerts'), roles: null, view: myAlertView14, badge: () => S.user ? (SEED.alerts || []).filter(a => a.status === 'Open' && (typeof alertPushed === 'function' ? alertPushed(a) : false)).length : 0 });
@@ -18082,7 +18080,7 @@ function suspView14() {
   h += `<p class="tiny" id="shTot14">Total by reason: ${Object.entries(tot).map(([k, v]) => `${esc(k)} ${Math.floor(v / 1440)} d ${pad(Math.floor(v % 1440 / 60), 2)}:${pad(v % 60, 2)}`).join(' · ') || '-'} ${D14()}</p>`;
   return `<div data-v14="1">${h}</div>`;
 }
-ACT.sh14Exp = () => { audit('Channel Control', 'Export', 'Suspension History', `${suspRows14().length} rows`); toast('Exported.'); };
+ACT.sh14Exp = () => { audit('Channel Control', 'Export', 'Suspension History', `${suspRows14().length} rows`); toast('File generated. Download it from My Reports.'); };
 /* channel detail: Profile carries the read-only Integration Credentials list; Wind-down tab only while winding down */
 const CRED_T14 = { Rotate: 'Credential Rotation', Revoke: 'Credential Revocation', Restrict: 'Credential Restriction' };
 function credPend14(c) { const o = (SEED.credReqs139 || []).find(r => r.cred === c.id && r.status === 'Pending Approval'); if (o) return { type: o.action === 'Revoke' ? 'Credential Revocation' : o.action === 'Restrict' ? 'Credential Restriction' : 'Credential Rotation', id: o.id };
@@ -18210,7 +18208,7 @@ function sfView14() {
 }
 ACT.hold14Sim = () => { const ds = z4cmpDraws().filter(d => !['Discrepancy'].includes(z4cmp(d).st)).slice(0, 20);
   ask({ title: E14('Simulate SAS discrepancy'), ok: E14('Next'), fields: [{ k: 'm_d14', zh: 'Draw ID', en: 'Draw ID', ctl: 'select', req: true, opts: [['', '-']].concat(ds.map(d => d.id)) }], validate: v => !v.m_d14 ? { m_d14: 'Select a draw.' } : {}, onOk: v => { setTimeout(() => ACT.z4CmpSim(v.m_d14 + '|diff'), 0); } }); };
-ACT.sf14Exp = () => { audit('Transactions', 'Export', 'Store-and-Forward Periods'); toast('Exported.'); };
+ACT.sf14Exp = () => { audit('Transactions', 'Export', 'Store-and-Forward Periods'); toast('File generated. Download it from My Reports.'); };
 function holdsView14() {
   const m = modById('claims');
   let h = pageH14(E14('Prize Payment Holds'), '6A.6.10', 'A SAS\u2013Core discrepancy opens a case and holds the affected prize tiers; held prizes are not paid until a Senior Authorizer releases the hold.', typeof z4canHold === 'function' && z4canHold() ? btn(E14('Apply Hold'), 'z4HoldApply', '', { cls: 'primary', id: 'btnApplyHold1204' }) : '') + subTabs(m);
@@ -18358,7 +18356,7 @@ function npcDue14(x) { return dt(x.aware) + SEED.npc14.hours * 3600e3; }
 /* ---------- K. Audit & reports: My Reports + Data Extraction menu ---------- */
 SEED.myRep14 = [
   { id: 'MR-1', owner: 'fin.a', file: 'Sales and Revenue 2026-09.xlsx', type: 'Report Export', src: 'Report Catalog', at: '2026-10-01 06:02', exp: '2026-10-08 06:02', rows: 1240, sha: '9f2c\u2026e41a', demo: true },
-  { id: 'MR-2', owner: 'fin.a', file: 'Weekly settlement pack ILT.pdf', type: 'Scheduled Delivery', src: 'Scheduled Distribution', at: '2026-10-12 06:01', exp: '2026-10-19 06:01', rows: 0, sha: '1ab0\u20267c22', demo: true },
+  { id: 'MR-2', owner: 'fin.a', file: 'Weekly settlement pack.pdf', type: 'Scheduled Delivery', src: 'Scheduled Distribution', at: '2026-10-12 06:01', exp: '2026-10-19 06:01', rows: 0, sha: '1ab0\u20267c22', demo: true },
   { id: 'MR-3', owner: 'fin.a', file: 'DX-20261010-0001 (4 files)', type: 'Full Extraction', src: 'Data Extraction', at: '2026-10-10 22:40', exp: '2026-10-17 22:40', rows: 0, sha: '77de\u2026a913', demo: true },
 ];
 function myRepView14() {
@@ -18366,8 +18364,8 @@ function myRepView14() {
   const st = x => x.removed ? 'Removed' : S.now > dt(x.exp) ? 'Expired' : 'Available';
   const gen = (SEED.myReports || []).filter(x => x.by === me()).map(x => ({ id: x.id, owner: me(), file: x.file, type: 'Report Export', src: 'Report Catalog', at: x.at, exp: x.until, rows: 0, sha: '-', gen: true }));
   const rows = gen.concat(SEED.myRep14).filter(x => x.owner === me() && !x.removed && (tF === 'All' || x.type === tF) && (sF === 'All' || st(x) === sF));
-  let h = pageH14(E14('My Reports'), '6A.9.1', 'Files you generated or received: report exports, scheduled deliveries, audit exports, integrity reports, extractions, migration packages and the data dictionary.', '') + subTabs(m);
-  h += filterBar('mr14', [{ k: 'type', zh: 'Type', en: 'Type', type: 'select', def: 'All', opts: ['All', 'Report Export', 'Scheduled Delivery', 'Audit Export', 'Integrity Report', 'Full Extraction', 'Migration Package', 'Data Dictionary'] }, { k: 'st', zh: 'Status', en: 'Status', type: 'select', def: 'Available', opts: ['All', 'Available', 'Expired'] }]);
+  let h = pageH14(E14('My Reports'), '6A.9.1', 'Files you generated or received: report exports, list exports, scheduled deliveries, audit exports, integrity reports, extractions, migration packages and the data dictionary.', '') + subTabs(m);
+  h += filterBar('mr14', [{ k: 'type', zh: 'Type', en: 'Type', type: 'select', def: 'All', opts: ['All', 'Report Export', 'List Export', 'Scheduled Delivery', 'Audit Export', 'Integrity Report', 'Full Extraction', 'Migration Package', 'Data Dictionary'] }, { k: 'st', zh: 'Status', en: 'Status', type: 'select', def: 'Available', opts: ['All', 'Available', 'Expired'] }]);
   h += table('mr14', [{ h: 'File', k: 'file' }, { h: 'Type', k: 'type' }, { h: 'Source', k: 'src' }, { h: 'Created At', k: 'at' }, { h: 'Expires At', k: 'exp' }, { h: 'Status', r: x => badge(st(x)) }, { h: 'SHA-256', r: x => `<span class="mono">${esc(x.sha)}</span>` }, { h: 'Rows', r: x => x.rows ? fmtN(x.rows) : '-' },
     { h: '', r: x => btn(E14('Download'), 'mr14Dl', x.id, { cls: 'sm', id: 'mr14Dl_' + x.id }) + ' ' + btn(E14('Manifest'), 'mr14Man', x.id, { cls: 'sm' }) + ' ' + btn(E14('Remove'), 'mr14Rm', x.id, { cls: 'sm' }) }], rows, { empty: E14('No files.') });
   return `<div data-v14="1">${h + D14()}</div>`;
@@ -18378,7 +18376,7 @@ Object.assign(ACT, {
   mr14Rm: id => { const x = SEED.myRep14.find(y => y.id === id) || (SEED.myReports || []).find(y => y.id === id); x.removed = true; audit('Reports', 'Removed from My Reports', x.file); toast('Removed from your list. The audit record is kept.'); render(); },
 });
 /* every export toast also lands in My Reports */
-(function exportToMy14() { const a0 = audit; audit = function (mod, action, obj, detail, res) { const r = a0.apply(this, arguments); try { if (S.user && /^Export|Download started/i.test(String(action)) && !/My Reports|Download/.test(String(obj || '')) && action !== 'Download') SEED.myRep14.unshift({ id: 'MR-' + (SEED.myRep14.length + 1), owner: S.user.id, file: `${obj || mod} \u00b7 ${fmtDT(S.now)}`, type: 'Report Export', src: mod, at: nowS(), exp: fmtDT(S.now + 7 * 864e5), rows: 0, sha: hexOf ? hexOf(String(S.now) + obj, 4) + '\u2026' + hexOf(obj + 'x', 4) : '-' }); } catch (e) { /* demo */ } return r; }; })();
+(function exportToMy14() { const a0 = audit; audit = function (mod, action, obj, detail, res) { const r = a0.apply(this, arguments); try { if (S.user && /^Export|Download started/i.test(String(action)) && !/My Reports|Download/.test(String(obj || '')) && action !== 'Download') SEED.myRep14.unshift({ id: 'MR-' + (SEED.myRep14.length + 1), owner: S.user.id, file: `${obj || mod} \u00b7 ${fmtDT(S.now)}`, type: /^Audit/.test(mod) ? 'Audit Export' : /^Reports/.test(mod) ? 'Report Export' : 'List Export', src: mod, at: nowS(), exp: fmtDT(S.now + 7 * 864e5), rows: 0, sha: hexOf ? hexOf(String(S.now) + obj, 4) + '\u2026' + hexOf(obj + 'x', 4) : '-' }); } catch (e) { /* demo */ } return r; }; })();
 SEED.cdr14 = [{ id: 'DIR-20261012-000081', ch: 'ILT', content: 'Player wallet ledger, 2026-09', src: 'Data Extraction', due: '2026-10-20 17:00', receipt: 'Received', del: 'Delivered', delAt: '2026-10-12 15:02', files: 'wallet_ledger_2026-09.csv \u00b7 SHA-256 Verified', demo: true }];
 function cdrRows14() { const fromDirs = (SEED.directives || []).filter(d => /Data Submission|Report Submission|Data \/ Report/.test(d.type)).map(d => ({ id: d.id, ch: d.channel, content: d.summary, src: d.src14 || 'Compliance', due: d.deadline || '-', receipt: d.ack ? 'Received' : 'Awaiting', del: d.ack ? 'Delivered' : 'Not Delivered', delAt: d.ackAt || '-', files: '-' })); return SEED.cdr14.concat(fromDirs.filter(x => !SEED.cdr14.some(y => y.id === x.id))); }
 function dataExtView14() {
@@ -21548,11 +21546,13 @@ const ZH_DICT = {
 "File\u0020Checksum":"\u9644\u4ef6\u6821\u9a8c\u548c",
 "File\u0020List":"\u9644\u4ef6\u5217\u8868",
 "File\u0020Tr\u0061nsfer":"\u6587\u4ef6\u4f20\u8f93",
+"File\u0020gener\u0061ted.\u0020D\u006fwnl\u006f\u0061d\u0020it\u0020fr\u006fm\u0020My\u0020Rep\u006frts.":"\u6587\u4ef6\u5df2\u751f\u6210\uff0c\u8bf7\u5230\u300c\u6211\u7684\u62a5\u8868\u300d\u4e0b\u8f7d\u3002",
 "File\u0020list:\u0020n\u0061me,\u0020d\u0061t\u0061\u0020d\u006fm\u0061in,\u0020r\u006fws,\u0020{0},\u0020d\u0061t\u0061\u0020\u0061s\u0020\u006ff,\u0020d\u0061t\u0061\u0020dicti\u006fn\u0061ry\u0020versi\u006fn":"\u6587\u4ef6\u5217\u8868\uff1a\u540d\u79f0\u3001\u6570\u636e\u57df\u3001\u884c\u6570\u3001{0}\u3001\u6570\u636e\u622a\u81f3\u65f6\u95f4\u3001\u6570\u636e\u5b57\u5178\u7248\u672c",
 "File\u0020must\u0020be\u0020PDF,\u0020JPG\u0020\u006fr\u0020PNG\u0020\u0061nd\u0020up\u0020t\u006f\u0020{0}\u0020MB.":"\u9644\u4ef6\u5fc5\u987b\u4e3a PDF\u3001JPG \u6216 PNG\uff0c\u4e14\u4e0d\u8d85\u8fc7 {0} MB\u3002",
 "File\u0020n\u0061me\u0020(dem\u006f)":"\u6587\u4ef6\u540d\uff08\u6f14\u793a\uff09",
 "Files":"\u6587\u4ef6\u6e05\u5355",
 "Files\u0020must\u0020be\u0020PDF,\u0020JPG\u0020\u006fr\u0020PNG\u0020\u0061nd\u0020up\u0020t\u006f\u0020{0}\u0020MB\u0020e\u0061ch.":"\u6587\u4ef6\u5fc5\u987b\u4e3a PDF\u3001JPG \u6216 PNG\uff0c\u6bcf\u4e2a\u4e0d\u8d85\u8fc7 {0} MB\u3002",
+"Files\u0020y\u006fu\u0020gener\u0061ted\u0020\u006fr\u0020received:\u0020rep\u006frt\u0020exp\u006frts,\u0020list\u0020exp\u006frts,\u0020scheduled\u0020deliveries,\u0020\u0061udit\u0020exp\u006frts,\u0020integrity\u0020rep\u006frts,\u0020extr\u0061cti\u006fns,\u0020migr\u0061ti\u006fn\u0020p\u0061ck\u0061ges\u0020\u0061nd\u0020the\u0020d\u0061t\u0061\u0020dicti\u006fn\u0061ry.":"\u672c\u4eba\u751f\u6210\u6216\u6536\u5230\u7684\u6587\u4ef6\uff1a\u62a5\u8868\u5bfc\u51fa\u3001\u5217\u8868\u9875\u5bfc\u51fa\u3001\u5b9a\u65f6\u5206\u53d1\u6295\u9012\u3001\u5ba1\u8ba1\u5bfc\u51fa\u3001\u5b8c\u6574\u6027\u6821\u9a8c\u62a5\u544a\u3001\u5168\u91cf\u63d0\u53d6\u3001\u8fc1\u79fb\u6570\u636e\u5305\u548c\u6570\u636e\u5b57\u5178\u3002",
 "Files\u0020y\u006fu\u0020gener\u0061ted\u0020\u006fr\u0020received:\u0020rep\u006frt\u0020exp\u006frts,\u0020scheduled\u0020deliveries,\u0020\u0061udit\u0020exp\u006frts,\u0020integrity\u0020rep\u006frts,\u0020extr\u0061cti\u006fns,\u0020migr\u0061ti\u006fn\u0020p\u0061ck\u0061ges\u0020\u0061nd\u0020the\u0020d\u0061t\u0061\u0020dicti\u006fn\u0061ry.":"\u60a8\u751f\u6210\u6216\u63a5\u6536\u7684\u6587\u4ef6\uff1a\u62a5\u8868\u5bfc\u51fa\u3001\u5df2\u6392\u671f\u6295\u9012\u3001\u5ba1\u8ba1\u5bfc\u51fa\u3001\u5b8c\u6574\u6027\u62a5\u544a\u3001\u63d0\u53d6\u3001\u8fc1\u79fb\u5305\u548c\u6570\u636e\u5b57\u5178\u3002",
 "Filipin\u006f":"\u83f2\u5f8b\u5bbe\u8bed",
 "Fill\u0020\u0061\u0020dem\u006f\u0020\u0061cc\u006funt\u2026":"\u4e00\u952e\u586b\u5165\u6f14\u793a\u8d26\u53f7\u2026",
@@ -22170,6 +22170,7 @@ const ZH_DICT = {
 "Linked\u0020rec\u006frds\u0020\u0061re\u0020still\u0020\u006fpen.":"\u5173\u8054\u5bf9\u8c61\u4ecd\u672a\u5173\u95ed\u3002",
 "Links\u0020must\u0020st\u0061rt\u0020with\u0020https://.":"\u94fe\u63a5\u5fc5\u987b\u4ee5 https:// \u5f00\u5934\u3002",
 "List":"\u5217\u8868",
+"List\u0020Exp\u006frt":"\u5217\u8868\u9875\u5bfc\u51fa",
 "Live\u0020stre\u0061m\u0020\u006fr\u0020rec\u006frding.\u0020C\u006fre\u0020st\u006fres\u0020the\u0020link\u0020\u006fnly.":"\u76f4\u64ad\u6216\u5f55\u50cf\u3002Core \u4ec5\u5b58\u50a8\u94fe\u63a5\u3002",
 "Live\u0020view":"\u5b9e\u65f6\u89c6\u56fe",
 "L\u006f\u0061d\u0020dem\u006f\u0020Pl\u0061yS\u0061fe\u0020p\u006flicy\u0020b\u0061ses":"\u8f7d\u5165\u6f14\u793a\u653f\u7b56\u4f9d\u636e",

@@ -6930,6 +6930,13 @@ A.pm1229k=k=>{PM1229K[k]=PM1229K[k]?0:1;if(S.screen==='deposit'||S.screen==='wit
  const old=el.querySelector('[data-v1229k]');if(old)old.remove();
  el.insertAdjacentHTML('beforeend',`<div data-v1229k="1"><h4>Payment method limits</h4><div class="row" style="gap:4px;flex-wrap:wrap"><button class="pb ${PM1229K.cap?'on':''}" id="v1229k_cap" onclick="A.pm1229k('cap')">GCash daily limit ₱2,000 (Demo data)</button><button class="pb ${PM1229K.min?'on':''}" id="v1229k_min" onclick="A.pm1229k('min')">Bank minimum withdrawal ₱500 (Demo data)</button></div></div>`)}}
 render();
+/* ===== p7zv_1230i.js  PRD 1.4.0.105 (C2-397, C5-260): outlets without location or nearby sorting (6B.2.5) =====
+   Older parts stay unchanged. Also: region change is ignored when the value is the same (a redraw fires onchange again). */
+{const _h=SC.outlets.html;SC.outlets.html=function(){S.ol.near=false;S.ol.perm=null;const d=document.createElement('div');d.innerHTML=_h.apply(this,arguments);
+ const n=d.querySelector('#ol_near');if(n)n.closest('label').remove();const m=d.querySelector('svg circle[fill="#22d3ee"]');if(m)m.remove();return d.innerHTML}}
+A.olReg=v=>{v=v||'';if((S.ol.reg||'')===v)return;S.ol.reg=v;renderKeep()};
+delete A.olNear;delete A.olLoc;
+render();
 /* ===== I-Lotto player, Chinese display mode (DEV switch 中文) =====
    Loaded last (after p7ze_1214a.js, before p8_tail.html). Display-time only: English mode is not touched.
    Later part files write English-only copy; in Chinese mode this part translates every visible text node,
