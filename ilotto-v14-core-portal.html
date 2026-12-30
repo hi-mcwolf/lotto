@@ -3789,7 +3789,7 @@ function c2ackSim(dirIds) { (dirIds || []).forEach(id => { const d = c2dir(id); 
 function c2mark(b) { return b ? '<span class="green">✓</span>' : '<span class="red">✗</span>'; }
 function c2comp(c) { return c ? `Name ${c2mark(c[0])} · Birthdate ${c2mark(c[1])} · ID Hash ${c2mark(c[2])}` : '-'; }
 function c2link(act, a, label, cls = 'mono') { return `<button class="btn link ${cls}" data-act="${act}" data-a="${esc(a)}">${esc(label)}</button>`; }
-function c2export(mod, obj, n) { audit(mod, 'Export', obj, `${n} records`); toast(t(`已导出 ${n} 条记录`, `Exported ${n} records.`)); }
+function c2export(mod, obj, n) { audit(mod, 'Export', obj, `${n} records`); toast(t(`文件已下载（${n} 条记录）。「我的报表」里留有一份带校验值的副本。`, `File downloaded (${n} records). A copy with a checksum is kept in My Reports.`)); }
 function c2caseOpts() { return [['', '-']].concat(SEED.cases.map(c => [c.id, `${c.id} · ${c.title}`])); }
 function c2tx(id) { return SEED.transactions.find(x => x.id === id); }
 function c2cut(s) { return String(s || '').slice(0, 16); }
@@ -4468,7 +4468,7 @@ MODULES.push({ id: 'tos', sec: '6A.12', menu: { zh: '服务条款', en: 'Terms o
   function tl(rows) { if (!rows || !rows.length) return `<p class="muted">-</p>`; return `<div class="m4-tl">${rows.map(r => `<div><span class="nowrap tiny">${esc(r.at)}</span><b>${esc(r.act)}</b><span class="tiny">${esc(r.by || '')}</span>${r.note ? `<div class="tiny">${esc(r.note)}</div>` : ''}</div>`).join('')}</div>`; }
   function exportAsk(what, n, mod) {
     ask({ title: H('导出', 'Export'), ok: H('导出', 'Export'), fields: [{ k: 'm_fmt', zh: '格式', en: 'Format', ctl: 'radio', req: true, def: 'CSV', opts: /Report/.test(what) ? ['CSV', 'Excel', 'PDF'] : ['CSV'] }],
-      onOk: v => { audit(mod, 'Export', what, `${n} rows · ${v.m_fmt || 'CSV'}`); toast(t(`文件已生成（${n} 行，${v.m_fmt || 'CSV'}），请到「我的报表」下载。`, `File generated (${n} rows, ${v.m_fmt || 'CSV'}). Download it from My Reports.`)); } });
+      onOk: v => { audit(mod, 'Export', what, `${n} rows · ${v.m_fmt || 'CSV'}`); toast(/Report/.test(what) ? t(`文件已生成（${n} 行，${v.m_fmt || 'CSV'}），请到「我的报表」下载。`, `File generated (${n} rows, ${v.m_fmt || 'CSV'}). Download it from My Reports.`) : t(`文件已下载（${n} 行，CSV）。「我的报表」里留有一份带校验值的副本。`, `File downloaded (${n} rows, CSV). A copy with a checksum is kept in My Reports.`)); } });
   }
   function injectCss() {
     const st = document.createElement('style');
@@ -10788,7 +10788,7 @@ function computedPool137(d, tr) { const a = tr && tr.alloc; if (a == null || a =
 /* =====================================================================
  * I. New pages
  * ===================================================================== */
-const exp137 = (what, n, mod) => ask({ title: E137('Export'), ok: E137('Export'), fields: [{ k: 'm_fmt', zh: 'Format', en: 'Format', ctl: 'radio', req: true, def: 'CSV', opts: /Report/.test(what) ? ['CSV', 'Excel', 'PDF'] : ['CSV'] }], onOk: v => { audit(mod, 'Export', what, `${n} rows · ${v.m_fmt || 'CSV'}`); toast(`Exported ${n} rows (${v.m_fmt || 'CSV'}).`); } });
+const exp137 = (what, n, mod) => ask({ title: E137('Export'), ok: E137('Export'), fields: [{ k: 'm_fmt', zh: 'Format', en: 'Format', ctl: 'radio', req: true, def: 'CSV', opts: /Report/.test(what) ? ['CSV', 'Excel', 'PDF'] : ['CSV'] }], onOk: v => { audit(mod, 'Export', what, `${n} rows · ${v.m_fmt || 'CSV'}`); toast(/Report/.test(what) ? `Exported ${n} rows (${v.m_fmt || 'CSV'}).` : `File downloaded (${n} rows, CSV). A copy with a checksum is kept in My Reports.`); } });
 /* ---- 6A.1.4 Change and maintenance requests ---- */
 const CMR_TYPES = ['Release', 'Configuration Change', 'Capacity Expansion', 'Database Intervention', 'Planned Maintenance', 'Emergency Intervention', 'Privileged Access Session'];
 SEED.cmr137 = [
@@ -18050,9 +18050,9 @@ function myAlertView14() {
 Object.assign(ACT, {
   ma14Tab: id => { S.q.maTab = id; render(); },
   ma14Open: id => { const r = maSources14().find(x => x.id === id); if (!r) return; if (r.status === 'Withdrawn' && r.by !== me()) { toast(MA14.wd, 'warn'); return; } if (S.q.maTab !== 'mine' && !/Pending|Awaiting/.test(r.status)) { toast(MA14.decided(r.decided || '-'), 'warn'); return; } const ok = r.open(); },
-  ma14Exp: () => { audit('Dashboard', 'Export', 'My Approvals', `${maRows14(S.q.maTab || 'await').length} rows`); toast('File generated. Download it from My Reports.'); },
+  ma14Exp: () => { audit('Dashboard', 'Export', 'My Approvals', `${maRows14(S.q.maTab || 'await').length} rows`); toast('File downloaded. A copy with a checksum is kept in My Reports.'); },
   mal14Ack: id => { const a = SEED.alerts.find(x => x.id === id); if (!a) return; if (a.status === 'Closed') { toast('This alert is already closed.', 'warn'); return; } a.status = 'Acknowledged'; a.ackBy = me(); a.ackAt = nowS(true); audit('Health Monitoring', 'Alert acknowledged', id, 'My Alerts'); toast('Alert acknowledged.'); render(); },
-  mal14Exp: () => { audit('Health Monitoring', 'Export', 'My Alerts'); toast('File generated. Download it from My Reports.'); },
+  mal14Exp: () => { audit('Health Monitoring', 'Export', 'My Alerts'); toast('File downloaded. A copy with a checksum is kept in My Reports.'); },
 });
 MODULES.push({ id: 'myappr', sec: '6A.1.2', menu: { zh: 'My Approvals', en: 'My Approvals', group: 'portal' }, title: E14('My Approvals'), roles: null, view: myApprView14, badge: () => S.user ? maRows14('await').length : 0 });
 MODULES.push({ id: 'myalerts', sec: '6A.1.3', menu: { zh: 'My Alerts', en: 'My Alerts', group: 'portal' }, title: E14('My Alerts'), roles: null, view: myAlertView14, badge: () => S.user ? (SEED.alerts || []).filter(a => a.status === 'Open' && (typeof alertPushed === 'function' ? alertPushed(a) : false)).length : 0 });
@@ -18080,7 +18080,7 @@ function suspView14() {
   h += `<p class="tiny" id="shTot14">Total by reason: ${Object.entries(tot).map(([k, v]) => `${esc(k)} ${Math.floor(v / 1440)} d ${pad(Math.floor(v % 1440 / 60), 2)}:${pad(v % 60, 2)}`).join(' · ') || '-'} ${D14()}</p>`;
   return `<div data-v14="1">${h}</div>`;
 }
-ACT.sh14Exp = () => { audit('Channel Control', 'Export', 'Suspension History', `${suspRows14().length} rows`); toast('File generated. Download it from My Reports.'); };
+ACT.sh14Exp = () => { audit('Channel Control', 'Export', 'Suspension History', `${suspRows14().length} rows`); toast('File downloaded. A copy with a checksum is kept in My Reports.'); };
 /* channel detail: Profile carries the read-only Integration Credentials list; Wind-down tab only while winding down */
 const CRED_T14 = { Rotate: 'Credential Rotation', Revoke: 'Credential Revocation', Restrict: 'Credential Restriction' };
 function credPend14(c) { const o = (SEED.credReqs139 || []).find(r => r.cred === c.id && r.status === 'Pending Approval'); if (o) return { type: o.action === 'Revoke' ? 'Credential Revocation' : o.action === 'Restrict' ? 'Credential Restriction' : 'Credential Rotation', id: o.id };
@@ -21545,6 +21545,9 @@ const ZH_DICT = {
 "File\u0020Checksum":"\u9644\u4ef6\u6821\u9a8c\u548c",
 "File\u0020List":"\u9644\u4ef6\u5217\u8868",
 "File\u0020Tr\u0061nsfer":"\u6587\u4ef6\u4f20\u8f93",
+"File\u0020d\u006fwnl\u006f\u0061ded\u0020({0}\u0020rec\u006frds).\u0020A\u0020c\u006fpy\u0020with\u0020\u0061\u0020checksum\u0020is\u0020kept\u0020in\u0020My\u0020Rep\u006frts.":"\u6587\u4ef6\u5df2\u4e0b\u8f7d\uff08{0} \u6761\u8bb0\u5f55\uff09\u3002\u300c\u6211\u7684\u62a5\u8868\u300d\u91cc\u7559\u6709\u4e00\u4efd\u5e26\u6821\u9a8c\u503c\u7684\u526f\u672c\u3002",
+"File\u0020d\u006fwnl\u006f\u0061ded\u0020({0}\u0020r\u006fws,\u0020CSV).\u0020A\u0020c\u006fpy\u0020with\u0020\u0061\u0020checksum\u0020is\u0020kept\u0020in\u0020My\u0020Rep\u006frts.":"\u6587\u4ef6\u5df2\u4e0b\u8f7d\uff08{0} \u884c\uff0cCSV\uff09\u3002\u300c\u6211\u7684\u62a5\u8868\u300d\u91cc\u7559\u6709\u4e00\u4efd\u5e26\u6821\u9a8c\u503c\u7684\u526f\u672c\u3002",
+"File\u0020d\u006fwnl\u006f\u0061ded.\u0020A\u0020c\u006fpy\u0020with\u0020\u0061\u0020checksum\u0020is\u0020kept\u0020in\u0020My\u0020Rep\u006frts.":"\u6587\u4ef6\u5df2\u4e0b\u8f7d\u3002\u300c\u6211\u7684\u62a5\u8868\u300d\u91cc\u7559\u6709\u4e00\u4efd\u5e26\u6821\u9a8c\u503c\u7684\u526f\u672c\u3002",
 "File\u0020gener\u0061ted.\u0020D\u006fwnl\u006f\u0061d\u0020it\u0020fr\u006fm\u0020My\u0020Rep\u006frts.":"\u6587\u4ef6\u5df2\u751f\u6210\uff0c\u8bf7\u5230\u300c\u6211\u7684\u62a5\u8868\u300d\u4e0b\u8f7d\u3002",
 "File\u0020list:\u0020n\u0061me,\u0020d\u0061t\u0061\u0020d\u006fm\u0061in,\u0020r\u006fws,\u0020{0},\u0020d\u0061t\u0061\u0020\u0061s\u0020\u006ff,\u0020d\u0061t\u0061\u0020dicti\u006fn\u0061ry\u0020versi\u006fn":"\u6587\u4ef6\u5217\u8868\uff1a\u540d\u79f0\u3001\u6570\u636e\u57df\u3001\u884c\u6570\u3001{0}\u3001\u6570\u636e\u622a\u81f3\u65f6\u95f4\u3001\u6570\u636e\u5b57\u5178\u7248\u672c",
 "File\u0020must\u0020be\u0020PDF,\u0020JPG\u0020\u006fr\u0020PNG\u0020\u0061nd\u0020up\u0020t\u006f\u0020{0}\u0020MB.":"\u9644\u4ef6\u5fc5\u987b\u4e3a PDF\u3001JPG \u6216 PNG\uff0c\u4e14\u4e0d\u8d85\u8fc7 {0} MB\u3002",
