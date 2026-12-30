@@ -1504,6 +1504,7 @@ function dashView() {
       { h: 'Backlog', r: c => c.metrics ? `${c.metrics.backlog} / ${c.metrics.backlogAge}` : '-' },
       { h: 'Open Non-conformant', cls: 'num', r: c => ACTIVE_STATES.includes(c.status) ? String(openNonconf(c.code).length) : '-' },
       { h: 'Open Divergences', cls: 'num', r: c => ACTIVE_STATES.includes(c.status) ? String(openDivCount(c.code)) : '-' },
+      ...settleCols1230g('Bond', 'Outstanding'),
       { h: 'Last Heartbeat', r: c => esc(c.lastHb) },
       { h: '', cls: 'nowrap', r: c => btn({ zh: '查看渠道', en: 'View Channel' }, 'chDiag', c.code, { cls: 'sm link' }) },
     ], rows, { nopage: true, rowKey: 'code', rowCls: c => c.status === 'Partially Suspended' ? 'row-warn' : c.status === 'Suspended' ? 'row-bad' : '' }));
@@ -1536,6 +1537,10 @@ function dashView() {
   h += drawsCard ? `<div class="grid2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">${drawsCard}${todoCard}</div>` : todoCard;
   return h;
 }
+/* 1.4.0.104 (6A.1.1, 6A.2.7, C2-392): LCC roles hold Settlement V for outstanding accountability only, never the cash bond */
+function bondVisible1230g(u = S.user) { return ((u && u.roles) || []).some(r => !['ccc', 'cccv'].includes(r) && ((PERM['Settlement'] || {})[r] || '').includes('V')); }
+function bondFlag1230g(code) { const b = SEED.bond137.find(x => x.channel === code); if (!b) return '-'; const s = bondState137(b); return s === 'Replenishment Overdue' ? badge('Overdue', 'bad') : s === 'Replenishment Due' ? badge('Shortfall', 'warn') : badge('OK', 'ok'); }
+function settleCols1230g(bond, out) { const a = []; if (bondVisible1230g()) a.push({ h: bond, r: c => bondFlag1230g(c.code) }); if (can('Settlement')) a.push({ h: out, cls: 'num', r: c => { const v = outstanding137(c.code); return v > 0 ? `<span class="red">${fmtP(v)}</span>` : fmtP(v); } }); return a; }
 function alertVisibleAny() { return can('E-Channels') || can('Health Monitoring') || can('Draw Closure'); }
 TODO_PROVIDERS.push(u => {
   const out = [];
@@ -1607,6 +1612,7 @@ function chView() {
       { h: 'Open Divergences', cls: 'num', r: c => String(openDivCount(c.code)) },
       { h: 'Last Sync', r: c => esc(c.metrics.lastSync) },
       { h: 'Registry Status', r: c => badge(c.status) },
+      ...settleCols1230g('Cash Bond', 'Outstanding Accountability').reverse(),
     ], rows, { nopage: true, rowKey: 'code', rowCls: c => c.status === 'Partially Suspended' ? 'row-warn' : c.status === 'Suspended' ? 'row-bad' : '' });
     h += `<p class="tiny">${demoTag()} ${t('看板指标为演示数据。', 'Metrics shown are demo values.')}</p>`;
   } else if (S.sub === 'control') {
@@ -6037,8 +6043,8 @@ const REPORTS = [
     cols: [['dep', 'Deposits', 'money'], ['wd', 'Withdrawals', 'money'], ['pos', 'Net Position', 'money'], ['over', 'Over-threshold Transactions', 'num'], ['cmp', 'Complaints And Disputes', 'num']] },
   { id: 'prize', en: 'Prize Claim Reports', zh: '兑奖', content: 'Winnings, claimed (channel / PCSO counter), unclaimed, expiring, forfeited', sens: 'Internal', roles: { ops: 'VX', claims: 'V', fin: 'VX', comp: 'VX', aud: 'VX' }, drill: true,
     cols: [['win', 'Winning Wagers', 'money'], ['bych', 'Claimed By Channel', 'money'], ['bypcso', 'Claimed At PCSO', 'money'], ['uncl', 'Unclaimed', 'money'], ['exp', 'Expiring In 30 Days', 'money'], ['forf', 'Forfeited', 'money']] },
-  { id: 'settle', en: 'Settlement and Remittance Reports', zh: '结算与汇款', content: 'Daily remittance statements: net remittable amount, actual remitted, unremitted, days overdue, late penalty and severity', sens: 'Restricted', roles: { fin: 'VX', comp: 'VX', aud: 'VX' }, drill: false,
-    cols: [['day', 'Sales Day', 'text'], ['net', 'Net Remittable Amount', 'money'], ['due', 'Remittance Due Date', 'text'], ['rem', 'Actual Remitted', 'money'], ['unr', 'Unremitted', 'money'], ['days', 'Days Overdue', 'num'], ['pen', 'Late Penalty', 'money'], ['sev', 'Severity', 'badge']] },
+  { id: 'settle', en: 'Settlement and Remittance Reports', zh: '结算与汇款', content: 'Daily remittance statements: net remittable amount, actual remitted, unremitted, days overdue, late penalty, severity and variance handling status', sens: 'Restricted', roles: { fin: 'VX', comp: 'VX', aud: 'VX' }, drill: false,
+    cols: [['day', 'Sales Day', 'text'], ['net', 'Net Remittable Amount', 'money'], ['due', 'Remittance Due Date', 'text'], ['rem', 'Actual Remitted', 'money'], ['unr', 'Unremitted', 'money'], ['days', 'Days Overdue', 'num'], ['pen', 'Late Penalty', 'money'], ['sev', 'Severity', 'badge'], ['vhs', 'Variance Handling Status', 'badge']] },
   { id: 'player', en: 'Player Registry Statistics', zh: '玩家登记统计', content: 'Unique players, new players by origin, KYC, account and exclusion status, pending match review', sens: 'Restricted', roles: { reg: 'VX', comp: 'VX', aud: 'VX' }, drill: false,
     cols: [['uniq', 'Unique Players', 'num'], ['newp', 'New Players', 'num'], ['multi', 'Multi-channel Players', 'num'], ['status', 'Status Breakdown', 'text'], ['excl', 'Excluded', 'text'], ['pmr', 'Pending Match Review', 'num']] },
   { id: 'perf', en: 'E-Channel Systems Performance and Compliance Reports', zh: '渠道绩效与合规', content: 'Availability, offline time, latency, error rate, non-conformance, divergences, directive on-time rate, configuration deviations, open cases', sens: 'Internal', roles: { ops: 'VX', sa: 'V', comp: 'VX', aud: 'VX' }, drill: false,
@@ -8711,7 +8717,7 @@ ACT.certEdit = code => {
 const SYNC_DOMAINS = ['Player Federation', 'Draw Results', 'Reference Data', 'Transactions', 'Prize Claims'];
 function syncTimes(ch) { const base = String(ch.metrics && ch.metrics.lastSync || ''); const ms = dt(base.length === 8 ? fmtD(S.now) + ' ' + base : base) || S.now; return SYNC_DOMAINS.map((d, i) => ({ d, at: fmtDT(ms + [0, 95, 40, 12, 230][i] * 1000, true) })); }
 function lastSyncCell(ch) { const x = syncTimes(ch); const min = x.reduce((a, b) => (a.at <= b.at ? a : b)); return `<span title="${esc(x.map(y => y.d + ': ' + y.at).join('\n'))}">${esc(min.at.slice(11))}</span><div class="tiny">${esc(t('五个领域中最早', 'Earliest of 5 domains'))}: ${x.map(y => esc(y.d + ' ' + y.at.slice(11))).join(' · ')}</div>`; }
-R134_COLS.chBoardT = cols => { const i = colIdx(cols, 'Last Sync'); if (i >= 0) cols[i] = { h: 'Last Sync', r: c => lastSyncCell(c) }; return cols; };
+R134_COLS.chBoardT = cols => { const i = colIdx(cols, 'Last Sync'); if (i >= 0) cols[i] = { h: 'Last Sync', r: c => `<div style="min-width:230px">${lastSyncCell(c)}</div>` }; return cols; };
 /* 6A.2.7 Revoke immediately only for Channel Credentials · E */
 (function wrapCredRotate() {
   const m = modById('credentials'); if (!m || !m.acts || !m.acts.credRotate) return; const r0 = m.acts.credRotate;
@@ -19558,6 +19564,7 @@ const ZH_DICT = {
 "B\u006f\u0061rd\u0020rep\u006frting\u0020p\u0061ck":"\u8463\u4e8b\u4f1a\u62a5\u544a\u5305",
 "B\u006fdy":"\u6b63\u6587",
 "B\u006fld":"\u52a0\u7c97",
+"B\u006fnd":"\u73b0\u91d1\u4fdd\u8bc1\u91d1",
 "B\u006frne\u0020By\u0020PCSO":"\u7531 PCSO \u627f\u62c5",
 "B\u006fth":"\u4e24\u8005",
 "B\u006fth\u0020cust\u006fdi\u0061ns\u0020c\u006fnfirmed.\u0020The\u0020\u0061cc\u006funt\u0020is\u0020se\u0061led.":"\u4e24\u4f4d\u4fdd\u7ba1\u4eba\u5747\u5df2\u786e\u8ba4\u3002\u8d26\u6237\u5df2\u5c01\u5b58\u3002",
@@ -20506,6 +20513,7 @@ const ZH_DICT = {
 "D\u0061ily\u0020\u006fper\u0061ti\u006fns\u0020rep\u006frt":"\u6bcf\u65e5\u8fd0\u8425\u62a5\u8868",
 "D\u0061ily\u0020remitt\u0061nce\u0020rep\u006frt":"\u6bcf\u65e5\u6c47\u6b3e\u62a5\u544a",
 "D\u0061ily\u0020remitt\u0061nce\u0020st\u0061tements:\u0020net\u0020remitt\u0061ble\u0020\u0061m\u006funt,\u0020\u0061ctu\u0061l\u0020remitted,\u0020unremitted,\u0020d\u0061ys\u0020\u006fverdue,\u0020l\u0061te\u0020pen\u0061lty\u0020\u0061nd\u0020severity":"\u65e5\u5e94\u6c47\u5355\uff1a\u65e5\u5e94\u6c47\u51c0\u989d\u3001\u5b9e\u6c47\u5408\u8ba1\u3001\u672a\u6c47\u4f59\u989d\u3001\u903e\u671f\u5929\u6570\u3001\u8fdf\u6c47\u7f5a\u91d1\u4e0e\u5dee\u5f02\u7ea7\u522b",
+"D\u0061ily\u0020remitt\u0061nce\u0020st\u0061tements:\u0020net\u0020remitt\u0061ble\u0020\u0061m\u006funt,\u0020\u0061ctu\u0061l\u0020remitted,\u0020unremitted,\u0020d\u0061ys\u0020\u006fverdue,\u0020l\u0061te\u0020pen\u0061lty,\u0020severity\u0020\u0061nd\u0020v\u0061ri\u0061nce\u0020h\u0061ndling\u0020st\u0061tus":"\u65e5\u5e94\u6c47\u5355\uff1a\u65e5\u5e94\u6c47\u51c0\u989d\u3001\u5b9e\u6c47\u5408\u8ba1\u3001\u672a\u6c47\u4f59\u989d\u3001\u903e\u671f\u5929\u6570\u3001\u8fdf\u6c47\u7f5a\u91d1\u3001\u5dee\u5f02\u7ea7\u522b\u4e0e\u5dee\u5f02\u5904\u7406\u72b6\u6001",
 "D\u0061ily\u0020remitt\u0061nce,\u0020remitt\u0061nces,\u0020c\u0061sh\u0020b\u006fnd\u0020ledger,\u0020tr\u0061ns\u0061cti\u006fn\u0020\u0061djustment\u0020\u0061ppr\u006fv\u0061l,\u0020rep\u006frts\u0020\u0061nd\u0020d\u0061t\u0061\u0020extr\u0061cti\u006fn":"\u6bcf\u65e5\u6c47\u6b3e\u3001\u6c47\u6b3e\u8bb0\u5f55\u3001\u73b0\u91d1\u4fdd\u8bc1\u91d1\u53f0\u8d26\u3001\u4ea4\u6613\u8c03\u6574\u5ba1\u6279\u3001\u62a5\u544a\u4e0e\u6570\u636e\u63d0\u53d6",
 "D\u0061ily\u0020settlement\u0020view":"\u6bcf\u65e5\u7ed3\u7b97\u89c6\u56fe",
 "D\u0061ily\u0020summ\u0061ries\u0020\u006ff\u0020the\u0020previ\u006fus\u0020d\u0061y:\u0020settlement,\u0020rec\u006fncili\u0061ti\u006fn\u0020\u0061nd\u0020prize\u0020cl\u0061ims\u0020\u0061re\u0020c\u006fmpleted\u0020bef\u006fre\u0020{0},\u0020\u0061ll\u0020\u006fthers\u0020bef\u006fre\u0020{1}\u0020({2}).\u0020Security\u0020event\u0020summ\u0061ries\u0020run\u0020every\u0020h\u006fur.\u0020D\u0061t\u0061\u0020\u006ff\u0020the\u0020current\u0020d\u0061y\u0020is\u0020re\u0061d\u0020directly\u0020fr\u006fm\u0020the\u0020C\u006fre\u0020d\u0061t\u0061b\u0061se\u0020(l\u0061g\u0020t\u0061rget\u0020\u2264\u0020{3}\u0020minutes).":"\u524d\u4e00\u65e5\u7684\u6309\u5929\u6c47\u603b\uff1a\u7ed3\u7b97\u3001\u5bf9\u8d26\u3001\u5151\u5956 {0} \u524d\u5b8c\u6210\uff0c\u5176\u4f59 {1} \u524d\u5b8c\u6210\uff08{2}\uff09\u3002\u5b89\u5168\u4e8b\u4ef6\u6c47\u603b\u6bcf\u5c0f\u65f6\u4e00\u6b21\u3002\u5f53\u65e5\u6570\u636e\u76f4\u63a5\u67e5 Core \u6570\u636e\u5e93\uff08\u5ef6\u8fdf\u76ee\u6807 \u2264 {3} \u5206\u949f\uff09\u3002",
@@ -28492,12 +28500,12 @@ function prizeDetail1230a(ch, game) {
   const dayList = q => { const o = []; for (let d = day137(q.from); d <= Math.min(day137(q.to), day137(today137())); d += 864e5) o.push(ymd137(d)); return o; };
   const inQ = (s, q) => (q.ch === 'All' || s.channel === q.ch) && s.sales >= q.from && s.sales <= q.to;
   const bucket = (day, p) => { if (p === 'Weekly') { const d = day137(day), w = (new Date(d).getUTCDay() + 6) % 7; return `${ymd137(d - w * 864e5)} \u2192 ${ymd137(d + (6 - w) * 864e5)}`; } if (p === 'Monthly') return day.slice(0, 7); const mo = +day.slice(5, 7); if (p === 'Quarterly') return `${day.slice(0, 4)} Q${Math.ceil(mo / 3)}`; if (p === 'Semi-annual') return `${day.slice(0, 4)} H${mo < 7 ? 1 : 2}`; if (p === 'Annual') return day.slice(0, 4); return day; };
-  const one = s => { const st = drsState137(s), rem = drsRemitted137(s); return { key: s.id, label: s.channel, m: { day: s.sales, net: s.net, due: s.due, rem, unr: r2(s.net - rem), days: st === 'Overdue' ? Math.round((day137(today137()) - day137(s.due)) / 864e5) : 0, pen: r2(drsPenalty137(s) + (s.waived || 0)), sev: st === 'Overdue' ? 'Critical' : '-' } }; };
+  const one = s => { const st = drsState137(s), rem = drsRemitted137(s); return { key: s.id, label: s.channel, m: { day: s.sales, net: s.net, due: s.due, rem, unr: r2(s.net - rem), days: st === 'Overdue' ? Math.round((day137(today137()) - day137(s.due)) / 864e5) : 0, pen: r2(drsPenalty137(s) + (s.waived || 0)), sev: st === 'Overdue' ? 'Critical' : '-', vhs: st === 'Resolved' ? 'Resolved' : ['Overdue', 'Variance'].includes(st) ? (s.vh && s.vh.state) || 'Open' : '-' } }; };
   const settleRows = q => {
     if (q.period === 'Real-time') return [];
     const L = SEED.drs137.filter(s => inQ(s, q) && drsState137(s) !== 'Provisional').sort((a, b) => a.sales.localeCompare(b.sales) || a.channel.localeCompare(b.channel)).map(one);
     if (q.period === 'Daily' && q.group !== 'Period') return L;
-    const by = {}; L.forEach(r => { const b = bucket(r.m.day, q.period), k = q.group === 'Period' ? b : r.label + '|' + b; const g = by[k] = by[k] || { key: k, label: q.group === 'Period' ? 'All' : r.label, m: { day: b, net: 0, due: '', rem: 0, unr: 0, days: 0, pen: 0, sev: '-' } };
+    const by = {}; L.forEach(r => { const b = bucket(r.m.day, q.period), k = q.group === 'Period' ? b : r.label + '|' + b; const g = by[k] = by[k] || { key: k, label: q.group === 'Period' ? 'All' : r.label, m: { day: b, net: 0, due: '', rem: 0, unr: 0, days: 0, pen: 0, sev: '-', vhs: '' } };
       ['net', 'rem', 'unr', 'pen'].forEach(f => { g.m[f] = r2(g.m[f] + r.m[f]); }); g.m.days = Math.max(g.m.days, r.m.days); if (sevRank.indexOf(r.m.sev) > sevRank.indexOf(g.m.sev)) g.m.sev = r.m.sev; });
     return Object.values(by);
   };
