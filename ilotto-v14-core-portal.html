@@ -6826,7 +6826,7 @@ MODULES.push({
       const ac = acNew('Edit Security Policy', 'Security Policy', ch.map(k => `${lbl(k)} ${SEED.secPolicy[k]}`).join(' · '), ch.map(k => `${lbl(k)} ${pol[k]}`).join(' · '), { policy: pol }, v.p_note.trim());
       delete S.fv.p_note; toast(t(`已提交 ${ac.id}`, `Submitted ${ac.id}. Another Portal Administrator must approve it.`)); render();
     },
-    arExport: () => { const h = m5Sha('ar' + nowS(true)); audit('User Accounts', 'Access review exported', '-', `XLSX · SHA-256 ${h}`); toast(`Export generated: access-review.xlsx · SHA-256 ${m5Short(h)}`); },
+    arExport: () => { const n = SEED.users.filter(u => u.status === 'Active').length; audit('User Accounts', 'Access review exported', '-', `Accounts and roles list · CSV · ${n} rows`); toast(`File downloaded (${n} rows, CSV). A copy with a checksum is kept in My Reports.`); },
     arRecord: () => ask({ title: { zh: '登记复核结论', en: 'Record Review' }, ok: { zh: '登记', en: 'Record Review' }, size: 'lg m5d',
       fields: () => [{ k: 'm_period', zh: '复核期间', en: 'Review Period', ctl: 'text', req: true, def: '2026-10-01 → 2026-10-31' }, { k: 'm_concl', zh: '结论', en: 'Conclusion', ctl: 'textarea', req: true }, { k: 'm_rev', zh: '需撤销的账号', en: 'Accounts To Revoke', ctl: 'checks', opts: SEED.users.filter(u => u.status === 'Active' && u.id !== me()).map(u => [u.id, u.id + (arFlags(u).some(f => f.startsWith('No login')) ? ' ⚠' : '')]) }],
       validate: v => { const e = {}; if (!(v.m_period || '').trim()) e.m_period = 'This field is required.'; if (!(v.m_concl || '').trim()) e.m_concl = 'This field is required.'; if ((v.m_rev || []).some(id => SEED.emergencyAccounts.some(a => a.custodians.includes(id)))) e.m_rev = 'This user is an emergency account custodian. Assign a new custodian first.'; return e; },
@@ -21476,7 +21476,6 @@ const ZH_DICT = {
 "Exp\u006frt\u0020L\u006fg\u0020(SAS)":"\u5bfc\u51fa\u65e5\u5fd7\uff08SAS\uff09",
 "Exp\u006frt\u0020Rep\u006frt":"\u5bfc\u51fa\u62a5\u544a",
 "Exp\u006frt\u0020cycle\u0020p\u0061ssed\u0020with\u006fut\u0020\u0061\u0020l\u006fgged\u0020C\u006fre\u0020exp\u006frt.\u0020Alert\u0020sent\u0020t\u006f\u0020{0}.":"\u5bfc\u51fa\u5468\u671f\u5df2\u8fc7\uff0c\u672a\u8bb0\u5f55Core\u5bfc\u51fa\u3002\u5df2\u5411{0}\u53d1\u9001\u544a\u8b66\u3002",
-"Exp\u006frt\u0020gener\u0061ted:\u0020\u0061ccess-review.xlsx\u0020\u00b7\u0020{0}\u0020{1}":"\u5bfc\u51fa\u5df2\u751f\u6210\uff1aaccess-review.xlsx \u00b7 {0} {1}",
 "Exp\u006frt\u0020gener\u0061ted:\u0020\u0061udit-events.csv\u0020\u00b7\u0020{0}\u0020{1}":"\u5bfc\u51fa\u5df2\u751f\u6210\uff1aaudit-events.csv \u00b7 {0} {1}",
 "Exp\u006frt\u0020gener\u0061ted:\u0020c\u006fre-te\u0061m-\u0061ccess.xlsx":"\u5bfc\u51fa\u5df2\u751f\u6210\uff1acore-team-access.xlsx",
 "Exp\u006frt\u0020gener\u0061ted:\u0020e-ch\u0061nnel-\u0061ffecting-\u0061cti\u006fns.xlsx":"\u5bfc\u51fa\u5df2\u751f\u6210\uff1ae-channel-affecting-actions.xlsx",
