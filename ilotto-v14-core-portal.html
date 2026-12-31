@@ -5711,7 +5711,7 @@ SEED.audit.push(
   { id: 'AUD-000114', at: '2026-10-12 21:04:47', user: 'ops.b', ip: '10.20.1.17', module: 'Draw Results', action: 'Second entry submitted', object: 'L655-20261012-1', detail: 'Winning numbers second entry · matched first entry', result: 'Success', ms: 882 },
   { id: 'AUD-000113', at: '2026-10-12 21:01:05', user: 'ops.a', ip: '10.20.1.16', module: 'Draw Results', action: 'First entry submitted', object: 'L655-20261012-1', detail: 'Winning numbers first entry', result: 'Success', ms: 120 },
   { id: 'AUD-000112', at: '2026-10-12 20:50:31', user: 'ILT', ip: '-', module: 'ILT', action: 'Local security event reported', object: 'ILT', detail: 'Five failed staff sign-ins on the I-Lotto admin console (reported via audit event ingestion)', result: 'Success', reported: true, channel: 'ILT' },
-  { id: 'AUD-000111', at: '2026-10-12 20:35:02', user: 'BG-DB-01', ip: '10.20.9.4', module: 'Emergency Accounts', action: 'Break-glass sign-in', object: 'BG-DB-01', detail: 'Use request ER-20261012-001 · SIEM alert sent', result: 'Success', bg: true, evType: 'Security', caseId: 'CASE-20261012-0013' },
+  { id: 'AUD-000111', at: '2026-10-12 20:35:02', user: 'BG-DB-01', ip: '10.20.9.4', module: 'Emergency Accounts', action: 'Break-glass sign-in', object: 'BG-DB-01', detail: 'Use request ER-20261012-001', result: 'Success', bg: true, evType: 'Security', caseId: 'CASE-20261012-0013' },
   { id: 'AUD-000110', at: '2026-10-12 20:12:44', user: 'System', ip: '-', module: 'API Gateway', action: 'Cross-channel request blocked', object: 'EC2', detail: 'EC2 credential requested an ILT transaction record (GET /reconciliation/transactions) · blocked', result: 'Rejected', evType: 'Security', channel: 'EC2' },
   { id: 'AUD-000109', at: '2026-10-12 20:05:10', user: 'ILT', ip: '-', module: 'API Gateway', action: 'Transaction report received', object: 'ILT', detail: 'Exchange: Transaction report · Inbound · 18.2 KB · payload hash 4f1a…9c02 · Receipt: Accepted', result: 'Success', evType: 'Transaction', channel: 'ILT' },
   { id: 'AUD-000108', at: '2026-10-12 16:20:00', user: 'pa.a', ip: '10.20.1.24', module: 'User Accounts', action: 'Account creation submitted', object: 'aud.b', detail: 'AC-20261012-0003 · Roles: Auditor', result: 'Success' },
@@ -6686,7 +6686,7 @@ function emExpire() { SEED.emReqs.forEach(r => { if (r.status === 'Release Pendi
 function emView() {
   emExpire();
   const sys = hasRole('sysadm'); const list = SEED.emergencyAccounts;
-  let h = pageH({ zh: '应急账号', en: 'Emergency Accounts' }, '6A.20.8', t('凭证由两名保管人分持；每次使用须书面批准，使用即触发 SIEM 告警并全程审计。', 'Credentials are split between two custodians. Every use needs written approval, raises a SIEM alert and is fully recorded.'),
+  let h = pageH({ zh: '应急账号', en: 'Emergency Accounts' }, '6A.20.8', t('凭证由两名保管人分持；每次使用须书面批准，全程审计。', 'Credentials are split between two custodians. Every use needs written approval and is fully recorded.'),
     [sys && can('Emergency Accounts', 'C') ? btn({ zh: '登记账号', en: 'Register Account' }, 'emRegister', '', { id: 'btnEmRegister' }) : '', (sys || list.some(a => a.custodians.includes(me()))) ? btn({ zh: '申请使用', en: 'Request Use' }, 'emRequest', '', { cls: 'primary', id: 'btnEmRequest' }) : ''].join(' '));
   h += table('emList', [
     { h: 'Account ID', r: a => `<button class="btn link mono" data-act="emOpen" data-a="${a.id}">${esc(a.id)}</button>` }, { h: 'Scope', k: 'scope' }, { h: 'Custodians', r: a => m5Users(a.custodians) }, { h: 'Status', r: a => badge(a.status) }, { h: 'Last Used', k: 'lastUsed' },
@@ -6711,7 +6711,7 @@ function emOpen(id) {
         ['Approved By', r.approvedBy ? `${esc(r.approvedBy)} · ${esc(r.approvedAt)}` : '-'],
         ['Release Deadline', r.status === 'Release Pending' && r.approvedAt ? `${esc(fmtDT(dt(r.approvedAt) + 2 * 3600e3))} <span class="tiny">${t('自批准时起 2 小时，超时自动取消', '2 hours from approval; cancelled automatically if not released')}</span>` : '-'],
         ['Custodian Release', a.custodians.map(c => { const x = r.releases.find(z => z.by === c); return `${esc(c)} ${x ? '✓ ' + esc(x.at.slice(11)) : '…'}`; }).join(' &nbsp; ')],
-        ['Use Window', r.from ? `${esc(r.from.slice(11))} – ${esc(r.to.slice(11))}` : '-'], ['SIEM Alert', r.siemAt ? `⚠ ${t('已发送', 'Sent')} ${esc(r.siemAt.slice(11))}` : '-'],
+        ['Use Window', r.from ? `${esc(r.from.slice(11))} – ${esc(r.to.slice(11))}` : '-'],
         ['Rotation', a.status === 'Rotation Pending' ? a.custodians.map(c => `${esc(c)} ${(r.rotations || []).some(z => z.by === c) ? '✓' : '…'}`).join(' &nbsp; ') : '-'],
       ]));
       if (done.length) b += card(t('历史使用', 'Past Uses'), table('emPast', [{ h: 'Request ID', k: 'id', cls: 'mono' }, { h: 'Window', r: x => `${esc(x.from || '-')} – ${esc((x.endedAt || x.to || '').slice(11))}` }, { h: 'Approved By', k: 'approvedBy' }, { h: 'Post-use Review', r: x => x.review ? `${badge('Reviewed')}<div class="tiny">${esc(x.review.by)} · ${esc(x.review.text)}</div>` : badge('Due', 'warn') }, { h: 'Actions', r: x => !x.review && hasRole('comp') /* 1.3.1 6A.20.8: Compliance Officer records; Auditor read only (SOD-02) */ ? btn({ zh: '登记事后复核', en: 'Record Post-use Review' }, 'emReview', x.id, { cls: 'sm' }) : '' }], done, { nopage: true }));
@@ -6726,8 +6726,8 @@ function emOpen(id) {
       b.push(btn({ zh: '关闭', en: 'Close' }, 'closeDrawer')); return b.join(''); } });
 }
 function emSiem(acc, req, what) {
-  const al = { id: nid('ALT', { w: 6 }), sev: 'P1', type: 'Break-glass', event: `${acc.id} ${what} (${req.id})`, channel: 'Network', raisedAt: nowS(true), status: 'Open', ackBy: '', ackAt: '', caseId: req.caseNo };
-  SEED.alerts.unshift(al); m5Audit('Emergency Accounts', 'SIEM alert sent', acc.id, `${what} · ${req.id} · notified Security Administrator, Auditor, Compliance Officer`, 'Success', { bg: true, evType: 'Security', caseId: req.caseNo }); return al;
+  /* 1.4 (C2-406): no portal alert and no notification on release; the security audit entry stays */
+  m5Audit('Emergency Accounts', 'Released for use', acc.id, `${what} · ${req.id}`, 'Success', { bg: true, evType: 'Security', caseId: req.caseNo });
 }
 function usersView() {
   const m = modById('users'); const map = { accounts: usrAccountsView, roles: rolesView, sod: sodView, changes: acView, policy: polView, review: arView, emergency: emView };
@@ -6859,7 +6859,7 @@ MODULES.push({
     emRelease: id => { const r = SEED.emReqs.find(x => x.id === id); const a = SEED.emergencyAccounts.find(x => x.id === r.account);
       if (!a.custodians.includes(me())) { toast(t('仅保管人可放行', 'Only a custodian can confirm release.'), 'err'); return; } if (r.releases.some(x => x.by === me())) { toast('You have already confirmed.', 'err'); return; }
       m5Mfa({ zh: '确认放行', en: 'Confirm Release' }, () => { r.releases.push({ by: me(), at: nowS() }); m5Audit('Emergency Accounts', 'Custodian release confirmed', a.id, `${r.id} · ${me()}`, 'Success', { evType: 'Security', bg: true });
-        if (r.releases.length >= 2) { r.status = 'In Use'; r.from = nowS(); r.to = fmtDT(S.now + r.window * 60e3); r.siemAt = nowS(); a.status = 'In Use'; a.lastUsed = nowS(); emSiem(a, r, 'released for use'); toast(t('放行完成，账号使用中；已发送 SIEM 告警', 'Release complete. The account is in use. SIEM alert sent.'), 'warn'); }
+        if (r.releases.length >= 2) { r.status = 'In Use'; r.from = nowS(); r.to = fmtDT(S.now + r.window * 60e3); r.siemAt = nowS(); a.status = 'In Use'; a.lastUsed = nowS(); emSiem(a, r, 'released for use'); toast(t('放行完成，账号使用中', 'Release complete. The account is in use.'), 'warn'); }
         else toast(t('已确认，等待另一名保管人', 'Confirmed. Waiting for the other custodian.')); render(); }); },
     emEnd: id => { const r = SEED.emReqs.find(x => x.id === id); const a = SEED.emergencyAccounts.find(x => x.id === r.account); ask({ title: { zh: '结束使用', en: 'End Use' }, msg: `${esc(a.id)} · ${esc(r.id)}`, danger: true, ok: { zh: '结束使用', en: 'End Use' },
       onOk: () => { r.status = 'Ended'; r.endedAt = nowS(); r.endedBy = me(); a.status = 'Rotation Pending'; m5Audit('Emergency Accounts', 'Emergency use ended', a.id, `${r.id} · account disabled · rotation pending`, 'Success', { evType: 'Security', bg: true }); toast(t('已结束，账号已禁用，待轮换', 'Use ended. The account is disabled until credentials are rotated.')); } }); },
@@ -7992,7 +7992,6 @@ const MSG_CUST = id => `${id} cannot be a custodian without access to Emergency 
         const r = { id: nid('ER', { w: 3 }), account: a.id, by: a.id, at: nowS(), reason: v.m_reason.trim(), caseNo: v.m_case.trim(), memo: v.m_memo.trim(), doc: v.m_doc.trim(), window: 120, status: 'In Use', approvedBy: v.m_appr, approvedAt: nowS(), releases: a.custodians.map(c => ({ by: c, at: nowS() })), rotations: [], review: null, oob: true, from: nowS(), to: fmtDT(S.now + 120 * 60e3) };
         SEED.emReqs.unshift(r); a.status = 'In Use'; a.lastUsed = nowS();
         audit('Emergency Accounts', 'Out-of-band activation back-filled', a.id, `${r.id} · Out-of-band · ${r.memo} · approver ${r.approvedBy}`);
-        SEED.alerts.unshift({ id: nid('ALT', { w: 6 }), sev: 'P1', type: 'Break-glass', event: `${a.id} out-of-band activation back-filled (${r.id})`, channel: 'Network', raisedAt: nowS(true), status: 'Open', ackBy: '', ackAt: '', caseId: r.caseNo });
         toast(t(`补登完成：${r.id}，标 Out-of-band，账号使用中`, `Back-fill complete: ${r.id} marked Out-of-band. The account is in use.`), 'warn'); } }); };
   const v0 = m.view; m.view = () => v0();
 })();
@@ -20401,7 +20400,7 @@ const ZH_DICT = {
 "Credenti\u0061l\u0020r\u006ft\u0061ted":"\u51ed\u8bc1\u5df2\u8f6e\u6362",
 "Credenti\u0061l\u0020stuffing\u0020c\u0061mp\u0061igns\u0020\u0061g\u0061inst\u0020l\u006fttery\u0020l\u006fgins\u0020in\u0020the\u0020regi\u006fn":"\u9488\u5bf9\u8be5\u5730\u533a\u5f69\u7968\u767b\u5f55\u7684\u649e\u5e93\u653b\u51fb\u6d3b\u52a8",
 "Credenti\u0061ls":"\u51ed\u8bc1",
-"Credenti\u0061ls\u0020\u0061re\u0020split\u0020between\u0020tw\u006f\u0020cust\u006fdi\u0061ns.\u0020Every\u0020use\u0020needs\u0020written\u0020\u0061ppr\u006fv\u0061l,\u0020r\u0061ises\u0020\u0061\u0020SIEM\u0020\u0061lert\u0020\u0061nd\u0020is\u0020fully\u0020rec\u006frded.":"\u51ed\u8bc1\u7531\u4e24\u540d\u4fdd\u7ba1\u4eba\u5206\u6301\uff1b\u6bcf\u6b21\u4f7f\u7528\u987b\u4e66\u9762\u6279\u51c6\uff0c\u4f7f\u7528\u5373\u89e6\u53d1 SIEM \u544a\u8b66\u5e76\u5168\u7a0b\u5ba1\u8ba1\u3002",
+"Credenti\u0061ls\u0020\u0061re\u0020split\u0020between\u0020tw\u006f\u0020cust\u006fdi\u0061ns.\u0020Every\u0020use\u0020needs\u0020written\u0020\u0061ppr\u006fv\u0061l\u0020\u0061nd\u0020is\u0020fully\u0020rec\u006frded.":"\u51ed\u8bc1\u7531\u4e24\u540d\u4fdd\u7ba1\u4eba\u5206\u6301\uff1b\u6bcf\u6b21\u4f7f\u7528\u987b\u4e66\u9762\u6279\u51c6\uff0c\u5168\u7a0b\u5ba1\u8ba1\u3002",
 "Credenti\u0061ls\u0020rev\u006fked":"\u51ed\u8bc1\u5df2\u540a\u9500",
 "Credit":"\u62b5\u6263",
 "Credit\u0020Applied":"\u6e20\u9053\u8d37\u65b9\u62b5\u6263",
@@ -23970,12 +23969,13 @@ const ZH_DICT = {
 "Rele\u0061se\u0020H\u006fld\u0020\u00b7\u0020{0}":"\u91ca\u653e\u6682\u505c \u00b7 {0}",
 "Rele\u0061se\u0020Pending":"\u5f85\u653e\u884c",
 "Rele\u0061se\u0020checklist":"\u653e\u884c\u6e05\u5355",
-"Rele\u0061se\u0020c\u006fmplete.\u0020The\u0020\u0061cc\u006funt\u0020is\u0020in\u0020use.\u0020SIEM\u0020\u0061lert\u0020sent.":"\u653e\u884c\u5b8c\u6210\uff0c\u8d26\u53f7\u4f7f\u7528\u4e2d\uff1b\u5df2\u53d1\u9001 SIEM \u544a\u8b66",
+"Rele\u0061se\u0020c\u006fmplete.\u0020The\u0020\u0061cc\u006funt\u0020is\u0020in\u0020use.":"\u653e\u884c\u5b8c\u6210\uff0c\u8d26\u53f7\u4f7f\u7528\u4e2d",
 "Rele\u0061se\u0020\u006fr\u0020rule\u0020\u006fn\u0020the\u0020prize\u0020p\u0061yment\u0020h\u006fld\u0020bef\u006fre\u0020cl\u006fsing\u0020this\u0020c\u0061se.":"\u5173\u95ed\u6b64\u6848\u4ef6\u524d\uff0c\u8bf7\u91ca\u653e\u5956\u91d1\u652f\u4ed8\u6682\u6263\u6216\u4f5c\u51fa\u88c1\u5b9a\u3002",
 "Rele\u0061se\u0020this\u0020h\u006fld?\u0020Held\u0020prizes\u0020will\u0020be\u0020p\u0061id\u0020\u006fn\u0020the\u0020current\u0020result\u0020versi\u006fn.":"\u91ca\u653e\u6b64\u6682\u6263\uff1f\u6682\u6263\u7684\u5956\u91d1\u5c06\u6309\u5f53\u524d\u7ed3\u679c\u7248\u672c\u652f\u4ed8\u3002",
 "Rele\u0061se\u0020timed\u0020\u006fut":"\u653e\u884c\u8d85\u65f6",
 "Rele\u0061sed":"\u5df2\u91ca\u653e",
 "Rele\u0061sed\u0020By\u0020/\u0020At":"\u89e3\u9664\u4eba / \u65f6\u95f4",
+"Rele\u0061sed\u0020f\u006fr\u0020use":"\u5df2\u653e\u884c\u4f7f\u7528",
 "Rem\u0061rks":"\u5907\u6ce8",
 "Remedi\u0061ti\u006fn\u0020St\u0061tus":"\u6574\u6539\u72b6\u6001",
 "Reminder":"\u63d0\u9192",
@@ -24469,8 +24469,6 @@ const ZH_DICT = {
 "SAS\u2013C\u006fre\u0020Discrep\u0061ncy":"SAS\u2013Core \u5dee\u5f02",
 "SAS\u2013C\u006fre\u0020Discrep\u0061ncy\u0020\u00b7\u0020{0}\u0020\u00b7\u0020{1}:\u0020SAS\u0020{2}\u0020vs\u0020C\u006fre\u0020{3}":"SAS\u2013Core \u5dee\u5f02 \u00b7 {0} \u00b7 {1}\uff1aSAS {2} \u5bf9\u6bd4 Core {3}",
 "SIEM\u0020/\u0020SOAR\u0020B\u006f\u0061rds":"SIEM / SOAR \u770b\u677f",
-"SIEM\u0020Alert":"SIEM \u544a\u8b66",
-"SIEM\u0020\u0061lert\u0020sent":"SIEM \u544a\u8b66\u5df2\u53d1\u9001",
 "SIEM\u0020c\u006fns\u006fle\u0020\u00b7\u0020\u0061dmin":"SIEM\u63a7\u5236\u53f0 \u00b7 \u7ba1\u7406\u5458",
 "SLA\u0020Att\u0061inment":"SLA \u8fbe\u6210\u7387",
 "SLA\u0020Bre\u0061ch\u0020Register":"\u670d\u52a1\u6c34\u5e73\u8d8a\u7ebf\u767b\u8bb0",
@@ -25752,7 +25750,7 @@ const ZH_DICT = {
 "Use\u0020Wind\u006fw":"\u4f7f\u7528\u65f6\u95f4\u7a97",
 "Use\u0020ended.\u0020The\u0020\u0061cc\u006funt\u0020is\u0020dis\u0061bled\u0020until\u0020credenti\u0061ls\u0020\u0061re\u0020r\u006ft\u0061ted.":"\u5df2\u7ed3\u675f\uff0c\u8d26\u53f7\u5df2\u7981\u7528\uff0c\u5f85\u8f6e\u6362",
 "Use\u0020\u006fnly\u0020when\u0020PCSO\u0020determined\u0020this\u0020dr\u0061w\u0020\u006fn\u0020the\u0020SAS\u0020under\u0020written\u0020\u0061uth\u006friz\u0061ti\u006fn\u0020bec\u0061use\u0020C\u006fre\u0020w\u0061s\u0020un\u0061v\u0061il\u0061ble.\u0020The\u0020signed\u0020SAS\u0020winners\u0020rep\u006frt\u0020\u0061nd\u0020the\u0020PCSO\u0020written\u0020\u0061uth\u006friz\u0061ti\u006fn\u0020reference\u0020\u0061re\u0020the\u0020pr\u006f\u006ff.":"\u4ec5\u5728\u56e0 Core \u4e0d\u53ef\u7528\u800c\u7531 PCSO \u6839\u636e\u4e66\u9762\u6388\u6743\u5728 SAS \u4e0a\u786e\u5b9a\u672c\u671f\u6b21\u65f6\u4f7f\u7528\u3002\u5df2\u7b7e\u7f72\u7684 SAS \u4e2d\u5956\u62a5\u8868\u548c PCSO \u4e66\u9762\u6388\u6743\u6279\u51c6\u6587\u53f7\u5373\u4e3a\u8bc1\u660e\u3002",
-"Use\u0020request\u0020{0}\u0020\u00b7\u0020SIEM\u0020\u0061lert\u0020sent":"\u4f7f\u7528\u8bf7\u6c42 {0} \u00b7 \u5df2\u53d1\u9001 SIEM \u8b66\u62a5",
+"Use\u0020request\u0020{0}":"\u4f7f\u7528\u7533\u8bf7 {0}",
 "Use\u0020{0}\u0020letters\u0020\u006fr\u0020digits.":"\u8bf7\u4f7f\u7528 {0} \u4f4d\u5b57\u6bcd\u6216\u6570\u5b57\u3002",
 "Use\u0020{0}\u0020l\u006fwerc\u0061se\u0020letters,\u0020digits,\u0020d\u006fts\u0020\u006fr\u0020undersc\u006fres.":"\u8bf7\u4f7f\u7528 {0} \u4e2a\u5c0f\u5199\u5b57\u6bcd\u3001\u6570\u5b57\u3001\u70b9\u6216\u4e0b\u5212\u7ebf\u3002",
 "Use\u0020{0}\u0020upperc\u0061se\u0020letters,\u0020digits\u0020\u006fr\u0020hyphens.":"\u8bf7\u4f7f\u7528 {0} \u4e2a\u5927\u5199\u5b57\u6bcd\u3001\u6570\u5b57\u6216\u8fde\u5b57\u7b26\u3002",
@@ -26342,7 +26340,6 @@ const ZH_DICT = {
 "{0}\u0020\u006fr\u0020\u0061n\u006fther\u0020{1}":"{0} \u6216\u5176\u4ed6 {1}",
 "{0}\u0020\u006frders\u0020/\u0020cl\u006fck\u0020h\u006fur":"{0} \u5355 / \u6574\u70b9\u5c0f\u65f6",
 "{0}\u0020\u006frders,\u0020{1}":"{0} \u5355\uff0c{1}",
-"{0}\u0020\u006fut-\u006ff-b\u0061nd\u0020\u0061ctiv\u0061ti\u006fn\u0020b\u0061ck-filled\u0020({1})":"{0} \u5e26\u5916\u542f\u7528\u5df2\u56de\u586b\uff08{1}\uff09",
 "{0}\u0020\u006fut-\u006ff-b\u0061nd\u0020use\u0020disputed\u0020by\u0020{1}\u0020({2})":"{0} \u7684\u5e26\u5916\u542f\u7528\u88ab {1}\uff08{2}\uff09\u4e0d\u8ba4\u53ef",
 "{0}\u0020\u006fverdue":"{0} \u5df2\u903e\u671f",
 "{0}\u0020\u006fverdue\u0020migr\u0061ti\u006fn\u0020p\u0061ck\u0061ge(s);\u0020{1}\u0020new\u0020High\u0020\u0061lert(s).":"{0} \u4e2a\u903e\u671f\u8fc1\u79fb\u5305\uff1b{1} \u6761\u65b0\u9ad8\u4e25\u91cd\u7ea7\u522b\u544a\u8b66\u3002",
